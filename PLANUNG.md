@@ -689,6 +689,8 @@ Mit dem Nutzer am 27.11.2026 geklärt (grill-me Q1–Q10, alle Empfehlungen ange
 - [x] **AQ** Planung – geklärt am 27.11.2026 (grill-me Q1–Q11), AQ-1 bis AQ-3 erledigt in 2.21.0–2.23.0 (lokal committet); offen: Bauskript in der Materialsammlung (eigene Sitzung, Übergabedatei), AQ-4 später
 - [x] **AR** Erklärtexte für den Kompetenzbogen – geklärt am 27.11.2026 (grill-me Q1–Q10), AR-1 und AR-2 erledigt in 2.24.0–2.25.0 (lokal committet)
 - [ ] **AT** Kompetenzverlauf als Heatmap und Netzdiagramm – geklärt am 27.11.2026 (grill-me Q1–Q8), Schritte AT-1 bis AT-3 siehe Abschnitt AT
+- [ ] **AS** Vorlage für Begleitdateien ohne Claude-Skills – Wunsch vom 27.11.2026, noch nicht geklärt (Abschnitt AS)
+- [ ] **AU** Teilbereiche der Leitideen in Kompetenztests – Idee vom 27.11.2026, noch nicht geklärt; Tests und Moodle-Kurs werden vorab in der Materialsammlung geplant (Abschnitt AU)
 
 ### AL) Sperre bei Standby
 
@@ -924,6 +926,44 @@ Wunsch des Nutzers: eine Grafik, die die Entwicklung der Kompetenzen einer Perso
 **Offene Punkte für die Umsetzung** (keine neuen Entscheidungen, nur beim Bau prüfen):
 - Leistung bei sehr vielen Tests im Register, z. B. 4 Schuljahre mit je 10 Tests: Die Heatmap bleibt eine Tabelle, das ist unkritisch.
 - MSS-Kurse haben Halbjahre 11/1 bis 13/2. Die Beschriftung kommt aus `periodLabel` bzw. den Namen der Halbjahre im Kurs.
+
+## AU) Teilbereiche der Leitideen in Kompetenztests auswerten (Idee vom 27.11.2026, noch nicht geklärt)
+
+Idee des Nutzers: Bisher wertet OrdoNota Kompetenzen nur als Ganzes aus, z. B. „L1 Zahl und Operation“. Für reine Kompetenztests sollen die Teilbereiche einer Leitidee getrennt sichtbar werden (z. B. Grundrechenarten, Bruchrechnung, ganze Zahlen, Wurzeln), damit klarer wird, woran es liegt.
+
+**Einschätzung vom 27.11.2026 (Ertrag und Umsetzbarkeit):**
+- **Schon da:**
+  - Teilkompetenzen im Katalog (seit 2.9, `teil`, Kennungen wie `M-L1.2`).
+  - Teilkennungen an Aufgaben.
+  - `moodle.py` und das KA-Format nehmen Teilkennungen an, die Moodle-Tags mit Punkt sind beim Export geprüft.
+- **Fehlt:** Die Auswertung rechnet Teile in ihre Kompetenz ein (`toKomp`), Raster, Verlauf und Bogen zeigen nur die Ebene der Kompetenzen.
+- **Ertrag:** Echter diagnostischer Gewinn für Förderung, Förderplan und Erklärtexte („Übe Bruchrechnung“ statt „Übe Zahl und Operation“).
+- **Grenzen:**
+  - Nur sinnvoll mit mehreren Aufgaben je Teilbereich, also bei Diagnose- und Kompetenztests, nicht bei Klassenarbeiten. Die Schwelle „wenig Daten“ muss für Teile strenger sein.
+  - Die Teile sind eher Unterrichtsthemen als KMK-Standards, eventuell je Doppeljahrgang verschieden. Sie müssen eigens gepflegt werden.
+- **Empfehlung:** Nur für die Leitideen, die prozessbezogenen Kompetenzen bleiben ganz. Nur für Kompetenztests. Erst nach AT-1, weil die Heatmap mit aufklappbaren Zeilen die natürliche Stelle ist.
+
+**Vorgabe des Nutzers:**
+- Die differenzierten Leitideentests werden **gesondert in der Materialsammlung geplant**.
+- Vorab entsteht damit ein **ganzer Moodle-Kurs** mit diesen Tests, gebaut über die Skills `kompetenztest` und `moodle-fragen`.
+- OrdoNota wertet die Ergebnisse dann aus. Die Arbeit in der Materialsammlung macht eine eigene Sitzung nach einer Übergabedatei, wie bei AQ.
+
+**Grob geplante Schritte** (vor dem Bau mit grill-me klären):
+1. **Auswertung und Anzeige auf Teilebene:**
+   - In `js/competencies.js` werten `evaluate`, `history` und `sheet` wahlweise mit Teilen aus.
+   - Raster und Heatmap: Eine Kompetenz lässt sich aufklappen und zeigt ihre Teile.
+   - Kompetenzbogen: Bei „Daran arbeitest du weiter“ stehen die schwachen Teile, mit optionalen Erklärtexten je Teil.
+   - Eine eigene Schwelle „wenig Daten“ für Teile.
+2. **Teile für L1 bis L5:**
+   - Als Themen der Sek I in der Vorlage `mathe-sek1` oder als eigener Katalog. Das ist zu klären, weil die Kennungen der Vorlage fest bleiben müssen.
+   - Abstimmung mit der Planung in der Materialsammlung und dem Moodle-Kurs, also eine Übergabedatei an die Skill-Sitzung.
+
+**Offene Fragen für die Klärungsrunde:**
+- Welche Teilbereiche je Leitidee, und gelten sie für alle Jahrgänge oder je Doppeljahrgang?
+- Wie viele Fragen bzw. Punkte je Teil sind mindestens nötig?
+- Erscheinen die Teile auch auf dem Kompetenzbogen, oder nur in der App?
+- Gilt das auch für Mathe MSS und Chemie?
+- In welcher Reihenfolge gegenüber AT-2 und AT-3?
 
 ## C) Gamification des Pomodoro-Timers (zurückgestellt, erst auf Nachfrage des Nutzers)
 
