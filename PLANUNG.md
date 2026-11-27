@@ -688,6 +688,7 @@ Mit dem Nutzer am 27.11.2026 geklärt (grill-me Q1–Q10, alle Empfehlungen ange
 - [x] **AP** Tool „Begriffe in Gruppen“ – erledigt in 2.20.0 (27.11.2026, lokal committet); „je Gruppe“ rundet die Gruppenzahl wie der Reiter „Gruppen“; Notfallwerkzeug unverändert (wie `randomCards` nur im Klartext-JSON)
 - [x] **AQ** Planung – geklärt am 27.11.2026 (grill-me Q1–Q11), AQ-1 bis AQ-3 erledigt in 2.21.0–2.23.0 (lokal committet); offen: Bauskript in der Materialsammlung (eigene Sitzung, Übergabedatei), AQ-4 später
 - [x] **AR** Erklärtexte für den Kompetenzbogen – geklärt am 27.11.2026 (grill-me Q1–Q10), AR-1 und AR-2 erledigt in 2.24.0–2.25.0 (lokal committet)
+- [ ] **AT** Kompetenzverlauf als Heatmap und Netzdiagramm – geklärt am 27.11.2026 (grill-me Q1–Q8), Schritte AT-1 bis AT-3 siehe Abschnitt AT
 
 ### AL) Sperre bei Standby
 
@@ -841,6 +842,45 @@ Vor dem Bau mit grill-me klären, z. B.:
 - Nur KA-Datei oder auch die Moodle-Begleitdatei (dort braucht es `textanfang` je Frage)?
 - Wo in der App (Reiter „Tests“, Einstellungen → Kompetenzkataloge, Hilfe)?
 - Beschreibung des Formats für andere Werkzeuge in `DOKUMENTATION.md`?
+
+## AT) Kompetenzverlauf als Heatmap und Netzdiagramm (geklärt am 27.11.2026, grill-me Q1–Q8)
+
+Wunsch des Nutzers: eine Grafik, die die Entwicklung der Kompetenzen einer Person über die Zeit zeigt, z. B. als Radar Chart, Skill Graph oder Heatmap.
+
+**Befunde (27.11.2026):**
+- Seit 2.12 (AI-4) gibt es den Dialog „Verlauf: Name“ (Klick auf den Namen im Reiter „Kompetenzen“). Er zeigt je Kompetenz eine Linie mit Prozent je Test, die Stufengrenzen und den Stand. Das Personenregister zeigt dasselbe über alle Kurse und Schuljahre.
+- Ein Katalog hat 11 bis 15 Kompetenzen. Ein Test deckt meist nur einen Teil ab, im Halbjahr gibt es etwa 2 bis 6 Tests.
+- Grafiken entstehen als SVG ohne Bibliotheken. Die Daten liefern `NM.competencies.history` und `personHistory`.
+
+**Entscheidungen** (alle Empfehlungen angenommen):
+1. **Für wen** (Q1): zuerst für die Lehrkraft in der App, der Druck für Schüler als eigener Schritt. Beamer und Vollbild zeigen nie Einzelwerte.
+2. **Formen** (Q2):
+   - **Heatmap:** Zeilen sind Kompetenzen, Spalten die Tests nach Datum, jede Zelle zeigt Zeichen und Prozent und ist nach Stufe eingefärbt.
+   - **Netzdiagramm:** Jede Kompetenz ist eine Achse.
+   - Kein eigener „Skill Graph“ als Kompetenzbaum.
+3. **Ort** (Q3):
+   - Im Verlaufsdialog kommt ein Umschalter „Linien | Heatmap | Netz“ dazu. Die gewählte Ansicht bleibt beim Blättern mit ‹ › erhalten.
+   - Dieselben Ansichten kommen in den Abschnitt „Kompetenzen“ des Personenregisters, dort über alle Schuljahre.
+4. **Zeitschnitte im Netz** (Q4):
+   - Je Halbjahr ein Netz mit dem Stand wie in der Tabelle. Übereinander liegen höchstens die letzten drei Halbjahre, das aktuelle kräftig, die älteren blasser.
+   - Die Stufengrenzen erscheinen als Ringe, die Achsen sind nach Bereich geordnet.
+   - Eine Kompetenz ohne Punkte im Zeitraum hat keinen Wert.
+5. **Wenig Daten** (Q5):
+   - Unter drei Kompetenzen mit Punkten erscheint statt des Netzes der Hinweis „Für das Netz braucht es mindestens drei Kompetenzen mit Punkten.“
+   - Die Heatmap geht immer. Eine Zelle ohne Aufgabe zu dieser Kompetenz bleibt leer und grau.
+6. **Farbe** (Q6): Farbe trägt die Information nie allein.
+   - Die Heatmap zeigt in jeder Zelle Zeichen und Prozent, mit den Stufenfarben der App in Hell und Dunkel.
+   - Das Netz zeigt die Werte beim Darüberfahren und in einer aufklappbaren Tabelle für Screenreader.
+7. **Druck** (Q7) als späterer Schritt: Haken „mit Netzdiagramm“ beim Kompetenzbogen. Oben steht dann ein kleines Netz mit dem Stand im Zeitraum und dem Halbjahr davor. Es bleibt in Schwarz-Weiß lesbar, weil sich die Linienarten unterscheiden.
+8. **Schritte** (Q8): AT-1 bis AT-3, je eine Minor-Version. Vor AT-1 läuft `/impeccable shape`.
+
+**Schritte:**
+- [ ] **AT-1 (2.26.0) Heatmap** im Verlaufsdialog und im Personenregister, mit Umschalter „Linien | Heatmap | Netz“ (Netz noch aus), Tests, Doku.
+- [ ] **AT-2 (2.27.0) Netzdiagramm**:
+  - Stand je Halbjahr, im Kurs aus `evaluate` bzw. `history`, im Personenregister aus `personHistory`.
+  - Ringe für die Stufengrenzen, Werte beim Darüberfahren, Tabelle für Screenreader.
+  - Tests.
+- [ ] **AT-3 (2.28.0) Netz auf dem Kompetenzbogen**: Haken in der Druckauswahl, druckbar in Schwarz-Weiß.
 
 ## C) Gamification des Pomodoro-Timers (zurückgestellt, erst auf Nachfrage des Nutzers)
 
