@@ -875,12 +875,55 @@ Wunsch des Nutzers: eine Grafik, die die Entwicklung der Kompetenzen einer Perso
 8. **Schritte** (Q8): AT-1 bis AT-3, je eine Minor-Version. Vor AT-1 läuft `/impeccable shape`.
 
 **Schritte:**
-- [ ] **AT-1 (2.26.0) Heatmap** im Verlaufsdialog und im Personenregister, mit Umschalter „Linien | Heatmap | Netz“ (Netz noch aus), Tests, Doku.
-- [ ] **AT-2 (2.27.0) Netzdiagramm**:
-  - Stand je Halbjahr, im Kurs aus `evaluate` bzw. `history`, im Personenregister aus `personHistory`.
-  - Ringe für die Stufengrenzen, Werte beim Darüberfahren, Tabelle für Screenreader.
-  - Tests.
-- [ ] **AT-3 (2.28.0) Netz auf dem Kompetenzbogen**: Haken in der Druckauswahl, druckbar in Schwarz-Weiß.
+- [ ] **AT-1 (2.26.0) Heatmap**
+  - **Daten:** Es braucht keine neue Rechnung. `history` (Kurs) und `personHistory` (Register) liefern je Kompetenz `points` mit Test, Datum, Prozent und Stufe. Die Spalten kommen aus `UI.compSlots(rows, yearOrder)` (`js/ui.js`), wie in der Linienansicht. So steht derselbe Test in jeder Zeile an derselben Stelle.
+  - **Neu in `js/ui.js`:** `compHeat(cat, rows, { slots, yearOrder })` liefert eine Tabelle.
+    - Zeilen sind die Kompetenzen (Kennung und Name), Spalten die Tests aus `slots` mit Datum und Kurzname im Kopf, darunter der vollständige Name als `title`.
+    - Jede Zelle zeigt Zeichen und Prozent und bekommt die Klasse `st-<stufe>`. Die Farben kommen aus den Tokens `--ok-soft`, `--gold-soft` und `--bad-soft`, wie bei `.comp-grid td.comp-cell` (`css/app.css` ab etwa 1518).
+    - Eine leere Zelle bekommt `comp-heat-empty` (grau, „–“ nur für Screenreader).
+    - Ein Nachschreibtermin ist wie in `compLine` markiert.
+    - Rechts steht die Spalte „Stand“ (`standCell`).
+    - Im Register trennt eine Linie die Schuljahre, wie bei den Linien.
+  - **Umschalter:**
+    - Segmentknöpfe „Linien | Heatmap | Netz“ mit `aria-pressed`, die Attribute heißen `data-hist-view="line|heat|net"`. „Netz“ fehlt in AT-1 noch, oder es ist gesperrt mit dem Hinweis „kommt mit AT-2“.
+    - Im Dialog sitzt er in `historyDialog` neben der Navigation ‹ › (`js/view-competencies.js`, `comp-hist-nav`). Die Wahl gilt für alle Personen im Dialog und wird in `NM.app.state.ui.compHistView` gemerkt. Sie wird nicht in der Datenbank gespeichert.
+    - Im Personenregister steht er im Abschnitt „Kompetenzen“ (`js/view-people.js` ab etwa 252), je Katalog.
+  - **Breite:**
+    - Bei vielen Tests scrollt die Heatmap waagerecht in `.table-wrap`, die erste Spalte bleibt stehen (`position: sticky`).
+    - Im Dialog reicht der Platz für etwa 12 Testspalten, im Register für mehr Spalten über die Schuljahre.
+  - **Tests:**
+    - E2E `run_competency_heat_check`: Umschalten im Dialog, Ansicht bleibt beim Blättern, Zellen gleich `history`, leere Zellen, Stand rechts, Register mit Schuljahrestrennung, keine Fehler, kein „null“.
+    - Hell und Dunkel, 390 px ohne waagerechtes Überlaufen des Dialogs außer in `.table-wrap`.
+  - **Doku:** 9a (Reiter „Kompetenzen“, Verlauf), 6.6 (Personenregister), 25.1, 26.4, README.
+  - **Vorher** `/impeccable shape` mit diesem Plan als Ausgangspunkt. Offen für das Shape:
+    - Spaltenköpfe senkrecht oder schräg gegenüber abgekürzten Testnamen.
+    - Zellgröße.
+    - Ob „Stand“ bei der Heatmap rechts bleibt.
+- [ ] **AT-2 (2.27.0) Netzdiagramm**
+  - **Rein in `js/competencies.js`:** `radarSeries(cat, course, sid, halvesList)` liefert je Halbjahr den Stand je Kompetenz wie `evaluate` (`sumCell`), höchstens die letzten drei Halbjahre mit Punkten. Im Register entsprechend `personRadar(db, list)` aus `personHistory`, je Halbjahr über alle Kurse des Katalogs.
+  - **SVG in `js/ui.js`:** `compRadar(cat, series)`.
+    - Die Achsen kommen in Katalogreihenfolge, nach Bereich gruppiert, mit einem Bogen und dem Bereichsnamen außen. Beschriftet werden die Achsen mit der Kennung, der volle Name steht im `title`.
+    - Die Ringe liegen bei 50 % und 80 % (Grenzen aus `cat.stufen`), dazu 100 %.
+    - Das aktuelle Halbjahr ist eine kräftige Fläche, die älteren sind Linien mit verschiedenen Strichen (durchgezogen, gestrichelt, gepunktet). Die Legende nennt die Halbjahre.
+    - Fehlt einer Kompetenz der Wert, bleibt die Achse leer und das Polygon läuft am Mittelpunkt vorbei. Die Achse wird gestrichelt und die Kennung grau.
+    - Unter drei Kompetenzen mit Punkten erscheint der Hinweis aus Entscheidung 5.
+    - Beim Darüberfahren oder Fokus auf einen Punkt steht ein Tooltip „M-K4 · HJ1 · 67 % ◐“. Die Punkte sind fokussierbar.
+    - Darunter steht `<details>` „Werte als Tabelle“ mit Kompetenzen × Halbjahre, Zeichen und Prozent.
+    - Die Farben kommen aus `--accent` und `--text-dim`, die Stufen erscheinen nur auf den Ringen.
+  - **Tests:**
+    - `tests/competencies.test.html` für `radarSeries` (Halbjahre, höchstens drei, fehlende Werte).
+    - E2E: Umschalter „Netz“, Anzahl Achsen und Polygone, Hinweis unter drei, Tabelle gleich den Werten, Tastatur auf den Punkten.
+- [ ] **AT-3 (2.28.0) Netz auf dem Kompetenzbogen**
+  - In `sheetPrint` kommt der Haken „mit Netzdiagramm“ dazu, standardmäßig aus.
+  - `competencySheet` zeichnet `compRadar` in einer Druckfassung:
+    - Höhe etwa 7 cm, unter dem Kopf.
+    - Zwei Zeiträume, der aktuelle und der davor, in Schwarz-Weiß über Linienarten und Graustufen.
+    - Die Ringe sind beschriftet mit „teilweise“ und „sicher“, es gibt keine Prozentzahlen.
+  - E2E und Bildschirmfoto als PDF prüfen. Bei vielen Kompetenzen muss der Bogen weiterhin auf A4 umbrechen, ohne das Netz zu zerteilen.
+
+**Offene Punkte für die Umsetzung** (keine neuen Entscheidungen, nur beim Bau prüfen):
+- Leistung bei sehr vielen Tests im Register, z. B. 4 Schuljahre mit je 10 Tests: Die Heatmap bleibt eine Tabelle, das ist unkritisch.
+- MSS-Kurse haben Halbjahre 11/1 bis 13/2. Die Beschriftung kommt aus `periodLabel` bzw. den Namen der Halbjahre im Kurs.
 
 ## C) Gamification des Pomodoro-Timers (zurückgestellt, erst auf Nachfrage des Nutzers)
 
