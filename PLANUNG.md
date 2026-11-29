@@ -897,10 +897,12 @@ Wunsch des Nutzers: eine Grafik, die die Entwicklung der Kompetenzen einer Perso
     - E2E `run_competency_heat_check`: Umschalten im Dialog, Ansicht bleibt beim Blättern, Zellen gleich `history`, leere Zellen, Stand rechts, Register mit Schuljahrestrennung, keine Fehler, kein „null“.
     - Hell und Dunkel, 390 px ohne waagerechtes Überlaufen des Dialogs außer in `.table-wrap`.
   - **Doku:** 9a (Reiter „Kompetenzen“, Verlauf), 6.6 (Personenregister), 25.1, 26.4, README.
-  - **Vorher** `/impeccable shape` mit diesem Plan als Ausgangspunkt. Offen für das Shape:
-    - Spaltenköpfe senkrecht oder schräg gegenüber abgekürzten Testnamen.
-    - Zellgröße.
-    - Ob „Stand“ bei der Heatmap rechts bleibt.
+  - **Shape (29.11.2026, `/impeccable shape`, alle Empfehlungen angenommen):**
+    - **Spaltenkopf:** oben das Datum (TT.MM.) kräftig, darunter der Testname klein, höchstens zwei Zeilen, danach abgeschnitten. Der volle Name steht im `title`. Alles waagerecht, nichts gedreht.
+    - **Zellen:** dicht wie im Raster des Reiters „Kompetenzen“. Zeichen und Prozent in einer Zeile („◐ 62“), Spalte etwa 4,5 rem, Zeilenhöhe wie `table compact`. Im Dialog passen so rund 10 bis 12 Tests ohne Scrollen.
+    - **Stand:** bleibt rechts wie in der Linienansicht, mit kräftigerer Trennlinie davor. Er scrollt mit, nur die Spalte „Kompetenz“ bleibt stehen.
+    - **Umschalter:** in AT-1 nur „Linien | Heatmap“ (vorhandenes `.segmented`/`.seg`), kein gesperrter Knopf „Netz“. „Netz“ kommt mit AT-2 dazu.
+    - **Grenzen:** keine neuen Farben, nur die Stufen-Tokens. Linienansicht, Raster und Kompetenzbogen bleiben unverändert. Beamer und Vollbild bekommen die Heatmap nicht.
 - [ ] **AT-2 (2.27.0) Netzdiagramm**
   - **Rein in `js/competencies.js`:** `radarSeries(cat, course, sid, halvesList)` liefert je Halbjahr den Stand je Kompetenz wie `evaluate` (`sumCell`), höchstens die letzten drei Halbjahre mit Punkten. Im Register entsprechend `personRadar(db, list)` aus `personHistory`, je Halbjahr über alle Kurse des Katalogs.
   - **SVG in `js/ui.js`:** `compRadar(cat, series)`.
