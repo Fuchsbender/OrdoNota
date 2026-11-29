@@ -32,7 +32,7 @@
       'div',
       Object.assign({ class: 'segmented', role: 'group', 'aria-label': ariaLabel }, attrs),
       options.map((o) =>
-        h('button', { class: 'seg' + (o.id === cur ? ' active' : ''), 'aria-pressed': o.id === cur ? 'true' : 'false', title: o.title || null, 'data-seg': o.id, onclick: () => onPick(o.id) }, o.label)
+        h('button', { type: 'button', class: 'seg' + (o.id === cur ? ' active' : ''), 'aria-pressed': o.id === cur ? 'true' : 'false', title: o.title || null, 'data-seg': o.id, onclick: () => onPick(o.id) }, o.label)
       )
     );
   }
@@ -71,7 +71,7 @@
     return order
       .slice()
       .sort((x, y) => years.indexOf(x.yearId) - years.indexOf(y.yearId) || String(x.date || '9999').localeCompare(String(y.date || '9999')) || String(x.name).localeCompare(String(y.name), 'de'))
-      .map((p) => ({ key: slotKey(p), date: p.date, name: p.name, yearId: p.yearId || null }));
+      .map((p) => ({ key: slotKey(p), date: p.date, name: p.name, yearId: p.yearId || null, course: p.course || null }));
   }
 
   function lineGeom(n) {
@@ -139,6 +139,59 @@
       svg.appendChild(grp);
     });
     return svg;
+  }
+
+  /**
+   * Heatmap (seit 2.26, PLANUNG AT-1): Zeilen = Kompetenzen, Spalten = Tests aus slots (wie compLine),
+   * jede Zelle mit Zeichen und Prozent in der Stufenfarbe; ohne Aufgabe zur Kompetenz leer und grau.
+   * stand(r) liefert die Zelle(n) rechts, standHeads deren Kopf. Liefert die Tabelle in .table-wrap.
+   */
+  function compHeat(cat, rows, { slots = null, standHeads = null, stand = null, courseLabel = null } = {}) {
+    slots = slots || compSlots(rows);
+    const fmtShort = NM.util.fmtDateShort;
+    const ybreak = (i) => i > 0 && slots[i].yearId && slots[i - 1].yearId && slots[i].yearId !== slots[i - 1].yearId;
+    const slotTitle = (sl) => [sl.name || 'Test', sl.date ? fmtDate(sl.date) : null, courseLabel && sl.course ? courseLabel(sl.course) : null].filter(Boolean).join(' · ');
+    const head = slots.map((sl, i) =>
+      h(
+        'th',
+        { scope: 'col', class: 'comp-heat-col' + (ybreak(i) ? ' comp-heat-ybreak' : ''), title: slotTitle(sl), 'data-heat-slot': sl.key },
+        h('span', { class: 'comp-heat-date' }, sl.date ? fmtShort(sl.date) : '–'),
+        h('span', { class: 'comp-heat-name' }, sl.name || 'Test')
+      )
+    );
+    const cell = (p, i) => {
+      const cls = 'comp-heat-cell' + (ybreak(i) ? ' comp-heat-ybreak' : '');
+      if (!p) return h('td', { class: cls + ' comp-heat-empty', 'data-heat-cell': '' }, h('span', { class: 'sd-visually-hidden' }, 'keine Aufgabe'));
+      const tip =
+        [p.name || 'Test', p.date ? fmtDate(p.date) : null, courseLabel && p.course ? courseLabel(p.course) : null, p.makeup ? 'Nachschreibtermin' : null].filter(Boolean).join(' · ') +
+        `\n${NM.util.fmtScore(p.got)} von ${NM.util.fmtScore(p.max)} Punkten · ${p.pct} % · ${STUFE_LABEL[p.stufe]}`;
+      return h(
+        'td',
+        { class: cls + ' st-' + p.stufe + (p.makeup ? ' makeup-cell' : ''), 'data-heat-cell': p.stufe, title: tip },
+        h('span', { class: 'comp-val' }, stufeMark(p.stufe), h('span', { class: 'comp-pct' }, String(p.pct))),
+        h('span', { class: 'sd-visually-hidden' }, ' %, ' + STUFE_LABEL[p.stufe] + (p.makeup ? ', Nachschreibtermin' : ''))
+      );
+    };
+    const body = rows.map((r) => {
+      const at = new Map(r.points.map((p) => [slotKey(p), p]));
+      return h(
+        'tr',
+        { 'data-hist-komp': r.entry.id },
+        h('th', { scope: 'row', class: 'comp-hist-name sticky-col' }, h('span', { class: 'comp-hist-id' }, r.entry.id), ' ', r.entry.name),
+        slots.map((sl, i) => cell(at.get(sl.key) || null, i)),
+        stand ? stand(r) : null
+      );
+    });
+    return h(
+      'div',
+      { class: 'table-wrap' },
+      h(
+        'table',
+        { class: 'table compact comp-hist comp-heat', 'data-comp-heat': '' },
+        h('thead', null, h('tr', null, h('th', { scope: 'col', class: 'sticky-col' }, 'Kompetenz'), head, standHeads)),
+        h('tbody', null, body)
+      )
+    );
   }
 
   /** Anzeige-Badge einer Note. */
@@ -516,6 +569,7 @@
     stufeMark,
     STUFE_LABEL,
     compLine,
+    compHeat,
     compSlots,
     compAxis,
     gradeBadge,

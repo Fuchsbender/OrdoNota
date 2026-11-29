@@ -252,28 +252,39 @@
   // ---------- Kompetenzen (2.12, PLANUNG AI 11) ----------
   // Verlauf über alle Kurse und Schuljahre, je Katalog (Fach) eine Tabelle; nichts gespeichert.
 
+  /**
+   * Überschrift mit Umschalter „Linien | Heatmap“ und Tabelle eines Katalogs. refreshAll zeichnet bei einer Wahl
+   * die Tabellen aller Kataloge neu und gleicht deren Umschalter an; die Umschalter selbst bleiben (Fokus).
+   */
+  function compCatBody(db, g, VC, refreshAll) {
+    const table = () =>
+      VC.historyTable(
+        g.cat,
+        g.rows,
+        g.years.map((y) => h('th', { scope: 'col', class: 'comp-hist-year', title: 'Stand im Schuljahr ' + y.name }, shortYear(y.name))),
+        { courseLabel: (c) => courseLabel(db, c), yearOrder: g.years.map((y) => y.id), stand: (r) => g.years.map((y) => VC.standCell(r.perYear[y.id] || null, 'data-hist-year', { tests: false })), view: VC.histView() }
+      );
+    const slot = h('div', null, table());
+    const sw = VC.viewSwitch(refreshAll);
+    const refresh = () => {
+      slot.replaceChildren(table());
+      for (const b of sw.querySelectorAll('.seg')) (b.classList.toggle('active', b.dataset.seg === VC.histView()), b.setAttribute('aria-pressed', String(b.dataset.seg === VC.histView())));
+    };
+    return { refresh, el: [h('div', { class: 'people-comp-head' }, h('h4', null, [g.cat.fach, g.cat.name].filter(Boolean).join(' · ')), sw), slot] };
+  }
+
   function competencySection(db, p) {
     const groups = NM.competencies.personHistory(db, P.entries(db, p.id));
     if (!groups.length) return null;
     const VC = NM.views.competencies;
+    const refreshAll = () => parts.forEach((x) => x.refresh());
+    const parts = groups.map((g) => compCatBody(db, g, VC, refreshAll));
     return h(
       'section',
       { class: 'people-comp', 'data-people-comp': '' },
       h('h3', null, 'Kompetenzen'),
-      groups.map((g) =>
-        h(
-          'div',
-          { class: 'people-comp-cat', 'data-people-comp-cat': g.cat.id },
-          h('h4', null, [g.cat.fach, g.cat.name].filter(Boolean).join(' · ')),
-          VC.historyTable(
-            g.cat,
-            g.rows,
-            g.years.map((y) => h('th', { scope: 'col', class: 'comp-hist-year', title: 'Stand im Schuljahr ' + y.name }, shortYear(y.name))),
-            { courseLabel: (c) => courseLabel(db, c), yearOrder: g.years.map((y) => y.id), stand: (r) => g.years.map((y) => VC.standCell(r.perYear[y.id] || null, 'data-hist-year', { tests: false })) }
-          )
-        )
-      ),
-      h('p', { class: 'muted small' }, 'Aus allen Tests mit Kompetenzen in den Kursen der Person, je Schuljahr erreicht ÷ möglich.' + (groups.some((g) => g.years.length > 1) ? ' Die gestrichelte senkrechte Linie trennt die Schuljahre.' : ''))
+      groups.map((g, i) => h('div', { class: 'people-comp-cat', 'data-people-comp-cat': g.cat.id }, parts[i].el)),
+      h('p', { class: 'muted small' }, 'Aus allen Tests mit Kompetenzen in den Kursen der Person, je Schuljahr erreicht ÷ möglich.' + (groups.some((g) => g.years.length > 1) ? ' Eine senkrechte Linie trennt die Schuljahre.' : ''))
     );
   }
 

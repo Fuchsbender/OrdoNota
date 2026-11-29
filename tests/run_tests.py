@@ -2374,6 +2374,103 @@ def run_competency_history_check(br, base):
     report("Kompetenzen: Kurszeile, Verlauf im Dialog mit ‹ ›, gemeinsame Achse, Personenregister je Schuljahr", ok and not br.errors, str(res) + "; ".join(br.errors))
 
 
+def run_competency_heat_check(br, base):
+    print("Kompetenzen: Verlauf als Heatmap (2.26):")
+    br.call("Emulation.setDeviceMetricsOverride", width=1440, height=1000, deviceScaleFactor=1, mobile=False)
+    br.open(f"{base}/index.html?demo")
+    br.wait(APP_READY, 30)
+    br.errors = []
+    res = br.eval("""(async () => {
+        const wait = (ms = 250) => new Promise((r) => setTimeout(r, ms));
+        const db = NM.app.db(), out = {}, C = NM.competencies;
+        const c = db.courses.find((x) => x.klasse === '8b');
+        const cat = C.forCourse(db, c);
+        NM.app.state.ui.half[c.id] = 'Jahr';
+        delete NM.app.state.ui.compHistView;
+        NM.app.select({ courseId: c.id, tab: 'competencies' }); await wait();
+        const s0 = c.students[0];
+        document.querySelector(`[data-comp-person="${s0.id}"]`).click(); await wait();
+        const dlg = () => document.querySelector('dialog.comp-hist-dialog');
+        const seg = (v) => dlg().querySelector(`[data-hist-views] [data-seg="${v}"]`);
+        // Standard Linien, Umschalter mit zwei Knöpfen (kein „Netz“ in AT-1)
+        out.start = [dlg().querySelectorAll('[data-hist-views] .seg').length === 2, seg('line').getAttribute('aria-pressed') === 'true', !dlg().querySelector('[data-comp-heat]')];
+        seg('heat').focus(); seg('heat').click(); await wait(50);
+        const heat = () => dlg().querySelector('[data-comp-heat]');
+        out.switched = [!!dlg(), !!heat(), seg('heat').getAttribute('aria-pressed') === 'true', document.activeElement === seg('heat'), NM.app.state.ui.compHistView === 'heat', dlg().classList.contains('comp-hist-heat')];
+        // Zellen gleich history: je Kompetenz und Test Zeichen/Prozent, sonst leer
+        const hist = C.history(cat, c, NM.grades.halvesFor(c), s0.id);
+        const slots = [...heat().querySelectorAll('thead th[data-heat-slot]')].map((th) => th.dataset.heatSlot);
+        const keyOf = (p) => (p.course ? p.course.id + ':' : '') + p.testId;
+        let same = true, empty = 0;
+        for (const r of hist) {
+          const tr = heat().querySelector(`tr[data-hist-komp="${r.entry.id}"]`);
+          const tds = [...tr.querySelectorAll('td[data-heat-cell]')];
+          if (tds.length !== slots.length) same = false;
+          slots.forEach((k, i) => {
+            const p = r.points.find((q) => keyOf(q) === k);
+            const td = tds[i];
+            if (!p) { if (!td.classList.contains('comp-heat-empty') || td.dataset.heatCell !== '') same = false; else empty++; }
+            else if (td.dataset.heatCell !== p.stufe || td.querySelector('.comp-pct').textContent !== String(p.pct) || !td.querySelector('.stufe-mark')) same = false;
+          });
+          const st = tr.querySelector('[data-hist-total]');
+          if (!st || st.dataset.histTotal !== r.total.stufe || tr.lastElementChild !== st) same = false;
+        }
+        out.cells = [heat().querySelectorAll('tbody tr').length === hist.length, same, empty > 0, slots.length === 2];
+        const th0 = heat().querySelector('thead th[data-heat-slot]');
+        out.head = [th0.querySelector('.comp-heat-date').textContent.length === 6, th0.title.includes(th0.querySelector('.comp-heat-name').textContent), !!heat().querySelector('tbody th.sticky-col[scope="row"]')];
+        // Ansicht bleibt beim Blättern
+        dlg().querySelector('[data-hist-next]').click(); await wait(50);
+        out.keep = [!!heat(), seg('heat').getAttribute('aria-pressed') === 'true', dlg().querySelector('.comp-hist-pos').textContent === '2 / ' + c.students.length];
+        // zurück auf Linien
+        seg('line').click(); await wait(50);
+        out.back = [!heat(), !!dlg().querySelector('.comp-line'), !dlg().classList.contains('comp-hist-heat')];
+        seg('heat').click(); await wait(50);
+        dlg().querySelector('.modal-actions .btn').click(); await wait();
+        // Personenregister: Heatmap je Katalog, Stand je Schuljahr rechts
+        NM.app.select({ tab: 'people' }); await wait();
+        document.querySelector(`[data-person="${s0.personId}"]`).click(); await wait();
+        const sec = document.querySelector('[data-people-comp]');
+        const ph = C.personHistory(db, NM.people.entries(db, s0.personId));
+        const t = sec.querySelector('[data-comp-heat]');
+        out.people = [!!t, t && t.querySelectorAll('tbody tr').length === ph[0].rows.length, t && !!t.querySelector('tbody tr td:last-child[data-hist-year]'), sec.querySelector('[data-hist-views] [data-seg="heat"]').getAttribute('aria-pressed') === 'true'];
+        sec.querySelector('[data-hist-views] [data-seg="line"]').click(); await wait(50);
+        out.peopleLine = !sec.querySelector('[data-comp-heat]') && !!sec.querySelector('.comp-line');
+        // Schuljahrestrennung und Nachschreibtermin (direkt erzeugt)
+        const pt = (tid, y, pct, stufe, extra = {}) => Object.assign({ testId: tid, name: 'Test ' + tid, date: '2026-0' + tid + '-01', got: pct, max: 100, pct, stufe, yearId: y }, extra);
+        const rows = [{ entry: { id: 'X1', name: 'Eins' }, points: [pt(1, 'a', 90, 'sicher'), pt(2, 'b', 40, 'noch', { makeup: true })] }, { entry: { id: 'X2', name: 'Zwei' }, points: [pt(2, 'b', 60, 'teilweise')] }];
+        const el = NM.ui.compHeat(cat, rows, { slots: NM.ui.compSlots(rows, ['a', 'b']) });
+        const cells = el.querySelectorAll('tbody tr:first-child td');
+        out.direct = [el.querySelectorAll('thead .comp-heat-ybreak').length === 1, cells[1].classList.contains('comp-heat-ybreak'), cells[1].classList.contains('makeup-cell'), cells[1].title.includes('Nachschreibtermin'), el.querySelector('tbody tr:last-child td').classList.contains('comp-heat-empty')];
+        sec.querySelector('[data-hist-views] [data-seg="heat"]').click(); await wait(50);
+        out.nonull = !/null|undefined|NaN/.test(sec.textContent);
+        NM.app.state.ui.compHistView = 'line'; NM.app.saveUi();
+        return out; })()""")
+    ok = bool(res) and all(res["start"]) and all(res["switched"]) and all(res["cells"]) and all(res["head"]) and all(res["keep"]) and all(res["back"]) \
+        and all(res["people"]) and res["peopleLine"] and all(res["direct"]) and res["nonull"]
+    report("Kompetenzen: Heatmap im Verlauf (Umschalter, Zellen = Rechnung, Blättern, Register, Schuljahrestrennung)", ok and not br.errors, str(res) + "; ".join(br.errors))
+    # Schmal (390 px): nur die Tabelle scrollt, der Dialog nicht; hell und dunkel ohne Fehler
+    res2 = {}
+    for mode in ("light", "dark"):
+        br.call("Emulation.setDeviceMetricsOverride", width=390, height=844, deviceScaleFactor=2, mobile=True)
+        br.open(f"{base}/index.html?demo")
+        br.wait(APP_READY, 30)
+        res2[mode] = br.eval("""(async () => {
+            const wait = (ms = 250) => new Promise((r) => setTimeout(r, ms));
+            document.querySelector('[data-theme-mode="%s"]').click(); await wait(50);
+            const c = NM.app.db().courses.find((x) => x.klasse === '8b');
+            NM.app.state.ui.half[c.id] = 'Jahr';
+            NM.app.state.ui.compHistView = 'heat';
+            NM.app.select({ courseId: c.id, tab: 'competencies' }); await wait();
+            document.querySelector(`[data-comp-person="${c.students[0].id}"]`).click(); await wait();
+            const d = document.querySelector('dialog.comp-hist-dialog');
+            const w = d.querySelector('.table-wrap');
+            const r = [!!d.querySelector('[data-comp-heat]'), d.scrollWidth <= d.clientWidth + 1, w.scrollWidth > w.clientWidth];
+            delete NM.app.state.ui.compHistView;
+            document.querySelector('[data-theme-mode="auto"]').click();
+            return r; })()""" % mode)
+    report("Kompetenzen: Heatmap bei 390 px hell und dunkel, nur die Tabelle scrollt", all(all(v or []) for v in res2.values()) and not br.errors, str(res2) + "; ".join(br.errors))
+
+
 def run_competency_print_check(br, base):
     print("Kompetenzen: Kompetenzbogen, Moodle-Block, Hinweis im Förderplan (2.13):")
     br.call("Emulation.setDeviceMetricsOverride", width=1440, height=1000, deviceScaleFactor=1, mobile=False)
@@ -4382,7 +4479,7 @@ def main():
         run_tests_view_check, run_competency_check, run_task_add_click_check, run_makeup_check, run_verbal_check, run_ausgleich_check, run_notes_check, run_foerder_check, run_people_check, run_people_page_check, run_unreachable_check,
         run_tabs_check, run_tab_order_check, run_overview_fold_check, run_overview_off_check, run_settings_layout_check,
         run_theme_check, run_demo_link_check, run_sleep_lock_check, run_old_db_check, run_parts_check, run_print_menu_check,
-        run_pres_check, run_group_check, run_groups_tab_check, run_moodle_check, run_moodle_comp_check, run_competency_tab_check, run_comp_offer_check, run_ka_import_check, run_competency_history_check, run_competency_print_check, run_comp_texts_check, run_scripto_check,
+        run_pres_check, run_group_check, run_groups_tab_check, run_moodle_check, run_moodle_comp_check, run_competency_tab_check, run_comp_offer_check, run_ka_import_check, run_competency_history_check, run_competency_heat_check, run_competency_print_check, run_comp_texts_check, run_scripto_check,
         run_decrypt_tool, run_launcher_check,
     ]
     srv, base = serve()

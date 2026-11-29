@@ -174,19 +174,44 @@
 
   // ---------- Verlauf je Person (seit 2.12) ----------
 
+  /** Gewählte Ansicht des Verlaufs („line“ | „heat“, seit 2.26); gilt für Dialog und Personenregister, nur auf dem Gerät. */
+  const histView = () => (NM.app.state.ui.compHistView === 'heat' ? 'heat' : 'line');
+
+  /** Umschalter „Linien | Heatmap“; onPick nach dem Merken der Wahl. */
+  function viewSwitch(onPick) {
+    const sw = UI.segSwitch(
+      'Ansicht des Verlaufs',
+      [
+        { id: 'line', label: 'Linien', title: 'Je Kompetenz eine Linie mit Prozent je Test' },
+        { id: 'heat', label: 'Heatmap', title: 'Je Kompetenz und Test eine Zelle mit Zeichen und Prozent' },
+      ],
+      histView(),
+      (id) => {
+        NM.app.state.ui.compHistView = id;
+        NM.app.saveUi();
+        for (const b of sw.querySelectorAll('.seg')) (b.classList.toggle('active', b.dataset.seg === id), b.setAttribute('aria-pressed', String(b.dataset.seg === id)));
+        onPick(id);
+      },
+      { 'data-hist-views': '' }
+    );
+    return sw;
+  }
+
   /**
    * Tabelle „Kompetenz | Verlauf | Stand“ (auch im Personenregister, dort mit stand = Zellen je Schuljahr).
-   * Alle Zeilen teilen eine Zeitachse; die Daten stehen einmal im Kopf.
+   * Alle Zeilen teilen eine Zeitachse; die Daten stehen einmal im Kopf. view „heat“: Heatmap (UI.compHeat).
    */
-  function historyTable(cat, rows, standHeads, { courseLabel = null, stand = null, yearOrder = null } = {}) {
+  function historyTable(cat, rows, standHeads, { courseLabel = null, stand = null, yearOrder = null, view = 'line' } = {}) {
     const slots = UI.compSlots(rows, yearOrder);
+    const standOf = (r) => (stand ? stand(r) : standCell(r.total, 'data-hist-total'));
+    if (view === 'heat') return UI.compHeat(cat, rows, { slots, standHeads, stand: standOf, courseLabel });
     const body = rows.map((r) =>
       h(
         'tr',
         { 'data-hist-komp': r.entry.id },
         h('td', { class: 'comp-hist-name' }, h('span', { class: 'comp-hist-id' }, r.entry.id), ' ', r.entry.name),
         h('td', { class: 'comp-hist-line' }, UI.compLine(cat, r.points, { slots, courseLabel })),
-        stand ? stand(r) : standCell(r.total, 'data-hist-total')
+        standOf(r)
       )
     );
     return h(
@@ -217,7 +242,7 @@
     const halves = period === 'Jahr' ? G.halvesFor(course) : [period];
     const rows = C.history(cat, course, halves, s.id);
     if (!rows.length) return h('p', { class: 'muted', 'data-hist-empty': '' }, 'Noch keine Punkte im ' + periodLabel(period) + '.');
-    return historyTable(cat, rows, h('th', { scope: 'col' }, 'Stand ' + periodLabel(period)));
+    return historyTable(cat, rows, h('th', { scope: 'col' }, 'Stand ' + periodLabel(period)), { view: histView() });
   }
 
   /** Dialog „Verlauf: Name“ mit ‹ › (und Pfeiltasten) durch die Personen in der Reihenfolge der Tabelle. */
@@ -227,7 +252,9 @@
     const prev = h('button', { type: 'button', class: 'btn btn-sm', 'data-hist-prev': '', 'aria-label': 'Vorige Person' }, icon('chevron-left'));
     const next = h('button', { type: 'button', class: 'btn btn-sm', 'data-hist-next': '', 'aria-label': 'Nächste Person' }, icon('chevron-right'));
     const content = h('div', { class: 'comp-hist-content' });
-    const body = h('div', { class: 'comp-hist-wrap', 'data-comp-hist': '' }, h('div', { class: 'comp-hist-nav' }, prev, pos, next), content);
+    let dlgEl = null;
+    const views = h('div', { class: 'comp-hist-views' }, viewSwitch(() => show()));
+    const body = h('div', { class: 'comp-hist-wrap', 'data-comp-hist': '' }, h('div', { class: 'comp-hist-nav' }, prev, pos, next, views), content);
     let titleEl = null;
     const show = () => {
       const s = students[i];
@@ -236,6 +263,7 @@
       prev.disabled = i === 0;
       next.disabled = i === students.length - 1;
       content.replaceChildren(historyBody(course, cat, period, s));
+      if (dlgEl) dlgEl.classList.toggle('comp-hist-heat', histView() === 'heat');
     };
     const go = (d) => {
       const j = i + d;
@@ -253,7 +281,9 @@
       buttons: [{ label: 'Schließen', value: true, kind: 'primary' }],
       onOpen: (dlg) => {
         titleEl = dlg.querySelector('h2');
+        dlgEl = dlg;
         dlg.classList.add('comp-hist-dialog');
+        dlg.classList.toggle('comp-hist-heat', histView() === 'heat');
         dlg.addEventListener('keydown', (e) => {
           if (e.target.closest('input, select, textarea')) return;
           if (e.key === 'ArrowLeft') (e.preventDefault(), go(-1));
@@ -264,5 +294,5 @@
   }
 
   NM.views = NM.views || {};
-  NM.views.competencies = { render, currentPeriod, historyTable, standCell };
+  NM.views.competencies = { render, currentPeriod, historyTable, standCell, viewSwitch, histView };
 })(window.NM = window.NM || {});
