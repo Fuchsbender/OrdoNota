@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="de">
+<head><meta charset="utf-8"><title>Tests Anleitung für eine KI</title></head>
+<body>
+<pre id="out"></pre>
+<script src="../js/util.js"></script>
+<script src="../js/grades.js"></script>
+<script src="../js/competencies.js"></script>
+<script src="../js/kaimport.js"></script>
+<script src="../js/moodle.js"></script>
+<script src="../js/kiprompt.js"></script>
+<script>
+  const P = NM.kiprompt;
+  const C = NM.competencies;
+  const lines = [];
+  let fails = 0;
+  const ok = (name, cond) => { if (!cond) fails++; lines.push((cond ? 'OK   ' : 'FAIL ') + name); };
+  const jsonOf = (text) => JSON.parse(P.extractJson(text.slice(text.indexOf('Beispiel:'), text.indexOf('\nRegeln:'))));
+
+  try {
+    // Alle drei Vorlagen: Beispiele bestehen die eigene Prüfung, Kennungen stammen aus dem Katalog
+    for (const tpl of C.TEMPLATES) {
+      const cat = JSON.parse(JSON.stringify(tpl.catalog));
+      const ids = new Set(C.entries(cat).map((e) => e.id));
+      const ka = NM.kaimport.parse(JSON.stringify(P.kaExample(cat)));
+      ok(`${tpl.key}: KA-Beispiel gültig`, ka.ok && ka.warnings.length === 0 && ka.data.aufgaben.length === 4 && ka.data.teile.length === 2);
+      ok(`${tpl.key}: KA-Beispiel nur Kennungen aus dem Katalog`, NM.kaimport.allIds(ka.data).length > 0 && NM.kaimport.allIds(ka.data).every((id) => ids.has(id)));
+      ok(`${tpl.key}: halbe Punkte und Bonus im Beispiel`, ka.data.aufgaben.some((a) => a.punkte === 2.5) && ka.data.aufgaben.some((a) => a.bonus));
+      const mo = NM.moodle.parseCompanion(JSON.stringify(P.moodleExample(cat)));
+      ok(`${tpl.key}: Moodle-Beispiel gültig`, mo.fragen.length === 2 && mo.katalog.id === cat.id && mo.fragen.every((f) => f.textanfang && f.kompetenzen.length && f.kompetenzen.every((id) => ids.has(id))));
+      const kp = P.kaPrompt(cat);
+      ok(`${tpl.key}: KA-Anleitung nennt jede sichtbare Kompetenz`, C.entries(cat).filter((e) => !e.hidden).every((e) => kp.includes(e.id + ': ' + e.name)));
+      ok(`${tpl.key}: Beispiel in der Anleitung ist gültiges JSON`, NM.kaimport.parse(JSON.stringify(jsonOf(kp))).ok);
+      const mp = P.moodlePrompt(cat);
+      ok(`${tpl.key}: Moodle-Beispiel in der Anleitung gültig`, NM.moodle.parseCompanion(JSON.stringify(jsonOf(mp))).fragen.length === 2);
+    }
+
+    // Katalog mit Texten, Teilkompetenz und ausgeblendeter Kompetenz (erfunden)
+    const cat = {
+      id: 'test-kat', name: 'Testkatalog', version: 4,
+      bereiche: [
+        { id: 'P', name: 'Prozessbezogen', kompetenzen: [{ id: 'T-P1', name: 'Begründen', texte: { worum: 'Du sagst, warum.' } }, { id: 'T-P2', name: 'Alt', ausgeblendet: true }] },
+        { id: 'I', name: 'Inhaltsbezogen', kompetenzen: [{ id: 'T-I1', name: 'Zahlen', teil: [{ id: 'T-I1.1', name: 'Brüche' }, { id: 'T-I1.2', name: 'Weg', ausgeblendet: true }] }] },
+      ],
+    };
+    {
+      const kp = P.kaPrompt(cat);
+      ok('„Darum geht es“ steht hinter der Kompetenz', kp.includes('- T-P1: Begründen – Du sagst, warum.'));
+      ok('Teilkompetenz eingerückt', kp.includes('  - T-I1.1: Brüche'));
+      ok('ausgeblendete Kompetenz und Teil fehlen', !kp.includes('T-P2') && !kp.includes('T-I1.2'));
+      ok('Bereichsnamen', kp.includes('Bereich „Prozessbezogen“:') && kp.includes('Bereich „Inhaltsbezogen“:'));
+      ok('Katalogangabe mit Version', kp.includes('{"id":"test-kat","version":4}') && jsonOf(kp).katalog.version === 4);
+      ok('Regel 1 bis 3 Kennungen und Bereichsregel', kp.includes('1 bis 3 Kennungen') && kp.includes('inhaltlichen Bereich'));
+      ok('Beispiel: zuerst inhaltlich, dann prozessbezogen', P.sampleIds(cat).join() === 'T-I1,T-P1');
+      ok('Datenschutz-Satz für die KI', kp.includes(P.PRIVACY_AI) && P.moodlePrompt(cat).includes(P.PRIVACY_AI) && !kp.includes(P.PRIVACY));
+      ok('Beispiel nur Aufbau', kp.includes('Das Beispiel zeigt nur den Aufbau') && P.moodlePrompt(cat).includes('Das Beispiel zeigt nur den Aufbau'));
+      ok('Moodle-Regeln zum Textanfang', /Lückentexten/.test(P.moodlePrompt(cat)) && /höchstens 80/.test(P.moodlePrompt(cat)));
+    }
+    {
+      const one = { id: 'e', name: 'Ein Bereich', version: 1, bereiche: [{ id: 'A', name: 'A', kompetenzen: [{ id: 'E-1', name: 'Eins' }, { id: 'E-2', name: 'Zwei' }] }] };
+      ok('ein Bereich: ohne Bereichsregel', !P.kaPrompt(one).includes('inhaltlichen Bereich'));
+      ok('ein Bereich: Beispiel mit zwei Kennungen', P.sampleIds(one).join() === 'E-1,E-2');
+    }
+    {
+      const kp = P.kaPrompt(null);
+      const ex = jsonOf(kp);
+      ok('ohne Katalog: keine Kompetenzen im Beispiel', !ex.katalog && ex.aufgaben.every((a) => !a.kompetenzen));
+      ok('ohne Katalog: Regel „weglassen“, keine Liste', kp.includes('Lass „katalog“ und „kompetenzen“ weg') && !kp.includes('Kompetenzen (Katalog'));
+      ok('ohne Katalog: Beispiel gültig', NM.kaimport.parse(JSON.stringify(ex)).ok);
+      ok('leerer Katalog wie ohne Katalog', !P.kaPrompt({ id: 'x', name: 'x', bereiche: [] }).includes('Kompetenzen (Katalog'));
+    }
+
+    // JSON aus einer KI-Antwort holen
+    ok('Codeblock mit Text drumherum', P.extractJson('Hier ist die Datei:\n```json\n{"a": {"b": 1}}\n```\nViel Erfolg!') === '{"a": {"b": 1}}');
+    ok('reines JSON bleibt', P.extractJson('  {"a":1}\n') === '{"a":1}');
+    ok('BOM fällt weg', P.extractJson('﻿{"a":1}') === '{"a":1}');
+    ok('ohne Klammern unverändert (getrimmt)', P.extractJson('  keine Datei  ') === 'keine Datei');
+    ok('leer', P.extractJson('') === '' && P.extractJson(null) === '');
+    ok('eingefügte KA-Antwort besteht die Prüfung', NM.kaimport.parse(P.extractJson('Gern!\n```json\n' + JSON.stringify(P.kaExample(null), null, 2) + '\n```')).ok);
+    ok('Dateinamen ohne Kurs', P.FILE_NAMES.ka.endsWith('.txt') && P.FILE_NAMES.moodle.endsWith('.txt'));
+  } catch (e) {
+    fails++;
+    lines.push('FAIL Ausnahme: ' + (e && e.stack || e));
+  }
+  document.getElementById('out').textContent = (fails ? `${fails} FEHLGESCHLAGEN` : 'ALLE TESTS BESTANDEN') + '\n' + lines.join('\n');
+  document.title = 'fertig';
+</script>
+</body>
+</html>

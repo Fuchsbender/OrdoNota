@@ -1881,6 +1881,81 @@
    * Dialog „Aufgaben aus KA-Datei“: target = null legt einen neuen Test an. Ohne eingetragene Punkte ersetzt die Datei
    * Aufgaben und Teile (Rückfrage über den Hinweis im Dialog); mit Punkten übernimmt sie nur die Kompetenzen, über den Aufgabennamen.
    */
+  /**
+   * Abschnitt „Keine Datei? Mit einer KI erzeugen“ in den Import-Dialogen (seit 2.29, PLANUNG.md AS): Anleitung mit dem
+   * Katalog des Kurses kopieren oder speichern, dann die Antwort der KI einfügen. Sie wird wie eine gewählte Datei
+   * behandelt: onText({ name, text }). kind: 'ka' | 'moodle'; zone = Dropzone, die „aus eingefügtem Text“ zeigt (oder null).
+   */
+  function aiSection(kind, cat, zone, onText) {
+    const P = NM.kiprompt;
+    const prompt = kind === 'ka' ? P.kaPrompt(cat) : P.moodlePrompt(cat);
+    const promptBox = h('textarea', { class: 'input ai-prompt', readonly: true, rows: 8, spellcheck: 'false', 'aria-label': 'Anleitung für die KI', 'data-ai-prompt': '' });
+    promptBox.value = prompt;
+    const copy = () => {
+      const fallback = () => {
+        promptBox.focus();
+        promptBox.select();
+        toast('Der Text ist markiert. Bitte mit Strg+C kopieren.', 'info', 5000);
+      };
+      if (!navigator.clipboard || !navigator.clipboard.writeText) return fallback();
+      navigator.clipboard.writeText(prompt).then(() => toast('Anleitung kopiert.', 'ok', 2000), fallback);
+    };
+    const paste = h('textarea', {
+      class: 'input ai-paste',
+      rows: 5,
+      spellcheck: 'false',
+      placeholder: kind === 'ka' ? '{ "format": "ordonota-ka-aufgaben", … }' : '{ "format": "ordonota-moodle-kompetenzen", … }',
+      'aria-label': 'Antwort der KI',
+      'data-ai-paste': '',
+    });
+    const take = () => {
+      const text = paste.value.trim();
+      if (!text) {
+        paste.focus();
+        return toast('Bitte zuerst die Antwort der KI einfügen.', 'error');
+      }
+      const label = zone && zone.querySelector('[data-sd-dropzone-file]');
+      if (label) label.textContent = 'aus eingefügtem Text';
+      onText({ name: kind === 'ka' ? 'KA-Datei (eingefügt).json' : 'Begleitdatei (eingefügt).json', text: P.extractJson(text) });
+    };
+    const step = (title, ...body) => h('li', null, h('span', { class: 'ai-step-title' }, title), ...body);
+    return h(
+      'details',
+      { class: 'ai-help', 'data-ai-help': kind },
+      h('summary', null, 'Keine Datei? Mit einer KI erzeugen'),
+      h(
+        'ol',
+        { class: 'ai-steps' },
+        step(
+          'Anleitung an die KI geben',
+          promptBox,
+          h(
+            'div',
+            { class: 'ai-actions' },
+            h('button', { type: 'button', class: 'btn btn-sm', 'data-ai-copy': '', onclick: copy }, icon('copy'), ' Kopieren'),
+            h('button', { type: 'button', class: 'btn btn-sm', 'data-ai-save': '', onclick: () => NM.util.download(P.FILE_NAMES[kind], prompt) }, icon('download'), ' Als Textdatei speichern')
+          ),
+          h('p', { class: 'muted small' }, P.PRIVACY)
+        ),
+        step(
+          kind === 'ka' ? 'Dazu die Arbeit geben' : 'Dazu die Fragen geben',
+          h(
+            'p',
+            { class: 'small' },
+            kind === 'ka'
+              ? 'Die Klassenarbeit als Word- oder PDF-Datei hochladen oder ihren Text einfügen.'
+              : 'Den Export der Fragen aus Moodle (Fragensammlung → Export → Moodle-XML) hochladen oder den Text der Fragen einfügen.'
+          )
+        ),
+        step(
+          'Antwort der KI hier einfügen',
+          paste,
+          h('div', { class: 'ai-actions' }, h('button', { type: 'button', class: 'btn btn-sm', 'data-ai-take': '', onclick: take }, icon('check'), ' Übernehmen'))
+        )
+      )
+    );
+  }
+
   async function kaImport(course, db, half, target) {
     const K = NM.kaimport;
     const filled = (v) => v !== null && v !== undefined && v !== '';
@@ -1995,21 +2070,24 @@
       accept: '.json,application/json',
       onchange: async (e) => {
         const f = e.target.files[0];
-        if (!f) return;
-        const res = K.parse(await f.text());
-        clear(err);
-        if (!res.ok) {
-          data = null;
-          err.append(h('div', { class: 'alert alert-danger', 'data-ka-error': '' }, res.error));
-          return draw();
-        }
-        err.append(...res.warnings.map((w) => h('div', { class: 'alert alert-warn' }, w)));
-        data = res.data;
-        plan = kaCatalogPlan(course, db, data);
-        rows = anyScore ? K.matchTasks(G.orderedTasks(target.test), data) : [];
-        draw();
+        if (f) useText(await f.text());
       },
     });
+    function useText(text) {
+      const res = K.parse(text);
+      clear(err);
+      if (!res.ok) {
+        data = null;
+        err.append(h('div', { class: 'alert alert-danger', 'data-ka-error': '' }, res.error));
+        return draw();
+      }
+      err.append(...res.warnings.map((w) => h('div', { class: 'alert alert-warn' }, w)));
+      data = res.data;
+      plan = kaCatalogPlan(course, db, data);
+      rows = anyScore ? K.matchTasks(G.orderedTasks(target.test), data) : [];
+      draw();
+    }
+    const kaZone = UI.dropzone(fileInput, 'KA-Datei hierher ziehen', 'JSON: „… (Aufgaben).json“');
     const v = await modal({
       title: target ? `Aufgaben aus KA-Datei: ${target.name}` : 'Neuer Test aus KA-Datei',
       wide: true,
@@ -2017,7 +2095,8 @@
         'div',
         null,
         h('p', { class: 'small' }, 'Die Begleitdatei schreibt das Bauskript der Klassenarbeit neben die .docx („… (Aufgaben).json“). Sie enthält Aufgaben mit Punkten, Teile und Kompetenzen, keine Namen.'),
-        UI.dropzone(fileInput, 'KA-Datei hierher ziehen', 'JSON: „… (Aufgaben).json“'),
+        kaZone,
+        aiSection('ka', NM.competencies.forCourse(db, course), kaZone, (f) => useText(f.text)),
         err,
         box
       ),
@@ -2070,13 +2149,17 @@
       accept: '.json,application/json',
       onchange: async (e) => {
         const f = e.target.files[0];
-        if (!f) return;
-        parsed = MO.parseExport(stored.concat([{ name: f.name, text: await f.text() }]));
-        clear(err);
-        err.append(...parsed.warnings.filter((w) => !/^„[^“]*\.csv“/.test(w)).map((w) => h('div', { class: 'alert alert-danger' }, w)));
-        plan.set(parsed);
+        if (f) useFile({ name: f.name, text: await f.text() });
       },
     });
+    function useFile(f) {
+      parsed = MO.parseExport(stored.concat([f]));
+      clear(err);
+      err.append(...parsed.warnings.filter((w) => !/^„[^“]*\.csv“/.test(w)).map((w) => h('div', { class: 'alert alert-danger' }, w)));
+      plan.set(parsed);
+    }
+    const compZone = UI.dropzone(fileInput, 'Begleitdatei hierher ziehen', 'JSON: „Moodle-Test – … (Kompetenzen).json“');
+    const compCat = NM.competencies.forCourse(db, course);
     const v = await modal({
       title: part ? `Kompetenzen zuordnen – ${part.name}` : `Kompetenzen zuordnen: ${a.name}`,
       wide: true,
@@ -2084,7 +2167,8 @@
         'div',
         null,
         h('p', { class: 'small' }, 'Die Begleitdatei schreibt das Bauskript neben die Moodle-XML. OrdoNota ordnet ihre Fragen über den Fragetext in der gespeicherten Antworten-CSV zu. Punkte bleiben unverändert.'),
-        UI.dropzone(fileInput, 'Begleitdatei hierher ziehen', 'JSON: „Moodle-Test – … (Kompetenzen).json“'),
+        compZone,
+        compCat ? aiSection('moodle', compCat, compZone, useFile) : null,
         err,
         plan.el
       ),
@@ -2132,16 +2216,17 @@
       type: 'file',
       accept: '.csv,text/csv,.json,application/json',
       multiple: true,
-      onchange: async (e) => {
-        const files = await Promise.all([...e.target.files].map(async (f) => ({ name: f.name, text: await f.text() })));
-        picked = MO.mergeFiles(picked, files);
-        parsed = MO.parseExport(picked);
-        map = MO.matchStudents(parsed.persons, students);
-        if (!target || adopt) name.value = parsed.title;
-        renderMap();
-        plan.set(parsed);
-      },
+      onchange: async (e) => addFiles(await Promise.all([...e.target.files].map(async (f) => ({ name: f.name, text: await f.text() })))),
     });
+    function addFiles(files) {
+      picked = MO.mergeFiles(picked, files);
+      parsed = MO.parseExport(picked);
+      map = MO.matchStudents(parsed.persons, students);
+      if (!target || adopt) name.value = parsed.title;
+      renderMap();
+      plan.set(parsed);
+    }
+    const moodleCat = NM.competencies.forCourse(db, course);
 
     function renderMap() {
       clear(box);
@@ -2220,6 +2305,7 @@
         part && !again ? h('p', { class: 'small' }, `Jede Moodle-Frage wird eine Aufgabe (F1, F2, …) im Teil „${part.name}“. Die anderen Teile bleiben unverändert.`) : null,
         target && !part && !again ? h('p', { class: 'small' }, 'Jede Moodle-Frage wird eine Aufgabe (F1, F2, …) dieses Tests.' + (adopt ? ' Bezeichnung und Datum kommen aus Moodle.' : '')) : null,
         UI.dropzone(fileInput, 'Dateien hierher ziehen', 'Antworten- und Bewertungen-CSV, dazu wahlweise die Begleitdatei (JSON) mit den Kompetenzen'),
+        moodleCat ? aiSection('moodle', moodleCat, null, (f) => addFiles([f])) : null,
         !target || adopt ? h('label', { class: 'field' }, h('span', null, 'Bezeichnung'), name) : null,
         own.length
           ? h(

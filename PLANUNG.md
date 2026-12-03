@@ -835,15 +835,36 @@ Rückmeldung des Nutzers nach dem ersten KA-Import: Der Kompetenzbogen bringt de
   - Danach die Vorlagen in `js/competencies.js` und `vorlagen/kompetenzen/*.json` ergänzen.
   - Nachtragen über `migrate()`, dazu Tests.
 
-## AS) Vorlage für KA-Datei und Kompetenz-Begleitdatei ohne Claude-Skills (Wunsch vom 27.11.2026, noch nicht geklärt)
+## AS) Anleitung für eine andere KI: KA-Datei und Moodle-Begleitdatei – erledigt in 2.29.0 (geklärt am 03.12.2026, grill-me Q1–Q10)
 
-Wunsch des Nutzers: Nicht jede Lehrkraft hat die Claude-Skills der Materialsammlung, die die Begleitdateien bauen („… (Aufgaben).json“ für Klassenarbeiten, „… (Kompetenzen).json“ für Moodle-Tests). Eine Vorlage in OrdoNota wäre für andere Nutzer hilfreich.
+Wunsch des Nutzers (27.11.2026): Nicht jede Lehrkraft hat die Claude-Skills der Materialsammlung, die die Begleitdateien bauen („… (Aufgaben).json“ für Klassenarbeiten, „… (Kompetenzen).json“ für Moodle-Tests). Lehrkräfte sollen die Dateien mit **einer anderen KI** (z. B. ChatGPT, fobizz) bauen können. OrdoNota liefert dafür die Vorlage.
 
-Vor dem Bau mit grill-me klären, z. B.:
-- Vorlage als Datei (JSON mit Beispiel, Tabelle zum Ausfüllen) oder Eingabe direkt in der App (Aufgaben, Punkte und Kompetenzen eintippen, als Datei sichern und wieder laden)?
-- Nur KA-Datei oder auch die Moodle-Begleitdatei (dort braucht es `textanfang` je Frage)?
-- Wo in der App (Reiter „Tests“, Einstellungen → Kompetenzkataloge, Hilfe)?
-- Beschreibung des Formats für andere Werkzeuge in `DOKUMENTATION.md`?
+**Befunde (03.12.2026):**
+- Aufgaben, Punkte und Kompetenzen lassen sich in jedem Test schon von Hand eintragen (Karte „Kompetenzen“, auch bei Moodle-Tests). Die Dateien sparen also Handarbeit, sie schalten nichts frei.
+- Formate: `ordonota-ka-aufgaben` (Abschnitt AQ, `js/kaimport.js`) und `ordonota-moodle-kompetenzen` (Abschnitt AI, `js/moodle.js` `parseCompanion`), beide `formatVersion` 1. Unbekannte Kennungen klärt der Import schon (weglassen/aufnehmen/ersetzen).
+- Seit 2.26.1 zeigt der Moodle-Import, wo sich `textanfang` und Fragetext unterscheiden.
+
+**Entscheidungen** (alle Empfehlungen angenommen):
+1. **Ziel** (Q1): eine fertige **Anleitung für eine KI** zum Kopieren oder als Textdatei. Sie enthält die Aufgabe in einem Satz, das Format mit allen Regeln, ein Beispiel und die Kompetenzen des Kurskatalogs. Die Lehrkraft gibt sie zusammen mit ihrer Arbeit (Word, PDF, Moodle-Fragen) an die KI. Keine leere JSON-Vorlage allein, kein eigener Editor.
+2. **Beide Dateien** (Q2), je eine eigene Anleitung. Für Moodle gilt: Der `textanfang` ist der Fragetext ohne Formatierung, Formeln stehen so wie im Editor, lieber kürzer als länger (OrdoNota vergleicht nur den Anfang), höchstens 80 Zeichen.
+3. **Ort** (Q3): Im Dialog „Test aus KA-Datei“/„KA-Datei“ und im Moodle-Import gibt es je einen Link „Anleitung für eine KI …“. Er öffnet einen Dialog mit dem Text und den Knöpfen „Kopieren“ und „Als Textdatei speichern“.
+4. **Katalog in der Anleitung** (Q4): Kennung, Name und Bereich jeder Kompetenz, dazu „Darum geht es“ (`texte.worum`), falls vorhanden. Teilkompetenzen kommen mit, wenn es welche gibt. Ohne Katalog am Kurs entfällt der Teil, und die KI lässt `kompetenzen` und `katalog` weg.
+5. **Datenschutz** (Q5): Im Dialog und in der Anleitung steht der Satz „Gib der KI nur die Aufgaben, keine Namen oder Ergebnisse von Schülern.“
+6. **Doku** (Q6): neuer Abschnitt „Begleitdateien selbst erzeugen“ in `DOKUMENTATION.md` mit beiden Formaten. Die Anleitung in der App wird aus denselben Regeln gebaut.
+7. **„Aus einem Test speichern“** (Q7) gehört nicht zu AS, siehe Idee unten.
+8. **Text einfügen** (Q8): Beide Import-Dialoge bekommen neben der Dateiauswahl ein Feld „oder Text der KI hier einfügen“, mit derselben Prüfung wie eine Datei. Die Anleitung bittet um reines JSON in einem Codeblock. Steht doch Text darum herum, nimmt OrdoNota den Teil von der ersten `{` bis zur letzten `}`.
+9. **Regeln für das Zuordnen** (Q9): je Aufgabe 1 bis 3 Kennungen, nur aus der Liste. Hat der Katalog Bereiche, meist eine aus dem inhaltlichen Bereich (z. B. Leitidee) und höchstens zwei prozessbezogene. Im Zweifel weniger, nichts erfinden.
+10. **Schritt** (Q10): ein Schritt AS als **2.29.0**, vorher `/impeccable shape` für Dialog und Einfügefeld.
+
+**Schritte:**
+- [x] **AS (2.29.0)** – erledigt am 03.12.2026 (lokal committet). Nach `/impeccable shape`: kein zweiter Dialog, sondern der eingeklappte Abschnitt „Keine Datei? Mit einer KI erzeugen“ mit drei nummerierten Schritten (Anleitung kopieren/speichern → Arbeit geben → Antwort einfügen und „Übernehmen“). Abweichungen: Der Datenschutzsatz steht in der Oberfläche in der Sie-Form („Geben Sie der KI …“), in der Anleitung als Satz an die KI. Die Anleitung sagt dazu, dass das Beispiel nur den Aufbau zeigt. Eingefügter Text wird als „KA-Datei (eingefügt).json“ bzw. „Begleitdatei (eingefügt).json“ behandelt. Formate jetzt in `DOKUMENTATION.md` 7.13. Plan war:
+  - `/impeccable shape` für den Anleitungsdialog und das Einfügefeld, bestätigen lassen.
+  - Reine Logik in einem eigenen Modul (z. B. `js/kiprompt.js`, `NM.kiprompt`): `kaPrompt(catalog)` und `moodlePrompt(catalog)` liefern den Text, `extractJson(text)` holt das JSON aus einer KI-Antwort. Testseite `tests/kiprompt.test.html`. Das Beispiel in der Anleitung muss die eigene Prüfung bestehen (`NM.kaimport.parse`, `NM.moodle.parseCompanion`).
+  - Dialog „Anleitung für eine KI“ mit Kopieren und Speichern als `.txt`, Links in beiden Import-Dialogen, Einfügefeld in beiden.
+  - E2E: Anleitung öffnen, Text enthält die Kennungen des Katalogs, eingefügter Text mit Text drumherum wird angenommen, kaputter Text gibt eine verständliche Meldung, keine Fehler, kein „null“.
+  - Doku: Abschnitt „Begleitdateien selbst erzeugen“, Moodle-Import und KA-Import, 22, 25.1, 26.4, README.
+
+**Idee für später (Q7):** „Als KA-Datei speichern“ bzw. „Begleitdatei speichern“ aus einem fertigen Test, um eine Arbeit an die Parallelklasse, an Kollegen oder ins nächste Schuljahr weiterzugeben. Bei Moodle-Tests käme der `textanfang` aus den gespeicherten Fragetexten (`answers[…].q`). Eigene Klärungsrunde.
 
 ## AT) Kompetenzverlauf als Heatmap und Netzdiagramm (geklärt am 27.11.2026, grill-me Q1–Q8)
 

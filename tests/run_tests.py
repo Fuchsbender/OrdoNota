@@ -174,7 +174,7 @@ def report(name, ok, detail=""):
 
 def run_test_pages(br, base):
     print("Testseiten:")
-    for page in ["grades", "model", "people", "attendance", "update", "moodle", "qr", "pomodoro", "groups", "random", "timer", "draw", "crypto", "storage", "sortis", "competencies", "kaimport"]:
+    for page in ["grades", "model", "people", "attendance", "update", "moodle", "qr", "pomodoro", "groups", "random", "timer", "draw", "crypto", "storage", "sortis", "competencies", "kaimport", "kiprompt"]:
         br.open(f"{base}/tests/{page}.test.html")
         done = br.wait("/^(ALLE TESTS BESTANDEN|\\d+ FEHLGESCHLAGEN|FEHLER)/.test(document.getElementById('out').textContent)")
         text = br.eval("document.getElementById('out').textContent") or ""
@@ -4290,6 +4290,120 @@ def run_moodle_comp_check(br, base):
         and res["useCat"] is True and res["c0"] == ["mathe-sek1", "M-K1"] and res["twoSteps"] == [2, True, True]
     report("Moodle mit Begleitdatei: Abgleich, unbekannte Kennung aufnehmen, „Bewertung notwendig“, nachträglich zuordnen, Katalog übernehmen, Dateien in zwei Zügen", ok and not br.errors, str(res) + "; ".join(br.errors))
 
+
+def run_ai_prompt_check(br, base):
+    print("Anleitung für eine KI und eingefügter Text (2.29):")
+    br.call("Emulation.setDeviceMetricsOverride", width=1440, height=1000, deviceScaleFactor=1, mobile=False)
+    br.open(f"{base}/index.html?demo")
+    br.wait(APP_READY, 30)
+    br.errors = []
+    ka = json.dumps({
+        "format": "ordonota-ka-aufgaben", "formatVersion": 1, "katalog": {"id": "mathe-sek1", "version": 1},
+        "arbeit": {"name": "KA 5 – Prozent", "bereich": "ka"},
+        "aufgaben": [{"name": "1", "punkte": 4, "kompetenzen": ["M-L1", "M-K5"]}, {"name": "2", "punkte": 3.5, "kompetenzen": ["M-L1"]}],
+    }, ensure_ascii=False, indent=2)
+    res = br.eval("""(async (ka, answers, grades, comp1, comp2) => {
+        const wait = (ms = 250) => new Promise((r) => setTimeout(r, ms));
+        const click = (t, root = document) => [...root.querySelectorAll('button')].find((b) => b.textContent.includes(t)).click();
+        const pick = async (files) => {
+            const inp = document.querySelector('dialog input[type=file]');
+            const dt = new DataTransfer();
+            files.forEach(([name, text]) => dt.items.add(new File([text], name, { type: 'text/plain' })));
+            inp.files = dt.files; inp.dispatchEvent(new Event('change')); await wait(400);
+        };
+        const q = (sel) => document.querySelector('dialog ' + sel);
+        const paste = async (text) => { const t = q('[data-ai-paste]'); t.value = text; t.dispatchEvent(new Event('input')); q('[data-ai-take]').click(); await wait(400); };
+        const toasts = () => [...document.querySelectorAll('#toasts .toast')].map((x) => x.textContent).join(' | ');
+        const db = NM.app.db(), out = {};
+        const c = db.courses.find((x) => x.klasse === '8b');
+        NM.app.select({ courseId: c.id, tab: 'tests' }); await wait();
+        const n0 = c.assessments.length;
+        // KA-Dialog: Abschnitt eingeklappt, Anleitung mit Katalog, Kopieren, Speichern
+        document.querySelector('[data-ka-new]').click(); await wait();
+        const help = q('[data-ai-help="ka"]');
+        out.closed = !!help && !help.open;
+        help.open = true; await wait();
+        const prompt = q('[data-ai-prompt]').value;
+        out.prompt = [prompt.includes('ordonota-ka-aufgaben'), prompt.includes('- M-K1: Mathematisch argumentieren'), prompt.includes('M-L5'), prompt.includes('1 bis 3 Kennungen'), q('[data-ai-prompt]').readOnly, help.textContent.includes('Geben Sie der KI nur die Aufgaben')];
+        q('[data-ai-copy]').click(); await wait(400);
+        out.copy = /Anleitung kopiert|Strg\\+C/.test(toasts());
+        let saved = null; const dl = NM.util.download; NM.util.download = (name, text) => (saved = [name, text]);
+        q('[data-ai-save]').click(); await wait();
+        NM.util.download = dl;
+        out.saved = !!saved && saved[0] === 'Anleitung KA-Datei für eine KI.txt' && saved[1] === prompt;
+        // Leer, kaputt, dann mit Text drumherum
+        await paste('');
+        out.empty = !q('[data-ka-summary]') && toasts().includes('Bitte zuerst die Antwort der KI einfügen');
+        await paste('Hier ist dein JSON: { "format": "ordonota-ka-aufgaben", ');
+        out.broken = !!q('[data-ka-error]') && !q('[data-ka-summary]') && q('[data-ai-paste]').value.startsWith('Hier ist');
+        await paste('Gern! Hier ist die Datei:\\n```json\\n' + ka + '\\n```\\nSag Bescheid, wenn du Änderungen brauchst.');
+        out.ok = [(q('[data-ka-summary]') || {}).textContent || '', !q('[data-ka-error]'), (q('[data-sd-dropzone-file]') || {}).textContent || ''];
+        out.dialogOpen = !!document.querySelector('dialog[open]');
+        q('.modal-actions .btn-primary').click(); await wait(400);
+        const a = c.assessments[c.assessments.length - 1];
+        out.created = [c.assessments.length === n0 + 1, a.name, a.test.tasks.map((t) => t.name + ':' + t.max + ':' + (t.competencies || []).join('+')).join('|')];
+        // Moodle-Import: Abschnitt mit Moodle-Anleitung, CSVs als Datei, Begleitdatei als eingefügter Text
+        click('+ Neuer Test'); await wait();
+        click('Moodle-CSV'); await wait();
+        const mh = q('[data-ai-help="moodle"]');
+        out.moodleHelp = !!mh && !mh.open;
+        mh.open = true;
+        const mp = q('[data-ai-prompt]').value;
+        out.moodlePrompt = [mp.includes('ordonota-moodle-kompetenzen'), mp.includes('textanfang'), mp.includes('Lückentexten'), mp.includes('- M-K1: ')];
+        await pick([['K-Antworten.csv', answers], ['K-Bewertungen.csv', grades]]);
+        await paste('```json\\n' + comp1 + '\\n```');
+        out.moodle = [document.querySelectorAll('dialog [data-comp-row]').length, document.querySelector('dialog').textContent.includes('✓ Begleitdatei mit Kompetenzen'), / · [1-9]\\d* Person/.test(document.querySelector('dialog').textContent)];
+        q('.modal-actions .btn-primary').click(); await wait(400);
+        const m = c.assessments[c.assessments.length - 1];
+        out.moodleApplied = [m.test.tasks.map((t) => (t.competencies || []).join('+')).join('|'), m.test.moodle.files.map((f) => f.kind + ':' + f.name).sort().join()];
+        // Nachträglich „Kompetenzen zuordnen“ mit eingefügtem Text
+        NM.app.rerender(); await wait();
+        document.querySelector('[data-comp-companion]').click(); await wait();
+        out.compHelp = !!q('[data-ai-help="moodle"]');
+        await paste(comp2);
+        out.replaced = (q('[data-comp-row="1"]') || {}).textContent || '';
+        q('.modal-actions .btn-primary').click(); await wait(400);
+        out.after = m.test.tasks[0].competencies.join('+');
+        // Kurs ohne Katalog: KA-Dialog mit Anleitung ohne Kompetenzen, Moodle ohne Abschnitt
+        delete c.catalogId; c.catalogHintOff = true; NM.app.rerender(); await wait();
+        document.querySelector('[data-ka-new]').click(); await wait();
+        const p2 = (q('[data-ai-prompt]') || {}).value || '';
+        out.noCat = [!!q('[data-ai-help="ka"]'), !p2.includes('Kompetenzen (Katalog'), p2.includes('Lass „katalog“ und „kompetenzen“ weg')];
+        click('Abbrechen', document.querySelector('dialog')); await wait();
+        click('+ Neuer Test'); await wait();
+        click('Moodle-CSV'); await wait();
+        out.noCatMoodle = !q('[data-ai-help]');
+        click('Abbrechen', document.querySelector('dialog')); await wait();
+        out.noNull = true;
+        return out; })(%s, %s, %s, %s, %s)""" % (json.dumps(ka), json.dumps(KOMP_ANSWERS), json.dumps(KOMP_GRADES), json.dumps(komp_companion(["M-L1", "M-K3"])), json.dumps(komp_companion(["M-K1"]))))
+    ok = bool(res) and res["closed"] and res["prompt"] == [True] * 6 and res["copy"] and res["saved"] and res["empty"] and res["broken"] \
+        and res["ok"][0].startswith("✓ „KA 5 – Prozent“: 2 Aufgaben, 7,5 Punkte") and res["ok"][1] and res["ok"][2] == "aus eingefügtem Text" and res["dialogOpen"] \
+        and res["created"] == [True, "KA 5 – Prozent", "1:4:M-L1+M-K5|2:3.5:M-L1"] \
+        and res["moodleHelp"] and res["moodlePrompt"] == [True] * 4 and res["moodle"] == [2, True, True] \
+        and res["moodleApplied"][0] == "M-L1+M-K3|M-K1" and "komp:Begleitdatei (eingefügt).json" in res["moodleApplied"][1] \
+        and res["compHelp"] and "ersetzt: M-L1, M-K3" in res["replaced"] and res["after"] == "M-K1" \
+        and res["noCat"] == [True, True, True] and res["noCatMoodle"]
+    report("KI-Anleitung: Abschnitt in KA-, Moodle- und Zuordnungsdialog, Kopieren, Speichern, eingefügter Text mit Text drumherum, Fehler, ohne Katalog", ok and not br.errors, str(res) + "; ".join(br.errors))
+    # Schmal (390 px), hell und dunkel: Abschnitt offen, nichts läuft waagerecht über
+    widths = []
+    for theme in ("light", "dark"):
+        br.call("Emulation.setDeviceMetricsOverride", width=390, height=844, deviceScaleFactor=2, mobile=True)
+        br.open(f"{base}/index.html?demo")
+        br.wait(APP_READY, 30)
+        widths.append(br.eval("""(async (theme) => {
+            const wait = (ms = 250) => new Promise((r) => setTimeout(r, ms));
+            document.documentElement.dataset.theme = theme;
+            const c = NM.app.db().courses.find((x) => x.klasse === '8b');
+            NM.app.select({ courseId: c.id, tab: 'tests' }); await wait();
+            document.querySelector('[data-ka-new]').click(); await wait();
+            const help = document.querySelector('dialog [data-ai-help]'); help.open = true; await wait();
+            const body = document.querySelector('dialog .modal-body');
+            const over = [...help.querySelectorAll('*')].filter((e) => e.getBoundingClientRect().right > body.getBoundingClientRect().right + 1).length;
+            return [body.scrollWidth <= body.clientWidth + 1, over]; })(%s)""" % json.dumps(theme)))
+    br.call("Emulation.setDeviceMetricsOverride", width=1440, height=1000, deviceScaleFactor=1, mobile=False)
+    report("KI-Abschnitt bei 390 px hell und dunkel ohne Überlauf", all(w and w[0] and w[1] == 0 for w in widths), str(widths))
+
+
 def run_launcher_check(br, base):
     """Startprogramm (launcher/): Go-Tests, echter Server, App legt Datenbank an und speichert in den Ordner."""
     print("Startprogramm (launcher/):")
@@ -4651,7 +4765,7 @@ def main():
         run_tests_view_check, run_competency_check, run_task_add_click_check, run_makeup_check, run_verbal_check, run_ausgleich_check, run_notes_check, run_foerder_check, run_people_check, run_people_page_check, run_unreachable_check,
         run_tabs_check, run_tab_order_check, run_overview_fold_check, run_overview_off_check, run_settings_layout_check,
         run_theme_check, run_demo_link_check, run_sleep_lock_check, run_old_db_check, run_parts_check, run_print_menu_check,
-        run_pres_check, run_group_check, run_groups_tab_check, run_moodle_check, run_moodle_comp_check, run_competency_tab_check, run_comp_offer_check, run_ka_import_check, run_competency_history_check, run_competency_heat_check, run_competency_net_check, run_competency_print_check, run_comp_sheet_net_check, run_comp_texts_check, run_scripto_check,
+        run_pres_check, run_group_check, run_groups_tab_check, run_moodle_check, run_moodle_comp_check, run_ai_prompt_check, run_competency_tab_check, run_comp_offer_check, run_ka_import_check, run_competency_history_check, run_competency_heat_check, run_competency_net_check, run_competency_print_check, run_comp_sheet_net_check, run_comp_texts_check, run_scripto_check,
         run_decrypt_tool, run_launcher_check,
     ]
     srv, base = serve()
