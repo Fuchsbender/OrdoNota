@@ -688,7 +688,7 @@ Mit dem Nutzer am 27.11.2026 geklärt (grill-me Q1–Q10, alle Empfehlungen ange
 - [x] **AP** Tool „Begriffe in Gruppen“ – erledigt in 2.20.0 (27.11.2026, lokal committet); „je Gruppe“ rundet die Gruppenzahl wie der Reiter „Gruppen“; Notfallwerkzeug unverändert (wie `randomCards` nur im Klartext-JSON)
 - [x] **AQ** Planung – geklärt am 27.11.2026 (grill-me Q1–Q11), AQ-1 bis AQ-3 erledigt in 2.21.0–2.23.0 (lokal committet); offen: Bauskript in der Materialsammlung (eigene Sitzung, Übergabedatei), AQ-4 später
 - [x] **AR** Erklärtexte für den Kompetenzbogen – geklärt am 27.11.2026 (grill-me Q1–Q10), AR-1 und AR-2 erledigt in 2.24.0–2.25.0 (lokal committet)
-- [ ] **AT** Kompetenzverlauf als Heatmap und Netzdiagramm – geklärt am 27.11.2026 (grill-me Q1–Q8), AT-1 erledigt in 2.26.0, AT-2 und AT-3 offen (Abschnitt AT)
+- [ ] **AT** Kompetenzverlauf als Heatmap und Netzdiagramm – geklärt am 27.11.2026 (grill-me Q1–Q8), AT-1 erledigt in 2.26.0, AT-2 in 2.27.0, AT-3 offen (Abschnitt AT)
 - [ ] **AS** Vorlage für Begleitdateien ohne Claude-Skills – Wunsch vom 27.11.2026, noch nicht geklärt (Abschnitt AS)
 - [ ] **AU** Teilbereiche der Leitideen in Kompetenztests – Idee vom 27.11.2026, noch nicht geklärt; Tests und Moodle-Kurs werden vorab in der Materialsammlung geplant (Abschnitt AU)
 
@@ -903,7 +903,7 @@ Wunsch des Nutzers: eine Grafik, die die Entwicklung der Kompetenzen einer Perso
     - **Stand:** bleibt rechts wie in der Linienansicht, mit kräftigerer Trennlinie davor. Er scrollt mit, nur die Spalte „Kompetenz“ bleibt stehen.
     - **Umschalter:** in AT-1 nur „Linien | Heatmap“ (vorhandenes `.segmented`/`.seg`), kein gesperrter Knopf „Netz“. „Netz“ kommt mit AT-2 dazu.
     - **Grenzen:** keine neuen Farben, nur die Stufen-Tokens. Linienansicht, Raster und Kompetenzbogen bleiben unverändert. Beamer und Vollbild bekommen die Heatmap nicht.
-- [ ] **AT-2 (2.27.0) Netzdiagramm**
+- [x] **AT-2 (2.27.0) Netzdiagramm** – erledigt am 03.12.2026 (lokal committet). Abweichungen und Ergänzungen: Im Kursdialog zeigt das Netz die Halbjahre des Kurses bis zum gewählten Zeitraum (HJ1 → HJ1; HJ2 und Schuljahr → HJ1 und HJ2). Ausgeblendete Kompetenzen bekommen nur mit Wert eine Achse. Die Beschriftung der Ringe steht zwischen den ersten beiden Achsen. Die Bereichsnamen stehen waagerecht außerhalb der Kennungen, gekürzt auf 24 Zeichen, der volle Name im `title`. Der Tooltip ist ein HTML-Element über dem Netz (`role="status"`). Bei 390 px wird das Netz klein, die Tabelle darunter bleibt lesbar.
   - **Rein in `js/competencies.js`:** `radarSeries(cat, course, sid, halvesList)` liefert je Halbjahr den Stand je Kompetenz wie `evaluate` (`sumCell`), höchstens die letzten drei Halbjahre mit Punkten. Im Register entsprechend `personRadar(db, list)` aus `personHistory`, je Halbjahr über alle Kurse des Katalogs.
   - **SVG in `js/ui.js`:** `compRadar(cat, series)`.
     - Die Achsen kommen in Katalogreihenfolge, nach Bereich gruppiert, mit einem Bogen und dem Bereichsnamen außen. Beschriftet werden die Achsen mit der Kennung, der volle Name steht im `title`.

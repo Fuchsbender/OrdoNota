@@ -253,12 +253,18 @@
   // Verlauf über alle Kurse und Schuljahre, je Katalog (Fach) eine Tabelle; nichts gespeichert.
 
   /**
-   * Überschrift mit Umschalter „Linien | Heatmap“ und Tabelle eines Katalogs. refreshAll zeichnet bei einer Wahl
+   * Überschrift mit Umschalter „Linien | Heatmap | Netz“ und Tabelle (bzw. Netz) eines Katalogs. refreshAll zeichnet bei einer Wahl
    * die Tabellen aller Kataloge neu und gleicht deren Umschalter an; die Umschalter selbst bleiben (Fokus).
    */
-  function compCatBody(db, g, VC, refreshAll) {
+  function compCatBody(db, g, radar, VC, refreshAll) {
+    const yearName = (id) => ((db.years || []).find((y) => y.id === id) || {}).name || '';
+    const netLabel = (s) => s.half + ' ' + shortYear(yearName(s.yearId));
     const table = () =>
-      VC.historyTable(
+      VC.histView() === 'net'
+        ? radar
+          ? NM.ui.compRadar(g.cat, radar, { label: netLabel })
+          : h('p', { class: 'muted' }, 'Noch keine Punkte.')
+        : VC.historyTable(
         g.cat,
         g.rows,
         g.years.map((y) => h('th', { scope: 'col', class: 'comp-hist-year', title: 'Stand im Schuljahr ' + y.name }, shortYear(y.name))),
@@ -274,11 +280,13 @@
   }
 
   function competencySection(db, p) {
-    const groups = NM.competencies.personHistory(db, P.entries(db, p.id));
+    const list = P.entries(db, p.id);
+    const groups = NM.competencies.personHistory(db, list);
     if (!groups.length) return null;
+    const radars = new Map(NM.competencies.personRadar(db, list).map((r) => [r.cat.id, r]));
     const VC = NM.views.competencies;
     const refreshAll = () => parts.forEach((x) => x.refresh());
-    const parts = groups.map((g) => compCatBody(db, g, VC, refreshAll));
+    const parts = groups.map((g) => compCatBody(db, g, radars.get(g.cat.id) || null, VC, refreshAll));
     return h(
       'section',
       { class: 'people-comp', 'data-people-comp': '' },

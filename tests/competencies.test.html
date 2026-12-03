@@ -344,6 +344,36 @@
       ok('Register: Stand je Schuljahr', r.perYear[db.years[0].id].pct === 75 && r.perYear.y2.pct === 100 && r.perYear.y2.stufe === 'sicher');
       ok('Register: Kompetenz nur im ersten Jahr', ph[0].rows[1].entry.id === 'M-L3' && !ph[0].rows[1].perYear.y2);
       ok('Register: ohne Punkte leer', C.personHistory(db, [{ course: c, student: { id: 's9' } }]).length === 0);
+
+      // ---------- Netzdiagramm (2.27) ----------
+      c.assessments.push({ id: 'h2', kind: 'test', half: 'HJ2', cat: 'other', name: 'KT HJ2', date: '2027-03-01', weight: 1, ungraded: true, test: { tasks: [task('f1', 10, { competencies: ['M-K2'] })], results: { s1: { scores: { f1: 7 } } } } });
+      const rs = C.radarSeries(cat, c, 's1', ['HJ1', 'HJ2']);
+      ok('Netz: je Halbjahr eine Reihe, alt → neu', rs.series.map((s) => s.half).join() === 'HJ1,HJ2');
+      ok('Netz: Stand je Halbjahr wie evaluate', rs.series[0].cells['M-K1'].pct === C.evaluate(cat, c, ['HJ1'], ['s1']).cell('s1', 'M-K1').pct && rs.series[1].cells['M-K2'].pct === 70);
+      ok('Netz: fehlender Wert bleibt leer', !rs.series[1].cells['M-K1'] && !rs.series[0].cells['M-K2']);
+      ok('Netz: Achsen = sichtbare Kompetenzen in Katalogreihenfolge', rs.axes.length === 12 && rs.axes[0].id === 'M-K1' && rs.axes[11].id === 'M-L5');
+      ok('Netz: Halbjahr ohne Punkte fällt weg', C.radarSeries(cat, c, 's1', ['HJ1']).series.length === 1 && C.radarSeries(cat, c, 's9', ['HJ1', 'HJ2']).series.length === 0);
+      // ausgeblendete Kompetenz nur mit Wert als Achse
+      cat.bereiche[0].kompetenzen.find((k) => k.id === 'M-K2').ausgeblendet = true;
+      cat.bereiche[0].kompetenzen.find((k) => k.id === 'M-K3').ausgeblendet = true;
+      const ax = C.radarSeries(cat, c, 's1', ['HJ1', 'HJ2']).axes.map((e) => e.id);
+      ok('Netz: ausgeblendet nur mit Wert', ax.includes('M-K2') && !ax.includes('M-K3') && ax.length === 11);
+      delete cat.bereiche[0].kompetenzen.find((k) => k.id === 'M-K2').ausgeblendet;
+      delete cat.bereiche[0].kompetenzen.find((k) => k.id === 'M-K3').ausgeblendet;
+      // Register: Schuljahre und Halbjahre, höchstens drei, Kurse desselben Halbjahrs zusammen
+      const c4 = { id: 'c4', yearId: 'y2', klasse: '9c', fach: 'Mathe', jahrgang: 9, catalogId: 'mathe-sek1', students: [], assessments: [{ id: 'w1', kind: 'test', half: 'HJ2', cat: 'other', name: 'KT F', date: '2028-04-01', weight: 1, test: { tasks: [task('g1', 5, { competencies: ['M-K1'] })], results: { p9: { scores: { g1: 0 } } } } }] };
+      db.courses.push(c4);
+      const list = [{ course: c2, student: { id: 'p9' } }, { course: c, student: { id: 's1' } }, { course: c3, student: { id: 'q1' } }, { course: c4, student: { id: 'p9' } }];
+      const pr = C.personRadar(db, list);
+      ok('Netz Register: ein Katalog', pr.length === 1 && pr[0].cat.id === cat.id);
+      const y1 = db.years[0].id;
+      ok('Netz Register: Halbjahre alt → neu, höchstens drei', pr[0].series.map((s) => s.yearId + '|' + s.half).join() === `${y1}|HJ1,${y1}|HJ2,y2|HJ2`);
+      const last = pr[0].series[2].cells['M-K1'];
+      ok('Netz Register: zwei Kurse im selben Halbjahr zählen zusammen', last.got === 5 && last.max === 10 && last.pct === 50 && last.tests === 2);
+      c2.assessments.push({ id: 'u0', kind: 'test', half: 'HJ1', cat: 'other', name: 'KT 9a', date: '2027-10-01', weight: 1, test: { tasks: [task('d0', 4, { competencies: ['M-L3'] })], results: { p9: { scores: { d0: 4 } } } } });
+      const pr2 = C.personRadar(db, list);
+      ok('Netz Register: ältestes Halbjahr fällt weg', pr2[0].series.length === 3 && pr2[0].series[0].yearId === y1 && pr2[0].series[0].half === 'HJ2' && pr2[0].series[1].half === 'HJ1');
+      ok('Netz Register: ohne Punkte leer', C.personRadar(db, [{ course: c, student: { id: 's9' } }]).length === 0);
     }
 
     // ---------- Kompetenzbogen, Moodle-Block, Förderplan (2.13) ----------

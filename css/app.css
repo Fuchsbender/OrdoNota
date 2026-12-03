@@ -1594,4 +1594,37 @@ dialog.modal.comp-hist-dialog.comp-hist-heat { width: fit-content; min-width: mi
 .comp-heat td.comp-heat-empty { background: repeating-linear-gradient(135deg, transparent 0 0.25rem, var(--border) 0.25rem 0.3125rem); }
 .comp-heat .comp-heat-ybreak { border-left: 1px dashed var(--text-faint); }
 .comp-heat td.comp-heat-cell + td, .comp-heat th.comp-heat-col + th { border-left: 2px solid var(--border); }
+/* Netzdiagramm (2.27, PLANUNG AT-2): Ringe an den Stufengrenzen, aktuelles Halbjahr als Fläche, ältere als Linien */
+.comp-radar-chart { position: relative; max-width: 45rem; margin: 0 auto; }
+.comp-radar-svg { display: block; width: 100%; height: auto; overflow: visible; }
+.comp-radar-ring { fill: none; stroke: var(--border); stroke-width: 1; stroke-dasharray: 3 3; }
+.comp-radar-ring-full { stroke: var(--border-strong); stroke-dasharray: none; }
+.comp-radar-ringlabel { fill: var(--text-faint); font-size: 10px; font-variant-numeric: tabular-nums; }
+.comp-radar-axis { stroke: var(--border); stroke-width: 1; }
+.comp-radar-axis-missing { stroke-dasharray: 3 4; }
+.comp-radar-id { fill: var(--text); font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.comp-radar-id-missing { fill: var(--text-faint); font-weight: 400; }
+.comp-radar-arc { fill: none; stroke: var(--border-strong); stroke-width: 1.5; stroke-linecap: round; }
+.comp-radar-bereich { fill: var(--text-dim); font-size: 11px; font-weight: 500; }
+.comp-radar-poly { fill: none; stroke-width: 1.5; stroke-linejoin: round; }
+polygon.comp-radar-poly.comp-radar-age0 { fill: var(--accent-soft); }
+.comp-radar-poly.comp-radar-age0 { stroke: var(--accent); stroke-width: 2.25; }
+.comp-radar-poly.comp-radar-age1 { stroke: var(--text-dim); }
+.comp-radar-poly.comp-radar-age2 { stroke: var(--text-faint); opacity: 0.8; }
+.comp-radar-pt { cursor: default; outline: none; }
+.comp-radar-pt circle { fill: var(--bg-card); stroke-width: 1.5; }
+.comp-radar-pt.comp-radar-age0 circle { fill: var(--accent); stroke: var(--bg-card); }
+.comp-radar-pt.comp-radar-age1 circle { stroke: var(--text-dim); }
+.comp-radar-pt.comp-radar-age2 circle { stroke: var(--text-faint); }
+.comp-radar-pt circle.comp-radar-hit { fill: transparent; stroke: none; }
+.comp-radar-pt:focus-visible circle:not(.comp-radar-hit) { stroke: var(--text); stroke-width: 2.5; }
+.comp-radar-pt:focus-visible circle.comp-radar-hit { stroke: var(--accent); stroke-width: 2; }
+.comp-radar-tip { position: absolute; transform: translate(-50%, calc(-100% - 0.5rem)); padding: 0.1875rem 0.5rem; border: 1px solid var(--border-strong); border-radius: 0.25rem; background: var(--bg-card); color: var(--text); font-size: 0.8125rem; font-variant-numeric: tabular-nums; white-space: nowrap; pointer-events: none; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15); }
+.comp-radar-tip[hidden] { display: none; }
+.comp-radar-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.25rem 1.25rem; margin: 0.25rem 0 0.75rem; padding: 0; list-style: none; font-size: 0.8125rem; color: var(--text-dim); }
+.comp-radar-legend li.current { color: var(--text); font-weight: 600; }
+.comp-radar-swatch { vertical-align: middle; overflow: visible; }
+.comp-radar-table summary { cursor: pointer; color: var(--text-dim); font-size: 0.8125rem; }
+.comp-radar-table .table-wrap { margin-top: 0.375rem; }
+.comp-radar-table th.comp-hist-name { white-space: normal; min-width: 9rem; max-width: 16rem; font-weight: 400; }
 .card-head .comp-toggle { margin: 0 0 0 auto; font-size: 0.8125rem; color: var(--text-dim); }

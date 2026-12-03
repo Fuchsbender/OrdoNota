@@ -1136,6 +1136,89 @@
     });
   }
 
+  // ---------- Netzdiagramm (seit 2.27, PLANUNG AT-2) ----------
+
+  const RADAR_MAX = 3; // höchstens so viele Halbjahre übereinander
+
+  /** Achsen des Netzes: sichtbare Kompetenzen und ausgeblendete mit Wert, in Katalogreihenfolge. */
+  function radarAxes(cat, series) {
+    const has = (id) => series.some((s) => s.cells[id]);
+    return entries(cat).filter((e) => e.level === 'komp' && (!e.hidden || has(e.id)));
+  }
+
+  /** Summen je Kompetenz aus items → { id: Zelle } (nur mit möglichen Punkten). */
+  function cellsOf(cat, its) {
+    const per = new Map();
+    for (const it of its) {
+      const c = per.get(it.komp) || { got: 0, max: 0, tests: new Set() };
+      c.got += it.got;
+      c.max += it.max;
+      c.tests.add(it.testId);
+      per.set(it.komp, c);
+    }
+    const out = {};
+    for (const [id, c] of per) {
+      const z = sumCell(cat, c);
+      if (z) out[id] = z;
+    }
+    return out;
+  }
+
+  /**
+   * Netz einer Person im Kurs: je Halbjahr der Stand je Kompetenz wie in evaluate (ein Halbjahr allein).
+   * @param halves Halbjahre in zeitlicher Reihenfolge (z. B. ['HJ1','HJ2'])
+   * @returns { axes: Einträge (Ebene Kompetenz), series: [{ half, cells: { id: Zelle } }] }
+   *   series alt → neu, nur Halbjahre mit Punkten, höchstens die letzten drei; das letzte ist das aktuelle.
+   */
+  function radarSeries(cat, course, sid, halves) {
+    const series = [];
+    for (const half of halves || []) {
+      const { toKomp, tests } = prepare(cat, course, [half]);
+      const cells = cellsOf(cat, items(course, tests, toKomp, sid));
+      if (Object.keys(cells).length) series.push({ half, cells });
+    }
+    const last = series.slice(-RADAR_MAX);
+    return { axes: radarAxes(cat, last), series: last };
+  }
+
+  /**
+   * Netz einer Person über alle Kurse (Personenregister), je Katalog: je Schuljahr und Halbjahr der Stand,
+   * mehrere Kurse desselben Halbjahrs im selben Katalog zählen zusammen.
+   * @param list Kurseinträge der Person [{ course, student }] (NM.people.entries)
+   * @returns [{ cat, axes, series: [{ yearId, half, cells }] }] (series alt → neu, höchstens drei)
+   */
+  function personRadar(db, list) {
+    const G = NM.grades;
+    const order = (db.years || []).map((y) => y.id);
+    const out = new Map();
+    for (const { course, student } of list || []) {
+      const cat = forCourse(db, course);
+      if (!cat) continue;
+      const g = out.get(cat.id) || { cat, its: new Map() };
+      const halves = G.halvesFor(course);
+      for (const half of halves) {
+        const { toKomp, tests } = prepare(cat, course, [half]);
+        const its = items(course, tests, toKomp, student.id).filter((it) => it.max > 0);
+        if (!its.length) continue;
+        const key = course.yearId + '|' + half;
+        const x = g.its.get(key) || { yearId: course.yearId, half, rank: halves.indexOf(half), its: [] };
+        // Testkennungen je Kurs eindeutig machen (für die Anzahl Tests)
+        x.its.push(...its.map((it) => Object.assign({}, it, { testId: course.id + ':' + it.testId })));
+        g.its.set(key, x);
+      }
+      out.set(cat.id, g);
+    }
+    return [...out.values()]
+      .map((g) => {
+        const series = [...g.its.values()]
+          .sort((a, b) => order.indexOf(a.yearId) - order.indexOf(b.yearId) || a.rank - b.rank || String(a.half).localeCompare(String(b.half)))
+          .map((x) => ({ yearId: x.yearId, half: x.half, cells: cellsOf(g.cat, x.its) }))
+          .slice(-RADAR_MAX);
+        return { cat: g.cat, axes: radarAxes(g.cat, series), series };
+      })
+      .filter((g) => g.series.length);
+  }
+
   // ---------- Für Schüler und Förderplan (seit 2.13, PLANUNG AI 13–14) ----------
 
   /**
@@ -1279,6 +1362,8 @@
     openGaps,
     history,
     personHistory,
+    radarSeries,
+    personRadar,
     templateFile,
   };
 })(window.NM = window.NM || {});

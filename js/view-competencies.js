@@ -174,16 +174,17 @@
 
   // ---------- Verlauf je Person (seit 2.12) ----------
 
-  /** Gewählte Ansicht des Verlaufs („line“ | „heat“, seit 2.26); gilt für Dialog und Personenregister, nur auf dem Gerät. */
-  const histView = () => (NM.app.state.ui.compHistView === 'heat' ? 'heat' : 'line');
+  /** Gewählte Ansicht des Verlaufs („line“ | „heat“ seit 2.26 | „net“ seit 2.27); gilt für Dialog und Personenregister, nur auf dem Gerät. */
+  const histView = () => (['heat', 'net'].includes(NM.app.state.ui.compHistView) ? NM.app.state.ui.compHistView : 'line');
 
-  /** Umschalter „Linien | Heatmap“; onPick nach dem Merken der Wahl. */
+  /** Umschalter „Linien | Heatmap | Netz“; onPick nach dem Merken der Wahl. */
   function viewSwitch(onPick) {
     const sw = UI.segSwitch(
       'Ansicht des Verlaufs',
       [
         { id: 'line', label: 'Linien', title: 'Je Kompetenz eine Linie mit Prozent je Test' },
         { id: 'heat', label: 'Heatmap', title: 'Je Kompetenz und Test eine Zelle mit Zeichen und Prozent' },
+        { id: 'net', label: 'Netz', title: 'Je Kompetenz eine Achse, je Halbjahr der Stand (höchstens drei Halbjahre)' },
       ],
       histView(),
       (id) => {
@@ -238,7 +239,19 @@
     );
   }
 
+  /** Halbjahre des Kurses bis zum gewählten Zeitraum (für das Netz): HJ1 → [HJ1], HJ2 und Schuljahr → [HJ1, HJ2]. */
+  function halvesUpTo(course, period) {
+    const all = G.halvesFor(course);
+    const k = period === 'Jahr' ? all.length - 1 : all.indexOf(period);
+    return all.slice(0, k < 0 ? all.length : k + 1);
+  }
+
   function historyBody(course, cat, period, s) {
+    if (histView() === 'net') {
+      const data = C.radarSeries(cat, course, s.id, halvesUpTo(course, period));
+      if (!data.series.length) return h('p', { class: 'muted', 'data-hist-empty': '' }, 'Noch keine Punkte im ' + periodLabel(period) + '.');
+      return UI.compRadar(cat, data);
+    }
     const halves = period === 'Jahr' ? G.halvesFor(course) : [period];
     const rows = C.history(cat, course, halves, s.id);
     if (!rows.length) return h('p', { class: 'muted', 'data-hist-empty': '' }, 'Noch keine Punkte im ' + periodLabel(period) + '.');

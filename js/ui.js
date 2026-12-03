@@ -194,6 +194,183 @@
     );
   }
 
+  // ---------- Netzdiagramm (seit 2.27, PLANUNG AT-2) ----------
+
+  const RADAR_DASH = ['', '7 4', '2 3']; // aktuell, eins davor, zwei davor (Linienart, nicht nur Farbe)
+  const RADAR_MIN = 3;
+  const cut = (s, n) => (s.length > n ? s.slice(0, n - 1) + '…' : s);
+
+  /**
+   * Netzdiagramm: je Kompetenz eine Achse (nach Bereich gruppiert, Bogen mit Bereichsname außen), Ringe an den
+   * Stufengrenzen und bei 100 %, je Halbjahr ein Polygon (das aktuelle als Fläche, ältere als Linien mit eigenen
+   * Strichen). Fehlt ein Wert, läuft das Polygon durch die Mitte; ohne Wert im aktuellen Halbjahr ist die Achse
+   * gestrichelt. Punkte fokussierbar mit Tooltip, darunter Legende und „Werte als Tabelle“.
+   * data = { axes, series: [{ cells }] } (alt → neu), label(series) → Text. Unter drei Kompetenzen mit Punkten im
+   * aktuellen Halbjahr nur der Hinweis und die Tabelle.
+   */
+  function compRadar(cat, data, { label = (s) => s.half || '' } = {}) {
+    const { axes, series } = data;
+    const cur = series[series.length - 1];
+    const st = Object.assign({}, NM.competencies.STUFEN, (cat && cat.stufen) || {});
+    const wrap = h('div', { class: 'comp-radar', 'data-comp-radar': '' });
+    const table = radarTable(axes, series, label);
+    const enough = cur && axes.filter((e) => cur.cells[e.id]).length >= RADAR_MIN;
+    if (!enough) {
+      wrap.append(h('p', { class: 'muted', 'data-radar-few': '' }, 'Für das Netz braucht es mindestens drei Kompetenzen mit Punkten.'), table);
+      return wrap;
+    }
+    const W = 720;
+    const H = 450;
+    const cx = W / 2;
+    const cy = H / 2;
+    const R = 140;
+    const n = axes.length;
+    const ang = (i) => -Math.PI / 2 + (2 * Math.PI * i) / n;
+    const at = (i, r) => [cx + r * Math.cos(ang(i)), cy + r * Math.sin(ang(i))];
+    const r = (pct) => (Math.max(0, Math.min(100, pct)) / 100) * R;
+    const fx = (v) => Math.round(v * 10) / 10;
+    const pts = (list) => list.map(([x, y]) => fx(x) + ',' + fx(y)).join(' ');
+    const names = new Map(((cat && cat.bereiche) || []).map((b) => [b.id, b.name || '']));
+    const svg = svgEl('svg', {
+      class: 'comp-radar-svg',
+      viewBox: `0 0 ${W} ${H}`,
+      role: 'group',
+      'aria-label': 'Netzdiagramm: Stand je Kompetenz für ' + series.map(label).join(', ') + '. Die Werte stehen auch in der Tabelle darunter.',
+    });
+    // Ringe: Stufengrenzen und 100 %
+    // Beschriftung der Ringe zwischen den ersten beiden Achsen, damit sie keinen Punkt verdeckt
+    for (const v of [st.teilweise, st.sicher, 100]) {
+      svg.appendChild(svgEl('polygon', { class: 'comp-radar-ring' + (v === 100 ? ' comp-radar-ring-full' : ''), points: pts(axes.map((_, i) => at(i, r(v)))), 'data-radar-ring': v }));
+      const [lx, ly] = at(0.5, r(v) * Math.cos(Math.PI / n));
+      svg.appendChild(svgEl('text', { class: 'comp-radar-ringlabel', x: fx(lx), y: fx(ly + 3), 'text-anchor': 'middle' }, v + ' %'));
+    }
+    // Achsen mit Kennung (ohne Wert im aktuellen Halbjahr gestrichelt und grau)
+    axes.forEach((e, i) => {
+      const miss = !cur.cells[e.id];
+      const [x2, y2] = at(i, R);
+      svg.appendChild(svgEl('line', { class: 'comp-radar-axis' + (miss ? ' comp-radar-axis-missing' : ''), x1: cx, y1: cy, x2: fx(x2), y2: fx(y2), 'data-radar-axis': e.id }));
+      const [tx, ty] = at(i, R + 16);
+      const c = Math.cos(ang(i));
+      const anchor = Math.abs(c) < 0.2 ? 'middle' : c > 0 ? 'start' : 'end';
+      svg.appendChild(svgEl('text', { class: 'comp-radar-id' + (miss ? ' comp-radar-id-missing' : ''), x: fx(tx), y: fx(ty + 4), 'text-anchor': anchor }, svgEl('title', null, e.name + (miss ? ' (keine Punkte im ' + label(cur) + ')' : '')), e.id));
+    });
+    // Bereiche: Bogen außen und Name in der Mitte des Bogens
+    const step = (2 * Math.PI) / n;
+    let i0 = 0;
+    while (i0 < n) {
+      let i1 = i0;
+      while (i1 + 1 < n && axes[i1 + 1].bereich === axes[i0].bereich) i1++;
+      if (n > 1 && (i0 > 0 || i1 < n - 1)) {
+        const RA = R + 32;
+        const a0 = ang(i0) - step / 2 + 0.06;
+        const a1 = ang(i1) + step / 2 - 0.06;
+        const p0 = [cx + RA * Math.cos(a0), cy + RA * Math.sin(a0)];
+        const p1 = [cx + RA * Math.cos(a1), cy + RA * Math.sin(a1)];
+        const large = a1 - a0 > Math.PI ? 1 : 0;
+        svg.appendChild(svgEl('path', { class: 'comp-radar-arc', d: `M${fx(p0[0])} ${fx(p0[1])} A${RA} ${RA} 0 ${large} 1 ${fx(p1[0])} ${fx(p1[1])}`, 'data-radar-bereich': axes[i0].bereich }));
+        // Name außerhalb der Kennungen, waagerecht
+        const am = (a0 + a1) / 2;
+        const c = Math.cos(am);
+        const RN = R + 50;
+        const full = names.get(axes[i0].bereich) || '';
+        svg.appendChild(
+          svgEl(
+            'text',
+            { class: 'comp-radar-bereich', x: fx(cx + RN * c), y: fx(cy + RN * Math.sin(am) + 4), 'text-anchor': Math.abs(c) < 0.2 ? 'middle' : c > 0 ? 'start' : 'end' },
+            svgEl('title', null, full),
+            cut(full, 24)
+          )
+        );
+      }
+      i0 = i1 + 1;
+    }
+    // Polygone: ältere zuerst (darunter), das aktuelle zuletzt
+    const tip = h('div', { class: 'comp-radar-tip', role: 'status', 'data-radar-tip': '', hidden: true });
+    const showTip = (g, text) => {
+      tip.textContent = text;
+      tip.hidden = false;
+      const b = g.getBoundingClientRect();
+      const w = wrap.getBoundingClientRect();
+      tip.style.left = Math.round(b.left - w.left + b.width / 2) + 'px';
+      tip.style.top = Math.round(b.top - w.top) + 'px';
+    };
+    const hideTip = () => (tip.hidden = true);
+    series.forEach((s, si) => {
+      const age = series.length - 1 - si; // 0 = aktuell
+      const poly = axes.map((e, i) => at(i, s.cells[e.id] ? r(s.cells[e.id].pct) : 0));
+      svg.appendChild(svgEl('polygon', { class: 'comp-radar-poly comp-radar-age' + age, points: pts(poly), 'stroke-dasharray': RADAR_DASH[age] || null, 'data-radar-poly': age }));
+    });
+    series.forEach((s, si) => {
+      const age = series.length - 1 - si;
+      axes.forEach((e, i) => {
+        const c = s.cells[e.id];
+        if (!c) return;
+        const [x, y] = at(i, r(c.pct));
+        const text = `${e.id} · ${label(s)} · ${c.pct} % ${STUFE_SIGN[c.stufe]}`;
+        const g = svgEl('g', { class: 'comp-radar-pt comp-radar-age' + age, tabindex: '0', role: 'img', 'aria-label': `${e.id} ${e.name}, ${label(s)}: ${c.pct} %, ${STUFE_LABEL[c.stufe]}`, 'data-radar-pt': e.id, 'data-radar-age': age });
+        g.appendChild(svgEl('circle', { cx: fx(x), cy: fx(y), r: age ? 3.5 : 4.5 }));
+        // größere, unsichtbare Fläche für die Maus
+        g.appendChild(svgEl('circle', { class: 'comp-radar-hit', cx: fx(x), cy: fx(y), r: 9 }));
+        g.addEventListener('mouseenter', () => showTip(g, text));
+        g.addEventListener('focus', () => showTip(g, text));
+        g.addEventListener('mouseleave', hideTip);
+        g.addEventListener('blur', hideTip);
+        svg.appendChild(g);
+      });
+    });
+    const legend = h(
+      'ul',
+      { class: 'comp-radar-legend', 'data-radar-legend': '' },
+      series
+        .map((s, si) => {
+          const age = series.length - 1 - si;
+          const sw = svgEl('svg', { class: 'comp-radar-swatch', viewBox: '0 0 28 10', width: 28, height: 10, 'aria-hidden': 'true' });
+          sw.appendChild(svgEl('line', { class: 'comp-radar-poly comp-radar-age' + age, x1: 1, y1: 5, x2: 27, y2: 5, 'stroke-dasharray': RADAR_DASH[age] || null }));
+          return h('li', { class: age ? '' : 'current' }, sw, ' ', label(s), age ? null : h('span', { class: 'muted' }, ' (aktuell)'));
+        })
+        .reverse()
+    );
+    wrap.append(h('div', { class: 'comp-radar-chart' }, svg, tip), legend, table);
+    return wrap;
+  }
+
+  const STUFE_SIGN = { sicher: '✓', teilweise: '◐', noch: '✗' };
+
+  /** „Werte als Tabelle“ zum Netz: Kompetenzen × Halbjahre (neu zuerst), Zeichen und Prozent. */
+  function radarTable(axes, series, label) {
+    const cols = series.slice().reverse();
+    return h(
+      'details',
+      { class: 'comp-radar-table', 'data-radar-table': '' },
+      h('summary', null, 'Werte als Tabelle'),
+      h(
+        'div',
+        { class: 'table-wrap' },
+        h(
+          'table',
+          { class: 'table compact' },
+          h('thead', null, h('tr', null, h('th', { scope: 'col' }, 'Kompetenz'), cols.map((s) => h('th', { scope: 'col', class: 'num' }, label(s))))),
+          h(
+            'tbody',
+            null,
+            axes.map((e) =>
+              h(
+                'tr',
+                { 'data-radar-row': e.id },
+                h('th', { scope: 'row', class: 'comp-hist-name' }, h('span', { class: 'comp-hist-id' }, e.id), ' ', e.name),
+                cols.map((s) => {
+                  const c = s.cells[e.id];
+                  if (!c) return h('td', { class: 'num muted', 'data-radar-val': '' }, '–');
+                  return h('td', { class: 'num st-' + c.stufe, 'data-radar-val': c.pct }, h('span', { class: 'comp-val' }, stufeMark(c.stufe), h('span', { class: 'comp-pct' }, c.pct + ' %')), h('span', { class: 'sd-visually-hidden' }, ', ' + STUFE_LABEL[c.stufe]));
+                })
+              )
+            )
+          )
+        )
+      )
+    );
+  }
+
   /** Anzeige-Badge einer Note. */
   function gradeBadge(p, level, extra) {
     if (p === null || p === undefined) return h('span', { class: 'grade-badge empty' }, '–');
@@ -570,6 +747,7 @@
     STUFE_LABEL,
     compLine,
     compHeat,
+    compRadar,
     compSlots,
     compAxis,
     gradeBadge,

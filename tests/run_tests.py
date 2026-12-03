@@ -2392,8 +2392,8 @@ def run_competency_heat_check(br, base):
         document.querySelector(`[data-comp-person="${s0.id}"]`).click(); await wait();
         const dlg = () => document.querySelector('dialog.comp-hist-dialog');
         const seg = (v) => dlg().querySelector(`[data-hist-views] [data-seg="${v}"]`);
-        // Standard Linien, Umschalter mit zwei Knöpfen (kein „Netz“ in AT-1)
-        out.start = [dlg().querySelectorAll('[data-hist-views] .seg').length === 2, seg('line').getAttribute('aria-pressed') === 'true', !dlg().querySelector('[data-comp-heat]')];
+        // Standard Linien, Umschalter mit drei Knöpfen (Linien, Heatmap, Netz seit 2.27)
+        out.start = [dlg().querySelectorAll('[data-hist-views] .seg').length === 3, seg('line').getAttribute('aria-pressed') === 'true', !dlg().querySelector('[data-comp-heat]')];
         seg('heat').focus(); seg('heat').click(); await wait(50);
         const heat = () => dlg().querySelector('[data-comp-heat]');
         out.switched = [!!dlg(), !!heat(), seg('heat').getAttribute('aria-pressed') === 'true', document.activeElement === seg('heat'), NM.app.state.ui.compHistView === 'heat', dlg().classList.contains('comp-hist-heat')];
@@ -2469,6 +2469,110 @@ def run_competency_heat_check(br, base):
             document.querySelector('[data-theme-mode="auto"]').click();
             return r; })()""" % mode)
     report("Kompetenzen: Heatmap bei 390 px hell und dunkel, nur die Tabelle scrollt", all(all(v or []) for v in res2.values()) and not br.errors, str(res2) + "; ".join(br.errors))
+
+
+def run_competency_net_check(br, base):
+    print("Kompetenzen: Verlauf als Netzdiagramm (2.27):")
+    br.call("Emulation.setDeviceMetricsOverride", width=1440, height=1000, deviceScaleFactor=1, mobile=False)
+    br.call("Emulation.setFocusEmulationEnabled", enabled=True)  # focus-Ereignisse auch ohne Fensterfokus
+    br.open(f"{base}/index.html?demo")
+    br.wait(APP_READY, 30)
+    br.errors = []
+    res = br.eval("""(async () => {
+        const wait = (ms = 250) => new Promise((r) => setTimeout(r, ms));
+        const db = NM.app.db(), out = {}, C = NM.competencies;
+        const c = db.courses.find((x) => x.klasse === '8b');
+        const cat = C.forCourse(db, c);
+        NM.app.state.ui.half[c.id] = 'Jahr';
+        delete NM.app.state.ui.compHistView;
+        NM.app.select({ courseId: c.id, tab: 'competencies' }); await wait();
+        const s0 = c.students.find((s) => C.radarSeries(cat, c, s.id, NM.grades.halvesFor(c)).series.length) || c.students[0];
+        const idx = c.students.indexOf(s0);
+        document.querySelector(`[data-comp-person="${s0.id}"]`).click(); await wait();
+        const dlg = () => document.querySelector('dialog.comp-hist-dialog');
+        const seg = (v) => dlg().querySelector(`[data-hist-views] [data-seg="${v}"]`);
+        out.three = !!seg('net') && seg('net').textContent === 'Netz';
+        seg('net').click(); await wait(50);
+        const radar = () => dlg().querySelector('[data-comp-radar]');
+        const data = C.radarSeries(cat, c, s0.id, NM.grades.halvesFor(c));
+        const cur = data.series[data.series.length - 1];
+        const withVal = data.axes.filter((e) => cur.cells[e.id]).length;
+        out.data = [data.series.length >= 1, withVal >= 3];
+        const r = radar();
+        out.net = [!!r, NM.app.state.ui.compHistView === 'net', seg('net').getAttribute('aria-pressed') === 'true',
+          r.querySelectorAll('[data-radar-axis]').length === data.axes.length,
+          r.querySelectorAll('polygon[data-radar-poly]').length === data.series.length,
+          r.querySelectorAll('[data-radar-ring]').length === 3,
+          r.querySelectorAll('.comp-radar-axis-missing').length === data.axes.length - withVal,
+          r.querySelectorAll('[data-radar-legend] li').length === data.series.length,
+          r.querySelectorAll('[data-radar-bereich]').length === new Set(data.axes.map((e) => e.bereich)).size];
+        // Tabelle gleich den Werten (Spalten neu → alt)
+        const cols = data.series.slice().reverse();
+        let same = true;
+        for (const e of data.axes) {
+          const tds = [...r.querySelectorAll(`tr[data-radar-row="${e.id}"] td`)];
+          cols.forEach((s, i) => { const v = s.cells[e.id]; if (String(tds[i].dataset.radarVal) !== (v ? String(v.pct) : '')) same = false; });
+        }
+        out.table = [same, r.querySelectorAll('tbody tr[data-radar-row]').length === data.axes.length];
+        // Tastatur: Punkte fokussierbar, Tooltip beim Fokus
+        const pts = [...r.querySelectorAll('[data-radar-pt][data-radar-age="0"]')];
+        pts[0].focus(); await wait(30);
+        const tip = r.querySelector('[data-radar-tip]');
+        const v0 = cur.cells[pts[0].dataset.radarPt];
+        out.keys = [pts.length === withVal, pts[0].getAttribute('tabindex') === '0', document.activeElement === pts[0], !tip.hidden, tip.textContent.includes(pts[0].dataset.radarPt) && tip.textContent.includes(v0.pct + ' %')];
+        pts[0].blur(); await wait(30);
+        out.tipHide = tip.hidden;
+        // Ansicht bleibt beim Blättern, Dialog bleibt offen
+        const nextBtn = dlg().querySelector(idx < c.students.length - 1 ? '[data-hist-next]' : '[data-hist-prev]');
+        nextBtn.click(); await wait(50);
+        out.keep = [!!dlg(), seg('net').getAttribute('aria-pressed') === 'true', !!(radar() || dlg().querySelector('[data-hist-empty]'))];
+        dlg().querySelector('.modal-actions .btn').click(); await wait();
+        // Hinweis unter drei Kompetenzen (direkt erzeugt)
+        const cell = (pct) => ({ got: pct, max: 100, pct, stufe: C.stufeOf(cat, pct), few: false, tests: 1 });
+        const axes = C.entries(cat).filter((e) => e.level === 'komp');
+        const few = NM.ui.compRadar(cat, { axes, series: [{ half: 'HJ1', cells: { [axes[0].id]: cell(90), [axes[1].id]: cell(40) } }] });
+        out.few = [!!few.querySelector('[data-radar-few]'), !few.querySelector('svg.comp-radar-svg'), !!few.querySelector('[data-radar-table]')];
+        // Drei Halbjahre: Strichart je Alter, Polygon durch die Mitte bei fehlendem Wert
+        const three = NM.ui.compRadar(cat, { axes, series: [0, 1, 2].map((k) => ({ half: 'H' + k, cells: Object.fromEntries(axes.slice(0, 4 + k).map((e) => [e.id, cell(50 + k * 10)])) })) });
+        const polys = [...three.querySelectorAll('polygon[data-radar-poly]')];
+        out.dash = [polys.length === 3, polys.map((p) => p.getAttribute('stroke-dasharray') || '').join('|') === '2 3|7 4|', three.querySelector('[data-radar-legend] li.current').textContent.includes('H2')];
+        // Personenregister: Netz je Katalog
+        NM.app.state.ui.compHistView = 'net';
+        NM.app.select({ tab: 'people' }); await wait();
+        document.querySelector(`[data-person="${s0.personId}"]`).click(); await wait();
+        const sec = document.querySelector('[data-people-comp]');
+        const pr = C.personRadar(db, NM.people.entries(db, s0.personId));
+        const rr = sec.querySelector('[data-comp-radar]');
+        out.people = [!!rr, rr && rr.querySelectorAll('polygon[data-radar-poly]').length === (pr[0].axes.filter((e) => pr[0].series.at(-1).cells[e.id]).length >= 3 ? pr[0].series.length : 0),
+          sec.querySelector('[data-hist-views] [data-seg="net"]').getAttribute('aria-pressed') === 'true', !/null|undefined|NaN/.test(sec.textContent)];
+        sec.querySelector('[data-hist-views] [data-seg="heat"]').click(); await wait(50);
+        out.peopleBack = !!sec.querySelector('[data-comp-heat]') && !sec.querySelector('[data-comp-radar]');
+        NM.app.state.ui.compHistView = 'line'; NM.app.saveUi();
+        return out; })()""")
+    ok = bool(res) and res["three"] and all(res["data"]) and all(res["net"]) and all(res["table"]) and all(res["keys"]) and res["tipHide"] \
+        and all(res["keep"]) and all(res["few"]) and all(res["dash"]) and all(res["people"]) and res["peopleBack"]
+    report("Kompetenzen: Netz im Verlauf (Achsen, Halbjahre, Ringe, Tabelle = Werte, Tastatur, Hinweis unter drei, Register)", ok and not br.errors, str(res) + "; ".join(br.errors))
+    # Schmal (390 px) hell und dunkel: Dialog läuft nicht waagerecht über
+    res2 = {}
+    for mode in ("light", "dark"):
+        br.call("Emulation.setDeviceMetricsOverride", width=390, height=844, deviceScaleFactor=2, mobile=True)
+        br.open(f"{base}/index.html?demo")
+        br.wait(APP_READY, 30)
+        res2[mode] = br.eval("""(async () => {
+            const wait = (ms = 250) => new Promise((r) => setTimeout(r, ms));
+            document.querySelector('[data-theme-mode="%s"]').click(); await wait(50);
+            const c = NM.app.db().courses.find((x) => x.klasse === '8b');
+            NM.app.state.ui.half[c.id] = 'Jahr';
+            NM.app.state.ui.compHistView = 'net';
+            NM.app.select({ courseId: c.id, tab: 'competencies' }); await wait();
+            document.querySelector(`[data-comp-person="${c.students[0].id}"]`).click(); await wait();
+            const d = document.querySelector('dialog.comp-hist-dialog');
+            const svg = d.querySelector('svg.comp-radar-svg');
+            const r = [!!d.querySelector('[data-comp-radar]'), d.scrollWidth <= d.clientWidth + 1, !svg || svg.getBoundingClientRect().width <= d.clientWidth];
+            delete NM.app.state.ui.compHistView;
+            document.querySelector('[data-theme-mode="auto"]').click();
+            return r; })()""" % mode)
+    report("Kompetenzen: Netz bei 390 px hell und dunkel ohne Überlauf", all(all(v or []) for v in res2.values()) and not br.errors, str(res2) + "; ".join(br.errors))
 
 
 def run_competency_print_check(br, base):
@@ -4110,7 +4214,7 @@ def run_moodle_comp_check(br, base):
         // seit 2.26.1 in zwei Zügen: erst die CSVs, dann die Begleitdatei – die CSVs bleiben
         await pick([['K-Antworten.csv', answers], ['K-Bewertungen.csv', grades]]);
         await pick([['Moodle-Test – Probe (Kompetenzen).json', comp1]]);
-        out.twoSteps = [document.querySelectorAll('dialog [data-comp-row]').length, document.querySelector('dialog').textContent.includes('✓ Begleitdatei mit Kompetenzen'), / · [1-9]\d* Person/.test(document.querySelector('dialog').textContent)];
+        out.twoSteps = [document.querySelectorAll('dialog [data-comp-row]').length, document.querySelector('dialog').textContent.includes('✓ Begleitdatei mit Kompetenzen'), / · [1-9]\\d* Person/.test(document.querySelector('dialog').textContent)];
         out.useCat = !!(q('[data-comp-use-cat]') || {}).checked;
         q('.btn-primary').click(); await wait();
         out.c0 = [c0.catalogId, c0.assessments[c0.assessments.length - 1].test.tasks[1].competencies.join('+')];
@@ -4482,7 +4586,7 @@ def main():
         run_tests_view_check, run_competency_check, run_task_add_click_check, run_makeup_check, run_verbal_check, run_ausgleich_check, run_notes_check, run_foerder_check, run_people_check, run_people_page_check, run_unreachable_check,
         run_tabs_check, run_tab_order_check, run_overview_fold_check, run_overview_off_check, run_settings_layout_check,
         run_theme_check, run_demo_link_check, run_sleep_lock_check, run_old_db_check, run_parts_check, run_print_menu_check,
-        run_pres_check, run_group_check, run_groups_tab_check, run_moodle_check, run_moodle_comp_check, run_competency_tab_check, run_comp_offer_check, run_ka_import_check, run_competency_history_check, run_competency_heat_check, run_competency_print_check, run_comp_texts_check, run_scripto_check,
+        run_pres_check, run_group_check, run_groups_tab_check, run_moodle_check, run_moodle_comp_check, run_competency_tab_check, run_comp_offer_check, run_ka_import_check, run_competency_history_check, run_competency_heat_check, run_competency_net_check, run_competency_print_check, run_comp_texts_check, run_scripto_check,
         run_decrypt_tool, run_launcher_check,
     ]
     srv, base = serve()
