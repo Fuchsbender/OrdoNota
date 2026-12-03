@@ -689,8 +689,8 @@ Mit dem Nutzer am 27.11.2026 geklärt (grill-me Q1–Q10, alle Empfehlungen ange
 - [x] **AQ** Planung – geklärt am 27.11.2026 (grill-me Q1–Q11), AQ-1 bis AQ-3 erledigt in 2.21.0–2.23.0 (lokal committet); offen: Bauskript in der Materialsammlung (eigene Sitzung, Übergabedatei), AQ-4 später
 - [x] **AR** Erklärtexte für den Kompetenzbogen – geklärt am 27.11.2026 (grill-me Q1–Q10), AR-1 und AR-2 erledigt in 2.24.0–2.25.0 (lokal committet)
 - [x] **AT** Kompetenzverlauf als Heatmap und Netzdiagramm – geklärt am 27.11.2026 (grill-me Q1–Q8), AT-1 erledigt in 2.26.0, AT-2 in 2.27.0, AT-3 in 2.28.0 (Abschnitt AT)
-- [ ] **AS** Vorlage für Begleitdateien ohne Claude-Skills – Wunsch vom 27.11.2026, noch nicht geklärt (Abschnitt AS)
-- [ ] **AU** Teilbereiche der Leitideen in Kompetenztests – Idee vom 27.11.2026, noch nicht geklärt; Tests und Moodle-Kurs werden vorab in der Materialsammlung geplant (Abschnitt AU)
+- [x] **AS** Anleitung für eine andere KI – geklärt am 03.12.2026, erledigt in 2.29.0 (Abschnitt AS)
+- [ ] **AU** Teilbereiche der Leitideen in Kompetenztests – geklärt am 03.12.2026 (grill-me Q1–Q15), Plan AU-1 bis AU-4 (2.30.0–2.33.0) im Abschnitt AU
 
 ### AL) Sperre bei Standby
 
@@ -950,7 +950,7 @@ Wunsch des Nutzers: eine Grafik, die die Entwicklung der Kompetenzen einer Perso
 - Leistung bei sehr vielen Tests im Register, z. B. 4 Schuljahre mit je 10 Tests: Die Heatmap bleibt eine Tabelle, das ist unkritisch.
 - MSS-Kurse haben Halbjahre 11/1 bis 13/2. Die Beschriftung kommt aus `periodLabel` bzw. den Namen der Halbjahre im Kurs.
 
-## AU) Teilbereiche der Leitideen in Kompetenztests auswerten (Idee vom 27.11.2026, noch nicht geklärt)
+## AU) Teilbereiche der Leitideen in Kompetenztests auswerten (Idee vom 27.11.2026, geklärt am 03.12.2026)
 
 Idee des Nutzers: Bisher wertet OrdoNota Kompetenzen nur als Ganzes aus, z. B. „L1 Zahl und Operation“. Für reine Kompetenztests sollen die Teilbereiche einer Leitidee getrennt sichtbar werden (z. B. Grundrechenarten, Bruchrechnung, ganze Zahlen, Wurzeln), damit klarer wird, woran es liegt.
 
@@ -971,22 +971,37 @@ Idee des Nutzers: Bisher wertet OrdoNota Kompetenzen nur als Ganzes aus, z. B. �
 - Vorab entsteht damit ein **ganzer Moodle-Kurs** mit diesen Tests, gebaut über die Skills `kompetenztest` und `moodle-fragen`.
 - OrdoNota wertet die Ergebnisse dann aus. Die Arbeit in der Materialsammlung macht eine eigene Sitzung nach einer Übergabedatei, wie bei AQ.
 
-**Grob geplante Schritte** (vor dem Bau mit grill-me klären):
-1. **Auswertung und Anzeige auf Teilebene:**
-   - In `js/competencies.js` werten `evaluate`, `history` und `sheet` wahlweise mit Teilen aus.
-   - Raster und Heatmap: Eine Kompetenz lässt sich aufklappen und zeigt ihre Teile.
-   - Kompetenzbogen: Bei „Daran arbeitest du weiter“ stehen die schwachen Teile, mit optionalen Erklärtexten je Teil.
-   - Eine eigene Schwelle „wenig Daten“ für Teile.
-2. **Teile für L1 bis L5:**
-   - Als Themen der Sek I in der Vorlage `mathe-sek1` oder als eigener Katalog. Das ist zu klären, weil die Kennungen der Vorlage fest bleiben müssen.
-   - Abstimmung mit der Planung in der Materialsammlung und dem Moodle-Kurs, also eine Übergabedatei an die Skill-Sitzung.
+**Entscheidungen vom 03.12.2026 (grill-me Q1–Q15):**
+1. **Liste in OrdoNota (Q1):** OrdoNota legt die Teile und Kennungen fest, die Materialsammlung richtet sich danach (Übergabedatei).
+2. **Ort (Q2):** als `teil` unter M-L1 bis M-L5 in der Vorlage `mathe-sek1`. Die alten Kennungen bleiben, es kommen nur neue dazu.
+3. **Nur Leitideen (Q3):** Die Auswertung funktioniert für jede Kompetenz mit `teil`. In der Vorlage bekommen aber nur L1 bis L5 Teile, K1 bis K7 bleiben ganz.
+4. **Alle Tests (Q4):** Teile zählen in jedem Test, dessen Aufgaben eine Teilkennung tragen, nicht nur in Kompetenztests.
+5. **Anzeige (Q5):** Raster im Reiter „Kompetenzen“, Heatmap im Dialog „Verlauf“ und Kompetenzbogen. Linien und Netz bleiben auf Ebene der Kompetenzen.
+6. **Wenig Daten (Q6):** Ein Teil hat „wenig Daten“ bei weniger als 2 Aufgaben oder unter 3 möglichen Punkten (fest, nicht einstellbar).
+7. **Nur Leitidee an der Aufgabe (Q7):** Die Aufgabe zählt für die Leitidee, für keinen Teil. Der Wert der Leitidee rechnet wie bisher alle Aufgaben ein, auch die mit Teilkennung. Die heutigen Zahlen ändern sich nicht.
+8. **Erklärtexte (Q8):** Teile haben dieselben optionalen Felder `texte` (worum, noch, teilweise, sicher), bearbeitbar im Katalog-Editor. Kurze Texte für die Vorlage kommen mit AU-4.
+9. **Fächer (Q9):** Der Mechanismus gilt für alle Kataloge. Teile in der Vorlage bekommt vorerst nur `mathe-sek1`. MSS und Chemie folgen später auf Wunsch.
+10. **Eine Liste für die ganze Sek I (Q10):** keine Listen je Doppeljahrgang. Ein Test benutzt nur die Teile, die er braucht.
 
-**Offene Fragen für die Klärungsrunde:**
-- Welche Teilbereiche je Leitidee, und gelten sie für alle Jahrgänge oder je Doppeljahrgang?
-- Wie viele Fragen bzw. Punkte je Teil sind mindestens nötig?
-- Erscheinen die Teile auch auf dem Kompetenzbogen, oder nur in der App?
-- Gilt das auch für Mathe MSS und Chemie?
-- In welcher Reihenfolge gegenüber AT-2 und AT-3?
+| Leitidee | Teile |
+|---|---|
+| M-L1 Zahl und Operation | M-L1.1 Natürliche Zahlen und Grundrechenarten · M-L1.2 Brüche und Dezimalzahlen · M-L1.3 Negative Zahlen · M-L1.4 Prozent- und Zinsrechnung · M-L1.5 Potenzen und Wurzeln |
+| M-L2 Größen und Messen | M-L2.1 Größen und Einheiten · M-L2.2 Umfang und Flächeninhalt · M-L2.3 Oberfläche und Volumen · M-L2.4 Längen und Winkel berechnen |
+| M-L3 Strukturen und funktionaler Zusammenhang | M-L3.1 Terme · M-L3.2 Gleichungen und Gleichungssysteme · M-L3.3 Zuordnungen und Dreisatz · M-L3.4 Lineare Funktionen · M-L3.5 Quadratische Funktionen · M-L3.6 Exponentielles Wachstum |
+| M-L4 Raum und Form | M-L4.1 Ebene Figuren und ihre Eigenschaften · M-L4.2 Zeichnen, Konstruieren, Abbilden · M-L4.3 Körper, Netze und Schrägbilder |
+| M-L5 Daten und Zufall | M-L5.1 Daten erheben und darstellen · M-L5.2 Kenngrößen · M-L5.3 Einstufige Zufallsexperimente · M-L5.4 Mehrstufige Zufallsexperimente |
+
+(Im Namen stehen nur die Kurzformen. Hinweise wie „mit Kreis“, „Pythagoras, Ähnlichkeit, Trigonometrie“, „Mittelwert, Median, Boxplot“ und „Baumdiagramm“ kommen in den Text „worum“.)
+
+11. **Alte Kopien (Q11):** Beim Laden trägt `migrate` die Teile in Kopien der Vorlage nach, nach dem Muster von `fillTemplateTexte`. Ein Teil kommt nur dazu, wenn seine Kennung im Katalog fehlt. Eigene Teile, Namen und ausgeblendete Einträge bleiben unberührt. `vorlagen/kompetenzen/mathe-sek1.json` wird mit aktualisiert.
+12. **Vorhandene Kurztests (Q12):** Die Übergabe bittet darum, die 7 Kurztests vom 27.11.2026 auf Teile umzustellen (z. B. Bruchrechnung `M-L1.2`, Dreisatz `M-L3.3`). Bereits importierte Ergebnisse bleiben auf Ebene der Leitidee, „Kompetenzen zuordnen“ kann sie nachträglich ändern.
+13. **Kompetenzbogen (Q13):** Unter „Daran arbeitest du weiter“ stehen bei der Leitidee ihre Teile mit „noch nicht“ oder „teilweise“, höchstens 3 je Leitidee, mit Erklärtext. Teile mit wenig Daten und sichere Teile erscheinen nicht.
+14. **Raster (Q14):** Ein Klick auf den Kopf einer Leitidee klappt ihre Teile als weitere Spalten auf. Gezeigt werden nur Teile mit Daten im gewählten Zeitraum. Den Aufbau vor dem Bau mit `/impeccable shape` planen.
+15. **Schritte (Q15)**, Release erst nach AU-4:
+   - [ ] **AU-1 (2.30.0)** Teile in der Vorlage `mathe-sek1`, Nachtragen in alte Kopien (`migrate`), `vorlagen/kompetenzen/mathe-sek1.json`, Übergabedatei an die Skill-Sitzung der Materialsammlung (außerhalb des Repos: Kennungen, Regeln, Umstellung der Kurztests).
+   - [ ] **AU-2 (2.31.0)** Auswertung auf Teilebene in `js/competencies.js` (neben `toKomp` eine Zuordnung zum Teil, eigene Schwelle „wenig Daten“), Raster im Reiter „Kompetenzen“ aufklappbar.
+   - [ ] **AU-3 (2.32.0)** Heatmap im Dialog „Verlauf“ mit aufklappbaren Zeilen je Leitidee.
+   - [ ] **AU-4 (2.33.0)** Teile auf dem Kompetenzbogen, Erklärtexte der Teile in der Vorlage (nachgetragen wie bei AR).
 
 ## Bugfixes vom 03.12.2026 (2.26.1)
 
