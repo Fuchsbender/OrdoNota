@@ -111,12 +111,33 @@
    *   Bewertungen-CSV (F n /max)                              → Punkte je Frage, inkl. Korrekturen in Moodle
    * Ohne Bewertungen-CSV zählt jede Frage 1 Punkt, wenn Antwort und richtige Antwort übereinstimmen.
    */
+  const isJson = (f) => /\.json$/i.test(f.name) || /^\s*\{/.test(String(f.text).replace(/^\uFEFF/, ''));
+
+  /** Art einer gewählten Datei: 'komp' (Begleitdatei), 'grades', 'answers' oder null (unbekannt). */
+  function fileKind(f) {
+    if (isJson(f)) return 'komp';
+    const rows = parseCsv(f.text);
+    if (!rows.length) return null;
+    const col = columns(rows[0]);
+    return Object.keys(col.punkte).length ? 'grades' : Object.keys(col.antwort).length || Object.keys(col.frage).length ? 'answers' : null;
+  }
+
+  /**
+   * Dateien aus mehreren Auswahlen bzw. Ablagen sammeln (2.26.1): Eine neue Datei ersetzt eine frühere derselben Art
+   * oder mit demselben Namen, alle übrigen bleiben. So darf die Begleitdatei auch nach den CSVs kommen.
+   */
+  function mergeFiles(prev, added) {
+    const kinds = new Set(added.map(fileKind).filter(Boolean));
+    const names = new Set(added.map((f) => f.name));
+    return prev.filter((f) => !names.has(f.name) && !kinds.has(fileKind(f))).concat(added);
+  }
+
   function parseExport(files) {
     const out = { files: [], questions: [], attempts: [], persons: [], totalMax: null, title: '', warnings: [], texts: {}, pending: {}, companion: null };
     let answers = null;
     let grades = null;
     for (const f of files) {
-      if (/\.json$/i.test(f.name) || /^\s*\{/.test(String(f.text).replace(/^\uFEFF/, ''))) {
+      if (isJson(f)) {
         if (out.companion) {
           out.warnings.push(`„${f.name}“ wird ignoriert: Es wurde schon eine Begleitdatei gewählt.`);
           continue;
@@ -238,6 +259,16 @@
   /** Leerraum (auch geschützte Leerzeichen) zusammenfassen, wie Moodle es in der CSV tut. */
   const normText = (s) => String(s === undefined || s === null ? '' : s).replace(/[\s  ]+/g, ' ').trim();
 
+  /**
+   * Textanfang bis zur ersten Cloze-Lücke ({1:NUMERICAL:…}, {:MULTICHOICE:…}). Ältere Begleitdateien (vor dem 02.12.2026)
+   * enthalten Zahl- und Textlücken roh; Moodle schreibt sie in der CSV als „_____“, der Vergleich ginge dann fehl.
+   */
+  const clozeCut = (s) => {
+    const t = normText(s);
+    const m = /\{\d*:[A-Z_]+:/.exec(t);
+    return m ? t.slice(0, m.index).trim() : t;
+  };
+
   /** Begleitdatei lesen: { katalog: { id, version }, test, fragen: [{ name, textanfang, kompetenzen }] }; unbekannte Felder werden übergangen. */
   function parseCompanion(text) {
     let d;
@@ -258,7 +289,7 @@
         .filter((f) => f && typeof f === 'object')
         .map((f) => ({
           name: str(f.name).trim(),
-          textanfang: normText(f.textanfang),
+          textanfang: clozeCut(f.textanfang),
           kompetenzen: [...new Set((Array.isArray(f.kompetenzen) ? f.kompetenzen : []).filter((x) => typeof x === 'string' && x.trim()).map((x) => x.trim()))],
         })),
     };
@@ -290,8 +321,29 @@
       if (texts.length > 1) return { nr, text: texts[0], frage: null, status: 'random' };
       let hit = find(texts[0], false);
       if (!hit.length) hit = find(texts[0], true);
-      return { nr, text: texts[0], frage: hit.length === 1 ? hit[0] : null, status: hit.length === 1 ? 'ok' : hit.length ? 'ambig' : 'none' };
+      const row = { nr, text: texts[0], frage: hit.length === 1 ? hit[0] : null, status: hit.length === 1 ? 'ok' : hit.length ? 'ambig' : 'none' };
+      if (row.status === 'none') row.near = nearest(texts[0], fragen);
+      return row;
     });
+  }
+
+  /**
+   * Für Fragen ohne Treffer: die Frage der Begleitdatei mit dem längsten gemeinsamen Anfang (ohne Groß-/Kleinschreibung)
+   * und die Stelle, ab der sich die Texte unterscheiden → { frage, at, csv, file } oder null (unter 10 gleichen Zeichen).
+   */
+  function nearest(text, fragen) {
+    const low = (x) => x.toLocaleLowerCase('de');
+    const t = low(text);
+    let best = null;
+    fragen.forEach((q, i) => {
+      const a = low(q.textanfang || '');
+      let n = 0;
+      while (n < a.length && n < t.length && a[n] === t[n]) n++;
+      if (!best || n > best.at) best = { frage: i, at: n };
+    });
+    if (!best || best.at < 10) return null;
+    const cut = (s) => s.slice(best.at, best.at + 24);
+    return { frage: best.frage, at: best.at, csv: cut(text), file: cut(fragen[best.frage].textanfang) };
   }
 
   /**
@@ -503,5 +555,5 @@
     };
   }
 
-  NM.moodle = { parseCsv, parseExport, parseDate, questionText, normText, parseCompanion, matchCompanion, companionCompetencies, tasksByNr, setCompetencies, matchStudents, applyImport, precisionFor, hasData, answersOf, mergeData };
+  NM.moodle = { parseCsv, fileKind, mergeFiles, parseExport, parseDate, questionText, normText, parseCompanion, matchCompanion, companionCompetencies, tasksByNr, setCompetencies, matchStudents, applyImport, precisionFor, hasData, answersOf, mergeData };
 })((globalThis.NM = globalThis.NM || {}));

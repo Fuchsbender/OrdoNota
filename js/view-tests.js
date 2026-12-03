@@ -1690,7 +1690,14 @@
               },
               opts(r)
             ),
-            statusText[r.status] && r.frage === null ? h('div', { class: 'comp-status small' }, statusText[r.status]) : null
+            statusText[r.status] && r.frage === null ? h('div', { class: 'comp-status small' }, statusText[r.status]) : null,
+            r.frage === null && r.near
+              ? h(
+                  'div',
+                  { class: 'comp-near small', 'data-comp-near': r.nr },
+                  `Am nächsten: ${comp.fragen[r.near.frage].name || 'Frage ' + (r.near.frage + 1)}, gleich bis Zeichen ${r.near.at}. Danach Moodle „${r.near.csv}…“, Datei „${r.near.file}…“`
+                )
+              : null
           ),
           h('td', { class: 'comp-chips' }, chips(r))
         );
@@ -2107,6 +2114,7 @@
     const MO = NM.moodle;
     const students = M.activeStudents(course);
     let parsed = null;
+    let picked = []; // gesammelte Dateien aus allen Auswahlen (2.26.1)
     let map = new Map();
     const box = h('div');
     const plan = companionPlan(course, db, target ? target.test : null, part);
@@ -2126,7 +2134,8 @@
       multiple: true,
       onchange: async (e) => {
         const files = await Promise.all([...e.target.files].map(async (f) => ({ name: f.name, text: await f.text() })));
-        parsed = MO.parseExport(files);
+        picked = MO.mergeFiles(picked, files);
+        parsed = MO.parseExport(picked);
         map = MO.matchStudents(parsed.persons, students);
         if (!target || adopt) name.value = parsed.title;
         renderMap();
@@ -2148,7 +2157,10 @@
               h('br'),
               kinds.includes('grades') ? '✓ Bewertungen-CSV (Punkte je Frage, mit Korrekturen aus Moodle)' : '– keine Bewertungen-CSV: Punkte per Textvergleich, Korrekturen in Moodle fehlen',
               h('br'),
-              `${parsed.questions.length} Fragen · ${parsed.persons.length} Personen`
+              kinds.includes('komp') ? ['✓ Begleitdatei mit Kompetenzen', h('br')] : null,
+              `${parsed.questions.length} Fragen · ${parsed.persons.length} Personen`,
+              h('br'),
+              h('span', { class: 'muted' }, 'Weitere Dateien lassen sich nachträglich dazulegen. Eine neue Datei derselben Art ersetzt die frühere.')
             ),
         Object.keys(parsed.pending).length
           ? h(

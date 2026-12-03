@@ -967,6 +967,13 @@ Idee des Nutzers: Bisher wertet OrdoNota Kompetenzen nur als Ganzes aus, z. B. �
 - Gilt das auch für Mathe MSS und Chemie?
 - In welcher Reihenfolge gegenüber AT-2 und AT-3?
 
+## Bugfixes vom 03.12.2026 (2.26.1)
+
+Aus der Notiz zum ersten echten Moodle-Import mit Kompetenzen (02.12.2026) und einem Wunsch des Nutzers:
+- **Begleitdatei nach den CSVs abgelegt:** Jede neue Ablage ersetzte die zuvor gewählten Dateien, so gingen die CSVs verloren. Jetzt sammelt der Dialog die Dateien (`NM.moodle.mergeFiles`), eine neue Datei derselben Art ersetzt die frühere.
+- **Gelbe Zeilen bei Zahllücken:** Der alte `textanfang` aus `moodle.py` (vor dem 02.12.2026) enthielt Zahl- und Textlücken roh (`{1:NUMERICAL:…}`), Moodle schreibt in der CSV `_____`. `parseCompanion` schneidet jetzt vor der ersten Cloze-Lücke ab, so passen auch die alten Begleitdateien. Bei Fragen ohne Treffer zeigt der Dialog die nächstliegende Frage und die Stelle, an der die Texte auseinandergehen.
+- **Startprogramm:** Das App-Fenster startet immer maximiert (`--start-maximized`). Entschieden am 03.12.2026: maximiertes Fenster, kein echtes Vollbild wie F11.
+
 ## C) Gamification des Pomodoro-Timers (zurückgestellt, erst auf Nachfrage des Nutzers)
 
 **Vor Beginn die offenen Fragen unten mit dem Nutzer klären.** C ergänzt nur Felder → kein neues `SCHEMA`; `migrate()` und `tools/entschluesseln.py` (CSV-Ausgabe) mitziehen.

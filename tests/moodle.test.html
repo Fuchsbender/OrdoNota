@@ -222,6 +222,22 @@
     // Fehler in der Begleitdatei
     const bad = (t) => { try { MO.parseCompanion(t); return ''; } catch (e) { return e.message; } };
     ok('Begleitdatei: falsches Format und neue Formatversion abgelehnt', bad('{"format":"x"}').includes('keine Begleitdatei') && bad('{"format":"ordonota-moodle-kompetenzen","formatVersion":2,"fragen":[]}').includes('Formatversion 2') && bad('kein json').includes('JSON'));
+    // 2.26.1: Dateien aus mehreren Ablagen sammeln, ältere Begleitdateien mit roher Cloze-Lücke, nächste Frage bei „kein Treffer“
+    ok('Dateiart erkannt', files.map(MO.fileKind).join() === 'answers,grades,komp' && MO.fileKind({ name: 'x.csv', text: 'a,b\n1,2' }) === null);
+    const step = MO.mergeFiles(MO.mergeFiles([], files.slice(0, 2)), [files[2]]);
+    ok('Sammeln: Begleitdatei nach den CSVs ergänzt', step.length === 3 && MO.parseExport(step).companion && MO.parseExport(step).persons.length === 2);
+    const neuGr = { name: 'K-Bewertungen (2).csv', text: gr };
+    const step2 = MO.mergeFiles(step, [neuGr]);
+    ok('Sammeln: neue Datei derselben Art ersetzt die alte', step2.length === 3 && step2.some((f) => f.name === neuGr.name) && !step2.some((f) => f.name === 'K-Bewertungen.csv') && !MO.parseExport(step2).warnings.length);
+    const roh = JSON.parse(JSON.stringify(companion));
+    roh.fragen[1].textanfang = 'Löse die Gleichung. Gib nur die Zahl an. x = {1:NUMERICAL:=4:0} und mehr';
+    const pRoh = MO.parseCompanion(JSON.stringify(roh));
+    ok('Alte Begleitdatei: Textanfang endet vor der Cloze-Lücke', pRoh.fragen[1].textanfang === 'Löse die Gleichung. Gib nur die Zahl an. x =');
+    ok('Alte Begleitdatei: Zahllücke wird zugeordnet', MO.matchCompanion(pk, pRoh)[0].frage === 1);
+    const fern = { fragen: [{ name: 'KT-01', textanfang: 'Löse die Gleichung. Gib die Zahl an.', kompetenzen: [] }] };
+    const rf = MO.matchCompanion(pk, fern)[0];
+    ok('Kein Treffer: nächste Frage und Stelle des Unterschieds', rf.status === 'none' && rf.near && rf.near.frage === 0 && rf.near.at === 24 && rf.near.csv.startsWith('nur') && rf.near.file.startsWith('die Zahl'));
+    ok('Kein Treffer: unter 10 gleichen Zeichen kein Vorschlag', MO.matchCompanion(pk, { fragen: [{ textanfang: 'Lös was anderes', kompetenzen: [] }] })[0].near === null);
     ok('Begleitdatei: kaputte Datei als Warnung', MO.parseExport([files[0], { name: 'x.json', text: '{kaputt' }]).warnings.length === 1);
   }
 

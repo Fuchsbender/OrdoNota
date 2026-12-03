@@ -797,6 +797,7 @@ body.grp-dragging, body.grp-dragging * { cursor: grabbing !important; }
 .comp-import-table tr.comp-unmatched td { background: var(--gold-soft); }
 .comp-import-table .comp-chips .chip { margin: 0 0.25rem 0.25rem 0; display: inline-block; }
 .comp-status { color: var(--gold); margin-top: 0.125rem; }
+.comp-near { color: var(--text-dim); margin-top: 0.125rem; overflow-wrap: anywhere; }
 .chip.chip-unknown { border-style: dashed; border-color: var(--gold); color: var(--gold); }
 .comp-unknown-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.375rem; }
 .comp-unknown-list li { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }

@@ -4107,7 +4107,10 @@ def run_moodle_comp_check(br, base):
         delete c0.catalogId; NM.app.rerender(); await wait();
         click('+ Neuer Test'); await wait();
         click('Moodle-CSV'); await wait();
-        await pick([['K-Antworten.csv', answers], ['K-Bewertungen.csv', grades], ['Moodle-Test – Probe (Kompetenzen).json', comp1]]);
+        // seit 2.26.1 in zwei Zügen: erst die CSVs, dann die Begleitdatei – die CSVs bleiben
+        await pick([['K-Antworten.csv', answers], ['K-Bewertungen.csv', grades]]);
+        await pick([['Moodle-Test – Probe (Kompetenzen).json', comp1]]);
+        out.twoSteps = [document.querySelectorAll('dialog [data-comp-row]').length, document.querySelector('dialog').textContent.includes('✓ Begleitdatei mit Kompetenzen'), / · [1-9]\d* Person/.test(document.querySelector('dialog').textContent)];
         out.useCat = !!(q('[data-comp-use-cat]') || {}).checked;
         q('.btn-primary').click(); await wait();
         out.c0 = [c0.catalogId, c0.assessments[c0.assessments.length - 1].test.tasks[1].competencies.join('+')];
@@ -4115,8 +4118,8 @@ def run_moodle_comp_check(br, base):
     ok = bool(res) and res["dialog"][:5] == [2, "1", "0", "M-K2.1", True] and "F2 bei 1 Person" in res["dialog"][5] \
         and res["applied"] == ["M-L1+M-K2.1|M-K1", True, "answers,grades,komp"] \
         and "ersetzt: M-L1, M-K2.1" in res["replaced"] and res["after"] == ["M-K1", 1, 3] \
-        and res["useCat"] is True and res["c0"] == ["mathe-sek1", "M-K1"]
-    report("Moodle mit Begleitdatei: Abgleich, unbekannte Kennung aufnehmen, „Bewertung notwendig“, nachträglich zuordnen, Katalog übernehmen", ok and not br.errors, str(res) + "; ".join(br.errors))
+        and res["useCat"] is True and res["c0"] == ["mathe-sek1", "M-K1"] and res["twoSteps"] == [2, True, True]
+    report("Moodle mit Begleitdatei: Abgleich, unbekannte Kennung aufnehmen, „Bewertung notwendig“, nachträglich zuordnen, Katalog übernehmen, Dateien in zwei Zügen", ok and not br.errors, str(res) + "; ".join(br.errors))
 
 def run_launcher_check(br, base):
     """Startprogramm (launcher/): Go-Tests, echter Server, App legt Datenbank an und speichert in den Ordner."""

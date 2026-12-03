@@ -71,7 +71,8 @@ func openAppWindow(browser, profile, url string) (*exec.Cmd, error) {
 		"--no-first-run",
 		"--no-default-browser-check",
 		"--class=OrdoNota",
-		"--window-size=1400,900",
+		"--window-size=1400,900", // Größe nach dem Verkleinern
+		"--start-maximized",      // startet immer bildschirmfüllend (2.26.1)
 	)
 	hideConsole(cmd)
 	return cmd, cmd.Start()
