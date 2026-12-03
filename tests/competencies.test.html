@@ -374,6 +374,26 @@
       const pr2 = C.personRadar(db, list);
       ok('Netz Register: ältestes Halbjahr fällt weg', pr2[0].series.length === 3 && pr2[0].series[0].yearId === y1 && pr2[0].series[0].half === 'HJ2' && pr2[0].series[1].half === 'HJ1');
       ok('Netz Register: ohne Punkte leer', C.personRadar(db, [{ course: c, student: { id: 's9' } }]).length === 0);
+
+      // ---------- Netz auf dem Kompetenzbogen (2.28) ----------
+      // ohne Personenregister: nur dieser Kurs
+      const yn = db.years[0].name.replace(/^20(\d\d)\/(\d\d)$/, '$1/$2');
+      const b2 = C.sheetRadar(db, c, cat, ['HJ2'], 's1');
+      ok('Bogen-Netz: HJ2 mit HJ1 davor', b2.series.length === 2 && b2.series[0].label === 'HJ1 ' + yn && b2.series[1].label === 'HJ2 ' + yn);
+      ok('Bogen-Netz: Werte wie radarSeries', b2.series[0].cells['M-K1'].pct === rs.series[0].cells['M-K1'].pct && b2.series[1].cells['M-K2'].pct === 70 && !b2.series[1].cells['M-K1']);
+      ok('Bogen-Netz: HJ1 ohne früheres Halbjahr', C.sheetRadar(db, c, cat, ['HJ1'], 's1').series.length === 1);
+      const bj = C.sheetRadar(db, c, cat, ['HJ1', 'HJ2'], 's1');
+      ok('Bogen-Netz: Schuljahr summiert, ohne Vorjahr eine Reihe', bj.series.length === 1 && bj.series[0].label === 'Schuljahr ' + yn && bj.series[0].cells['M-K1'].pct === 75);
+      ok('Bogen-Netz: ohne Punkte null', C.sheetRadar(db, c, cat, ['HJ1'], 's9') === null);
+      // mit Personenregister: dieselbe Person in c (Vorjahr) und c2
+      c.students = [{ id: 's1', personId: 'P1' }];
+      c2.students = [{ id: 'p9', personId: 'P1' }];
+      const bh = C.sheetRadar(db, c2, cat, ['HJ2'], 'p9');
+      ok('Bogen-Netz: davor = letztes frühere Halbjahr aus allen Kursen', bh.series.length === 2 && bh.series[0].label === 'HJ1 27/28' && bh.series[0].cells['M-L3'].pct === 100 && bh.series[1].cells['M-K1'].pct === 100 && bh.series[1].cells['M-K1'].max === 5);
+      const by = C.sheetRadar(db, c2, cat, ['HJ1', 'HJ2'], 'p9');
+      ok('Bogen-Netz: Schuljahr davor = Vorjahr summiert', by.series.length === 2 && by.series[0].label === 'Schuljahr ' + yn && by.series[0].cells['M-K1'].pct === 75 && by.series[0].cells['M-K2'].pct === 70 && by.series[0].cells['M-L3'].pct === 100);
+      const bp = C.sheetRadar(db, c2, cat, ['HJ1'], 'p9');
+      ok('Bogen-Netz: HJ1 davor = HJ2 des Vorjahrs', bp.series.length === 2 && bp.series[0].label === 'HJ2 ' + yn && bp.series[0].cells['M-K2'].pct === 70);
     }
 
     // ---------- Kompetenzbogen, Moodle-Block, Förderplan (2.13) ----------

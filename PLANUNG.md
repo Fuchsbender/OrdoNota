@@ -688,7 +688,7 @@ Mit dem Nutzer am 27.11.2026 geklärt (grill-me Q1–Q10, alle Empfehlungen ange
 - [x] **AP** Tool „Begriffe in Gruppen“ – erledigt in 2.20.0 (27.11.2026, lokal committet); „je Gruppe“ rundet die Gruppenzahl wie der Reiter „Gruppen“; Notfallwerkzeug unverändert (wie `randomCards` nur im Klartext-JSON)
 - [x] **AQ** Planung – geklärt am 27.11.2026 (grill-me Q1–Q11), AQ-1 bis AQ-3 erledigt in 2.21.0–2.23.0 (lokal committet); offen: Bauskript in der Materialsammlung (eigene Sitzung, Übergabedatei), AQ-4 später
 - [x] **AR** Erklärtexte für den Kompetenzbogen – geklärt am 27.11.2026 (grill-me Q1–Q10), AR-1 und AR-2 erledigt in 2.24.0–2.25.0 (lokal committet)
-- [ ] **AT** Kompetenzverlauf als Heatmap und Netzdiagramm – geklärt am 27.11.2026 (grill-me Q1–Q8), AT-1 erledigt in 2.26.0, AT-2 in 2.27.0, AT-3 offen (Abschnitt AT)
+- [x] **AT** Kompetenzverlauf als Heatmap und Netzdiagramm – geklärt am 27.11.2026 (grill-me Q1–Q8), AT-1 erledigt in 2.26.0, AT-2 in 2.27.0, AT-3 in 2.28.0 (Abschnitt AT)
 - [ ] **AS** Vorlage für Begleitdateien ohne Claude-Skills – Wunsch vom 27.11.2026, noch nicht geklärt (Abschnitt AS)
 - [ ] **AU** Teilbereiche der Leitideen in Kompetenztests – Idee vom 27.11.2026, noch nicht geklärt; Tests und Moodle-Kurs werden vorab in der Materialsammlung geplant (Abschnitt AU)
 
@@ -917,7 +917,7 @@ Wunsch des Nutzers: eine Grafik, die die Entwicklung der Kompetenzen einer Perso
   - **Tests:**
     - `tests/competencies.test.html` für `radarSeries` (Halbjahre, höchstens drei, fehlende Werte).
     - E2E: Umschalter „Netz“, Anzahl Achsen und Polygone, Hinweis unter drei, Tabelle gleich den Werten, Tastatur auf den Punkten.
-- [ ] **AT-3 (2.28.0) Netz auf dem Kompetenzbogen**
+- [x] **AT-3 (2.28.0) Netz auf dem Kompetenzbogen** – erledigt am 03.12.2026 (lokal committet). Festgelegt beim Bau: „Davor“ ist bei einem Halbjahr das letzte frühere Halbjahr mit Punkten, bei „Schuljahr“ das letzte frühere Schuljahr, jeweils aus allen Kursen der Person im selben Katalog (Personenregister); der Zeitraum selbst kommt nur aus dem Kurs, wie der Bogen. Mit Netz steht vor jeder Kompetenz die Kennung, damit die Achsen zuzuordnen sind. Unter drei Kompetenzen fehlt das Netz ohne Hinweis. Im Druck größere Schrift (Kennung etwa 7,5 pt) und Bereichsbogen dicht am äußeren Ring, Kennungen außerhalb (auch am Bildschirm). Als PDF geprüft: Bogen bricht auf A4 um, Netz bleibt ganz.
   - In `sheetPrint` kommt der Haken „mit Netzdiagramm“ dazu, standardmäßig aus.
   - `competencySheet` zeichnet `compRadar` in einer Druckfassung:
     - Höhe etwa 7 cm, unter dem Kopf.

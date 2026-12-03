@@ -2474,9 +2474,10 @@ def run_competency_heat_check(br, base):
 def run_competency_net_check(br, base):
     print("Kompetenzen: Verlauf als Netzdiagramm (2.27):")
     br.call("Emulation.setDeviceMetricsOverride", width=1440, height=1000, deviceScaleFactor=1, mobile=False)
-    br.call("Emulation.setFocusEmulationEnabled", enabled=True)  # focus-Ereignisse auch ohne Fensterfokus
     br.open(f"{base}/index.html?demo")
     br.wait(APP_READY, 30)
+    br.call("Page.bringToFront")
+    br.call("Emulation.setFocusEmulationEnabled", enabled=True)  # focus-Ereignisse auch ohne Fensterfokus
     br.errors = []
     res = br.eval("""(async () => {
         const wait = (ms = 250) => new Promise((r) => setTimeout(r, ms));
@@ -2649,6 +2650,70 @@ def run_competency_print_check(br, base):
     ok = bool(res) and all(res["dialog"]) and all(res["sheet"]) and res["all"] and all(res["moodle"]) and res["moodleOff"] \
         and res["hasGap"] and all(res.get("gapBox", [False])) and all(res.get("take", [False])) and res.get("notSaved")
     report("Kompetenzen: Kompetenzbogen aus der Druckauswahl, Block in der Moodle-Rückmeldung, Förderplan-Hinweis zum Übernehmen", ok and not br.errors, str(res) + "; ".join(br.errors))
+
+
+def run_comp_sheet_net_check(br, base):
+    print("Kompetenzen: Netz auf dem Kompetenzbogen (2.28):")
+    br.call("Emulation.setDeviceMetricsOverride", width=1440, height=1000, deviceScaleFactor=1, mobile=False)
+    br.open(f"{base}/index.html?demo")
+    br.wait(APP_READY, 30)
+    br.errors = []
+    res = br.eval("""(async () => {
+        const wait = (ms = 250) => new Promise((r) => setTimeout(r, ms));
+        const db = NM.app.db(), out = {}, C = NM.competencies;
+        const origPrint = window.print; window.print = () => {};
+        try {
+        const c = db.courses.find((x) => x.klasse === '8b');
+        const cat = C.forCourse(db, c);
+        NM.app.state.ui.half[c.id] = 'HJ1';
+        NM.app.select({ courseId: c.id, tab: 'competencies' }); await wait();
+        const root = () => document.getElementById('print-root');
+        const dlg = () => document.querySelector('dialog[open]');
+        const s0 = c.students.find((s) => { const d = C.sheetRadar(db, c, cat, ['HJ1'], s.id); return d && d.axes.filter((e) => d.series.at(-1).cells[e.id]).length >= 3; });
+        const open = async () => { document.querySelector('.view-head [data-print-menu]').click(); await wait(); document.querySelector('[data-print="comp-sheet"]').click(); await wait(); };
+        // Haken standardmäßig aus: kein Netz, keine Kennungen
+        await open();
+        const box = dlg().querySelector('[data-comp-sheet-net]');
+        out.box = [!!box, box && !box.checked];
+        dlg().querySelector('[data-comp-sheet-who]').value = s0.id;
+        [...dlg().querySelectorAll('.modal-actions .btn')].pop().click(); await wait();
+        out.off = [!!root().querySelector('[data-p-comp-sheet]'), !root().querySelector('[data-p-comp-net]'), !root().querySelector('.p-comp-id')];
+        document.body.classList.remove('printing');
+        // mit Haken: Netz unter dem Kopf, Ringe „teilweise“ und „sicher“, keine Prozent, Kennungen in den Zeilen
+        await open();
+        dlg().querySelector('[data-comp-sheet-who]').value = s0.id;
+        dlg().querySelector('[data-comp-sheet-net]').checked = true;
+        [...dlg().querySelectorAll('.modal-actions .btn')].pop().click(); await wait();
+        const page = root().querySelector('[data-p-comp-sheet]');
+        const net = page.querySelector('[data-p-comp-net]');
+        const d0 = C.sheetRadar(db, c, cat, ['HJ1'], s0.id);
+        const rings = [...net.querySelectorAll('.comp-radar-ringlabel')].map((t) => t.textContent);
+        const sh = C.sheet(cat, c, ['HJ1'], s0.id);
+        out.on = [!!net, net && net.previousElementSibling && net.previousElementSibling.matches('.p-head'),
+          net.querySelectorAll('[data-radar-axis]').length === d0.axes.length, net.querySelectorAll('polygon[data-radar-poly]').length === d0.series.length,
+          rings.join() === 'teilweise,sicher', !/%/.test(page.textContent), !net.querySelector('[tabindex], [data-radar-table], [data-radar-tip]'),
+          page.querySelectorAll('.p-comp-id').length === sh.kann.length + sh.weiter.length, getComputedStyle(net).breakInside === 'avoid' || getComputedStyle(net).pageBreakInside === 'avoid'];
+        const svg = net.querySelector('svg');
+        root().style.display = 'block';
+        out.size = Math.abs(svg.getBoundingClientRect().height - 7 * 96 / 2.54) < 3;
+        root().style.display = '';
+        document.body.classList.remove('printing');
+        // zwei Zeiträume: aktueller durchgezogen und gefüllt, davor gestrichelt, Legende „(jetzt)“
+        const axes = C.entries(cat).filter((e) => e.level === 'komp');
+        const cell = (pct) => ({ got: pct, max: 100, pct, stufe: C.stufeOf(cat, pct), few: false, tests: 1 });
+        const el = NM.ui.compRadar(cat, { axes, series: [{ label: 'HJ2 25/26', cells: Object.fromEntries(axes.slice(0, 5).map((e) => [e.id, cell(40)])) }, { label: 'HJ1 26/27', cells: Object.fromEntries(axes.map((e) => [e.id, cell(70)])) }] }, { label: (x) => x.label, print: true });
+        const polys = [...el.querySelectorAll('polygon[data-radar-poly]')];
+        out.two = [polys.length === 2, polys[0].getAttribute('stroke-dasharray') === '7 4', !polys[1].getAttribute('stroke-dasharray'), el.querySelector('li.current').textContent.includes('HJ1 26/27 (jetzt)'), el.querySelectorAll('circle.comp-radar-dot').length === axes.length + 5];
+        out.few = NM.ui.compRadar(cat, { axes, series: [{ label: 'x', cells: { [axes[0].id]: cell(50) } }] }, { print: true }) === null;
+        // alle: ein Netz je Seite (wo genug Kompetenzen)
+        NM.print.competencySheet(c, cat, ['HJ1'], { net: true });
+        const pages = [...root().querySelectorAll('[data-p-comp-sheet]')];
+        out.all = pages.length > 1 && pages.every((p) => p.querySelectorAll('[data-p-comp-net]').length <= 1) && pages.some((p) => p.querySelector('[data-p-comp-net]'));
+        out.nonull = !/null|undefined|NaN/.test(root().textContent);
+        } finally { window.print = origPrint; document.body.classList.remove('printing'); }
+        return out; })()""")
+    ok = bool(res) and all(res["box"]) and all(res["off"]) and all(res["on"]) and res["size"] and all(res["two"]) and res["few"] and res["all"] and res["nonull"]
+    report("Kompetenzen: Kompetenzbogen mit Netz (Haken aus/an, Ringe ohne Prozent, Kennungen, 7 cm, zwei Zeiträume in Schwarz-Weiß, unter drei kein Netz)", ok and not br.errors, str(res) + "; ".join(br.errors))
 
 
 def run_comp_texts_check(br, base):
@@ -4586,7 +4651,7 @@ def main():
         run_tests_view_check, run_competency_check, run_task_add_click_check, run_makeup_check, run_verbal_check, run_ausgleich_check, run_notes_check, run_foerder_check, run_people_check, run_people_page_check, run_unreachable_check,
         run_tabs_check, run_tab_order_check, run_overview_fold_check, run_overview_off_check, run_settings_layout_check,
         run_theme_check, run_demo_link_check, run_sleep_lock_check, run_old_db_check, run_parts_check, run_print_menu_check,
-        run_pres_check, run_group_check, run_groups_tab_check, run_moodle_check, run_moodle_comp_check, run_competency_tab_check, run_comp_offer_check, run_ka_import_check, run_competency_history_check, run_competency_heat_check, run_competency_net_check, run_competency_print_check, run_comp_texts_check, run_scripto_check,
+        run_pres_check, run_group_check, run_groups_tab_check, run_moodle_check, run_moodle_comp_check, run_competency_tab_check, run_comp_offer_check, run_ka_import_check, run_competency_history_check, run_competency_heat_check, run_competency_net_check, run_competency_print_check, run_comp_sheet_net_check, run_comp_texts_check, run_scripto_check,
         run_decrypt_tool, run_launcher_check,
     ]
     srv, base = serve()

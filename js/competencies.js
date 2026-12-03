@@ -1182,41 +1182,88 @@
   }
 
   /**
-   * Netz einer Person über alle Kurse (Personenregister), je Katalog: je Schuljahr und Halbjahr der Stand,
-   * mehrere Kurse desselben Halbjahrs im selben Katalog zählen zusammen.
-   * @param list Kurseinträge der Person [{ course, student }] (NM.people.entries)
-   * @returns [{ cat, axes, series: [{ yearId, half, cells }] }] (series alt → neu, höchstens drei)
+   * Punkte einer Person je Katalog, Schuljahr und Halbjahr über alle ihre Kurse (Grundlage für personRadar und
+   * sheetRadar). Mehrere Kurse desselben Halbjahrs im selben Katalog kommen in denselben Eimer.
+   * @returns Map catId → { cat, buckets: [{ yearId, half, rank, its }] } (alt → neu)
    */
-  function personRadar(db, list) {
+  function personBuckets(db, list) {
     const G = NM.grades;
     const order = (db.years || []).map((y) => y.id);
     const out = new Map();
     for (const { course, student } of list || []) {
       const cat = forCourse(db, course);
       if (!cat) continue;
-      const g = out.get(cat.id) || { cat, its: new Map() };
+      const g = out.get(cat.id) || { cat, map: new Map() };
       const halves = G.halvesFor(course);
       for (const half of halves) {
         const { toKomp, tests } = prepare(cat, course, [half]);
         const its = items(course, tests, toKomp, student.id).filter((it) => it.max > 0);
         if (!its.length) continue;
         const key = course.yearId + '|' + half;
-        const x = g.its.get(key) || { yearId: course.yearId, half, rank: halves.indexOf(half), its: [] };
+        const x = g.map.get(key) || { yearId: course.yearId, half, rank: halves.indexOf(half), its: [] };
         // Testkennungen je Kurs eindeutig machen (für die Anzahl Tests)
         x.its.push(...its.map((it) => Object.assign({}, it, { testId: course.id + ':' + it.testId })));
-        g.its.set(key, x);
+        g.map.set(key, x);
       }
       out.set(cat.id, g);
     }
-    return [...out.values()]
+    for (const g of out.values()) {
+      g.buckets = [...g.map.values()].sort((a, b) => order.indexOf(a.yearId) - order.indexOf(b.yearId) || a.rank - b.rank || String(a.half).localeCompare(String(b.half)));
+      delete g.map;
+    }
+    return out;
+  }
+
+  /**
+   * Netz einer Person über alle Kurse (Personenregister), je Katalog: je Schuljahr und Halbjahr der Stand,
+   * mehrere Kurse desselben Halbjahrs im selben Katalog zählen zusammen.
+   * @param list Kurseinträge der Person [{ course, student }] (NM.people.entries)
+   * @returns [{ cat, axes, series: [{ yearId, half, cells }] }] (series alt → neu, höchstens drei)
+   */
+  function personRadar(db, list) {
+    return [...personBuckets(db, list).values()]
       .map((g) => {
-        const series = [...g.its.values()]
-          .sort((a, b) => order.indexOf(a.yearId) - order.indexOf(b.yearId) || a.rank - b.rank || String(a.half).localeCompare(String(b.half)))
-          .map((x) => ({ yearId: x.yearId, half: x.half, cells: cellsOf(g.cat, x.its) }))
-          .slice(-RADAR_MAX);
+        const series = g.buckets.map((x) => ({ yearId: x.yearId, half: x.half, cells: cellsOf(g.cat, x.its) })).slice(-RADAR_MAX);
         return { cat: g.cat, axes: radarAxes(g.cat, series), series };
       })
       .filter((g) => g.series.length);
+  }
+
+  const shortYear = (name) => String(name || '').replace(/^20(\d\d)\/(\d\d)$/, '$1/$2');
+
+  /**
+   * Netz für den Kompetenzbogen (seit 2.28, PLANUNG AT-3): der Stand im Zeitraum (nur dieser Kurs, wie der Bogen)
+   * und der Zeitraum davor aus allen Kursen der Person im selben Katalog (Personenregister):
+   * ein Halbjahr → das letzte frühere Halbjahr mit Punkten; Schuljahr → das letzte frühere Schuljahr mit Punkten.
+   * @returns { axes, series: [{ label, cells }] } (davor, jetzt) oder null ohne Punkte im Zeitraum
+   */
+  function sheetRadar(db, course, cat, halves, sid) {
+    const G = NM.grades;
+    const { toKomp, tests } = prepare(cat, course, halves);
+    const cur = cellsOf(cat, items(course, tests, toKomp, sid));
+    if (!Object.keys(cur).length) return null;
+    const yname = (id) => shortYear(((db.years || []).find((y) => y.id === id) || {}).name || '');
+    const whole = halves.length > 1;
+    const series = [{ label: (whole ? 'Schuljahr' : halves[0]) + ' ' + yname(course.yearId), cells: cur }];
+    const student = (course.students || []).find((s) => s.id === sid);
+    const list = student && student.personId && NM.people ? NM.people.entries(db, student.personId) : [{ course, student: { id: sid } }];
+    const g = personBuckets(db, list).get(cat.id);
+    if (g) {
+      const order = (db.years || []).map((y) => y.id);
+      const yi = order.indexOf(course.yearId);
+      const rank = G.halvesFor(course).indexOf(halves[0]);
+      const before = g.buckets.filter((b) => {
+        const by = order.indexOf(b.yearId);
+        return whole ? by < yi : by < yi || (by === yi && b.rank < rank);
+      });
+      if (before.length) {
+        const last = before[before.length - 1];
+        const take = whole ? before.filter((b) => b.yearId === last.yearId) : [last];
+        const cells = cellsOf(cat, take.flatMap((b) => b.its));
+        series.unshift({ label: (whole ? 'Schuljahr' : last.half) + ' ' + yname(last.yearId), cells });
+      }
+    }
+    return { axes: radarAxes(cat, series), series };
   }
 
   // ---------- Für Schüler und Förderplan (seit 2.13, PLANUNG AI 13–14) ----------
@@ -1364,6 +1411,7 @@
     personHistory,
     radarSeries,
     personRadar,
+    sheetRadar,
     templateFile,
   };
 })(window.NM = window.NM || {});

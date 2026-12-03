@@ -1447,6 +1447,30 @@ body.no-grade-colors .p-grade[style*='--g-hue'] { background: none; }
 .p-comp-item p { margin: 0.1875rem 0 0 2rem; font-size: 10pt; line-height: 1.4; max-width: 70ch; }
 .p-comp-worum { color: #444; }
 .p-comp-item p.p-comp-tasks { color: #555; font-size: 9pt; }
+/* Netz auf dem Kompetenzbogen (2.28, PLANUNG AT-3): Schwarz-Weiß über Linienarten, etwa 7 cm hoch */
+.p-comp-net { margin: 0.5rem 0 0.25rem; break-inside: avoid; page-break-inside: avoid; }
+.p-comp-net .comp-radar-chart { max-width: none; }
+.p-comp-net .comp-radar-svg { width: auto; height: 7cm; margin: 0 auto; }
+.p-comp-id { color: #555; font-size: 9pt; font-weight: 600; font-variant-numeric: tabular-nums; }
+.comp-radar-print .comp-radar-ring { stroke: #999; }
+.comp-radar-print .comp-radar-ring-full { stroke: #555; }
+.comp-radar-print .comp-radar-ringlabel { fill: #555; stroke: #fff; font-size: 14px; }
+.comp-radar-print .comp-radar-id { font-size: 17px; }
+.comp-radar-print .comp-radar-bereich { font-size: 15px; }
+.comp-radar-print .comp-radar-axis { stroke: #bbb; }
+.comp-radar-print .comp-radar-id { fill: #000; }
+.comp-radar-print .comp-radar-id-missing { fill: #888; }
+.comp-radar-print .comp-radar-arc { stroke: #777; }
+.comp-radar-print .comp-radar-bereich { fill: #444; }
+.comp-radar-print polygon.comp-radar-poly.comp-radar-age0 { fill: rgba(0, 0, 0, 0.08); }
+.comp-radar-print .comp-radar-poly.comp-radar-age0 { stroke: #000; }
+.comp-radar-print .comp-radar-poly.comp-radar-age1 { stroke: #555; }
+.comp-radar-print .comp-radar-dot { stroke-width: 1.5; }
+.comp-radar-print .comp-radar-dot.comp-radar-age0 { fill: #000; stroke: #fff; }
+.comp-radar-print .comp-radar-dot.comp-radar-age1 { fill: #fff; stroke: #555; }
+.comp-radar-print .comp-radar-legend { margin: 0.125rem 0 0; color: #000; font-size: 9pt; }
+.comp-radar-print .comp-radar-legend li.current { color: #000; }
+.comp-radar-print .comp-radar-legend .muted { color: #555; }
 .p-epo td.c { min-width: 1.125rem; }
 .p-seat-grid { width: 100%; border-collapse: separate; border-spacing: 2mm; table-layout: fixed; }
 .p-seat-grid td { height: 18mm; border: 0.8pt solid #000; border-radius: 2mm; text-align: center; vertical-align: middle; font-size: 11pt; font-weight: 600; overflow-wrap: anywhere; }
@@ -1599,7 +1623,7 @@ dialog.modal.comp-hist-dialog.comp-hist-heat { width: fit-content; min-width: mi
 .comp-radar-svg { display: block; width: 100%; height: auto; overflow: visible; }
 .comp-radar-ring { fill: none; stroke: var(--border); stroke-width: 1; stroke-dasharray: 3 3; }
 .comp-radar-ring-full { stroke: var(--border-strong); stroke-dasharray: none; }
-.comp-radar-ringlabel { fill: var(--text-faint); font-size: 10px; font-variant-numeric: tabular-nums; }
+.comp-radar-ringlabel { fill: var(--text-faint); font-size: 10px; font-variant-numeric: tabular-nums; paint-order: stroke; stroke: var(--bg-card); stroke-width: 3px; stroke-linejoin: round; }
 .comp-radar-axis { stroke: var(--border); stroke-width: 1; }
 .comp-radar-axis-missing { stroke-dasharray: 3 4; }
 .comp-radar-id { fill: var(--text); font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }

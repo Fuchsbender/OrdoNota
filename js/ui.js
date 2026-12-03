@@ -207,14 +207,17 @@
    * gestrichelt. Punkte fokussierbar mit Tooltip, darunter Legende und „Werte als Tabelle“.
    * data = { axes, series: [{ cells }] } (alt → neu), label(series) → Text. Unter drei Kompetenzen mit Punkten im
    * aktuellen Halbjahr nur der Hinweis und die Tabelle.
+   * print (seit 2.28, Kompetenzbogen): Schwarz-Weiß über Linienarten, Ringe mit „teilweise“/„sicher“ statt Prozent,
+   * keine Tooltips und keine Tabelle; unter drei Kompetenzen null.
    */
-  function compRadar(cat, data, { label = (s) => s.half || '' } = {}) {
+  function compRadar(cat, data, { label = (s) => s.half || '', print = false } = {}) {
     const { axes, series } = data;
     const cur = series[series.length - 1];
     const st = Object.assign({}, NM.competencies.STUFEN, (cat && cat.stufen) || {});
-    const wrap = h('div', { class: 'comp-radar', 'data-comp-radar': '' });
-    const table = radarTable(axes, series, label);
+    const wrap = h('div', { class: 'comp-radar' + (print ? ' comp-radar-print' : ''), 'data-comp-radar': '' });
     const enough = cur && axes.filter((e) => cur.cells[e.id]).length >= RADAR_MIN;
+    if (print && !enough) return null;
+    const table = print ? null : radarTable(axes, series, label);
     if (!enough) {
       wrap.append(h('p', { class: 'muted', 'data-radar-few': '' }, 'Für das Netz braucht es mindestens drei Kompetenzen mit Punkten.'), table);
       return wrap;
@@ -242,17 +245,18 @@
     for (const v of [st.teilweise, st.sicher, 100]) {
       svg.appendChild(svgEl('polygon', { class: 'comp-radar-ring' + (v === 100 ? ' comp-radar-ring-full' : ''), points: pts(axes.map((_, i) => at(i, r(v)))), 'data-radar-ring': v }));
       const [lx, ly] = at(0.5, r(v) * Math.cos(Math.PI / n));
-      svg.appendChild(svgEl('text', { class: 'comp-radar-ringlabel', x: fx(lx), y: fx(ly + 3), 'text-anchor': 'middle' }, v + ' %'));
+      const ring = print ? (v === st.sicher ? 'sicher' : v === st.teilweise ? 'teilweise' : '') : v + ' %';
+      if (ring) svg.appendChild(svgEl('text', { class: 'comp-radar-ringlabel', x: fx(lx), y: fx(ly + 3), 'text-anchor': 'middle' }, ring));
     }
     // Achsen mit Kennung (ohne Wert im aktuellen Halbjahr gestrichelt und grau)
     axes.forEach((e, i) => {
       const miss = !cur.cells[e.id];
       const [x2, y2] = at(i, R);
       svg.appendChild(svgEl('line', { class: 'comp-radar-axis' + (miss ? ' comp-radar-axis-missing' : ''), x1: cx, y1: cy, x2: fx(x2), y2: fx(y2), 'data-radar-axis': e.id }));
-      const [tx, ty] = at(i, R + 16);
+      const [tx, ty] = at(i, R + (print ? 28 : 22)); // außerhalb des Bereichsbogens
       const c = Math.cos(ang(i));
       const anchor = Math.abs(c) < 0.2 ? 'middle' : c > 0 ? 'start' : 'end';
-      svg.appendChild(svgEl('text', { class: 'comp-radar-id' + (miss ? ' comp-radar-id-missing' : ''), x: fx(tx), y: fx(ty + 4), 'text-anchor': anchor }, svgEl('title', null, e.name + (miss ? ' (keine Punkte im ' + label(cur) + ')' : '')), e.id));
+      svg.appendChild(svgEl('text', { class: 'comp-radar-id' + (miss ? ' comp-radar-id-missing' : ''), x: fx(tx), y: fx(ty + (print ? 6 : 4)), 'text-anchor': anchor }, svgEl('title', null, e.name + (miss ? ' (keine Punkte im ' + label(cur) + ')' : '')), e.id));
     });
     // Bereiche: Bogen außen und Name in der Mitte des Bogens
     const step = (2 * Math.PI) / n;
@@ -261,7 +265,7 @@
       let i1 = i0;
       while (i1 + 1 < n && axes[i1 + 1].bereich === axes[i0].bereich) i1++;
       if (n > 1 && (i0 > 0 || i1 < n - 1)) {
-        const RA = R + 32;
+        const RA = R + 8; // Bogen dicht am äußeren Ring, die Kennungen stehen außerhalb
         const a0 = ang(i0) - step / 2 + 0.06;
         const a1 = ang(i1) + step / 2 - 0.06;
         const p0 = [cx + RA * Math.cos(a0), cy + RA * Math.sin(a0)];
@@ -271,14 +275,14 @@
         // Name außerhalb der Kennungen, waagerecht
         const am = (a0 + a1) / 2;
         const c = Math.cos(am);
-        const RN = R + 50;
+        const RN = R + (print ? 86 : 58); // außerhalb der Kennungen; im Druck größere Schrift, daher weiter außen
         const full = names.get(axes[i0].bereich) || '';
         svg.appendChild(
           svgEl(
             'text',
             { class: 'comp-radar-bereich', x: fx(cx + RN * c), y: fx(cy + RN * Math.sin(am) + 4), 'text-anchor': Math.abs(c) < 0.2 ? 'middle' : c > 0 ? 'start' : 'end' },
             svgEl('title', null, full),
-            cut(full, 24)
+            cut(full, print ? 20 : 24)
           )
         );
       }
@@ -306,6 +310,10 @@
         const c = s.cells[e.id];
         if (!c) return;
         const [x, y] = at(i, r(c.pct));
+        if (print) {
+          svg.appendChild(svgEl('circle', { class: 'comp-radar-dot comp-radar-age' + age, cx: fx(x), cy: fx(y), r: age ? 3.5 : 4.5 }));
+          return;
+        }
         const text = `${e.id} · ${label(s)} · ${c.pct} % ${STUFE_SIGN[c.stufe]}`;
         const g = svgEl('g', { class: 'comp-radar-pt comp-radar-age' + age, tabindex: '0', role: 'img', 'aria-label': `${e.id} ${e.name}, ${label(s)}: ${c.pct} %, ${STUFE_LABEL[c.stufe]}`, 'data-radar-pt': e.id, 'data-radar-age': age });
         g.appendChild(svgEl('circle', { cx: fx(x), cy: fx(y), r: age ? 3.5 : 4.5 }));
@@ -326,11 +334,11 @@
           const age = series.length - 1 - si;
           const sw = svgEl('svg', { class: 'comp-radar-swatch', viewBox: '0 0 28 10', width: 28, height: 10, 'aria-hidden': 'true' });
           sw.appendChild(svgEl('line', { class: 'comp-radar-poly comp-radar-age' + age, x1: 1, y1: 5, x2: 27, y2: 5, 'stroke-dasharray': RADAR_DASH[age] || null }));
-          return h('li', { class: age ? '' : 'current' }, sw, ' ', label(s), age ? null : h('span', { class: 'muted' }, ' (aktuell)'));
+          return h('li', { class: age ? '' : 'current' }, sw, ' ', label(s), age ? null : h('span', { class: 'muted' }, print ? ' (jetzt)' : ' (aktuell)'));
         })
         .reverse()
     );
-    wrap.append(h('div', { class: 'comp-radar-chart' }, svg, tip), legend, table);
+    wrap.append(...[h('div', { class: 'comp-radar-chart' }, svg, print ? null : tip), legend, table].filter(Boolean));
     return wrap;
   }
 
