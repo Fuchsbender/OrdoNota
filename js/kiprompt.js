@@ -36,6 +36,9 @@
     return ids;
   }
 
+  /** Gibt es sichtbare Teile unter sichtbaren Kompetenzen? (seit 2.30) */
+  const hasTeile = (cat) => ((cat && cat.bereiche) || []).some((b) => (b.kompetenzen || []).some((k) => !k.ausgeblendet && (k.teil || []).some((t) => !t.ausgeblendet)));
+
   const katalogRef = (cat) => ({ id: cat.id, version: Number(cat.version) || 1 });
 
   function rulesForCompetencies(cat) {
@@ -44,6 +47,7 @@
       'Regeln für die Kompetenzen:',
       '- Je Aufgabe 1 bis 3 Kennungen, nur aus der Liste unten. Schreibe die Kennungen genau so wie dort.',
       multi ? '- Nimm meist eine Kennung aus dem inhaltlichen Bereich (worum es fachlich geht) und höchstens zwei aus dem prozessbezogenen Bereich (was man dabei tut).' : null,
+      hasTeile(cat) ? '- Hat eine Kompetenz Teile (eingerückt), nimm den passenden Teil statt der Kompetenz darüber. Die Kompetenz darüber zählt dann von selbst mit.' : null,
       '- Im Zweifel lieber weniger Kennungen. Erfinde keine Kennung, die nicht in der Liste steht.',
       `- „katalog“ bleibt genau so: ${JSON.stringify(katalogRef(cat))}.`,
       '',

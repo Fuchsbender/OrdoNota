@@ -31,10 +31,10 @@
     {
       const db = M.newDb();
       const cat = C.addFromTemplate(db, 'mathe-sek1');
-      const e = C.entries(cat);
+      const e = C.entries(cat).filter((x) => x.level !== 'teil');
       ok('Vorlage: 7 prozessbezogene und 5 inhaltliche Kompetenzen', e.length === 12 && e.filter((x) => x.bereich === 'K').length === 7 && e.filter((x) => x.bereich === 'L').length === 5);
       ok('Vorlage: Kennungen M-K1 … M-L5', e[0].id === 'M-K1' && e[6].id === 'M-K7' && e[11].id === 'M-L5' && C.find(cat, 'M-L3').name === 'Strukturen und funktionaler Zusammenhang');
-      ok('Vorlage: Stufen 50/80, Version 1', cat.stufen.teilweise === 50 && cat.stufen.sicher === 80 && cat.version === 1);
+      ok('Vorlage: Stufen 50/80, Version 2', cat.stufen.teilweise === 50 && cat.stufen.sicher === 80 && cat.version === 2);
       const cat2 = C.addFromTemplate(db, 'mathe-sek1');
       ok('Vorlage zweimal: freie id', cat2.id === 'mathe-sek1-2' && db.settings.competencyCatalogs.length === 2);
       cat2.bereiche[0].kompetenzen[0].name = 'x';
@@ -208,7 +208,7 @@
       const renamed = JSON.parse(json);
       renamed.bereiche[0].kompetenzen[0].name = 'Argumentieren';
       const r3 = C.applyImport(db, C.parseImport(JSON.stringify(renamed)), 'replace');
-      ok('Ersetzen: übernimmt, Version steigt', !r3.missing.length && C.find(C.byId(db, 'mathe-sek1'), 'M-K1').name === 'Argumentieren' && C.byId(db, 'mathe-sek1').version === 2);
+      ok('Ersetzen: übernimmt, Version steigt', !r3.missing.length && C.find(C.byId(db, 'mathe-sek1'), 'M-K1').name === 'Argumentieren' && C.byId(db, 'mathe-sek1').version === 3);
       ok('Ersetzen: Reihenfolge der Kataloge bleibt', db.settings.competencyCatalogs[0].id === 'mathe-sek1');
     }
 
@@ -481,6 +481,50 @@
       ok('fillTemplateTexte: leere Felder ergänzt, eigener Text bleibt', C.texteOf(old, 'M-K1').noch === 'Mein eigener Text.' && C.texteOf(old, 'M-K1').worum === C.texteOf(cat, 'M-K1').worum && C.textCount(old, 'M-K7') === 4);
       ok('fillTemplateTexte: eigene Kompetenz und fremder Katalog unberührt', C.textCount(old, 'M-X9') === 0 && C.textCount(fremd, 'M-K1') === 0 && added === 12 * 4 - 1);
       ok('fillTemplateTexte: zweiter Lauf ändert nichts', C.fillTemplateTexte(db) === 0);
+    }
+    {
+      // Teile der Leitideen (2.30, PLANUNG AU)
+      const tpl = C.TEMPLATES.find((t) => t.key === 'mathe-sek1').catalog;
+      const teile = C.entries(tpl).filter((e) => e.level === 'teil');
+      ok('Vorlage mathe-sek1: 22 Teile, nur unter M-L1 bis M-L5, Version 2', teile.length === 22 && teile.every((e) => /^M-L[1-5]\.\d$/.test(e.id) && e.id.startsWith(e.parent + '.')) && tpl.version === 2);
+      ok('Vorlage mathe-sek1: Kennungen fortlaufend ab .1', ['M-L1', 'M-L2', 'M-L3', 'M-L4', 'M-L5'].every((kid) => C.locate(tpl, kid).obj.teil.every((t, i) => t.id === `${kid}.${i + 1}`)) && C.locate(tpl, 'M-L3.3').obj.name === 'Zuordnungen und Dreisatz');
+      ok('Vorlage mathe-sek1: K1 bis K7 ohne Teile, andere Vorlagen ohne Teile', C.locate(tpl, 'M-K1').obj.teil === undefined && C.TEMPLATES.filter((t) => t.key !== 'mathe-sek1').every((t) => C.entries(t.catalog).every((e) => e.level !== 'teil')));
+      ok('Vorlage mathe-sek1: besteht clean unverändert', JSON.stringify(C.clean(JSON.parse(JSON.stringify(tpl)))) === JSON.stringify(C.clean(tpl)) && C.entries(C.clean(tpl)).filter((e) => e.level === 'teil').length === 22);
+
+      const db = M.newDb();
+      const neu = C.addFromTemplate(db, 'mathe-sek1');
+      ok('fillTemplateTeile: neue Kopie bleibt unverändert', C.fillTemplateTeile(db) === 0 && neu.version === 2);
+      // alte Kopie (Version 1, ohne Teile) mit eigenem Teil unter einer anderen Kennung, umbenanntem und ausgeblendetem Teil
+      const old = C.clean(JSON.parse(C.exportJson(neu)));
+      old.id = 'mathe-sek1-2';
+      old.version = 1;
+      for (const b of old.bereiche) for (const k of b.kompetenzen) delete k.teil;
+      const l1 = C.locate(old, 'M-L1').obj;
+      l1.teil = [{ id: 'M-L1.2', name: 'Mein Bruchrechnen', ausgeblendet: true }, { id: 'M-L1.9', name: 'Eigener Teil' }];
+      const fremd = C.clean({ id: 'physik', bereiche: [{ id: 'A', kompetenzen: [{ id: 'M-L1', name: 'gleiche Kennung' }] }] });
+      const mss = C.addFromTemplate(db, 'mathe-mss');
+      db.settings.competencyCatalogs.push(old, fremd);
+      const added = C.fillTemplateTeile(db);
+      ok('fillTemplateTeile: fehlende Teile ergänzt', added === 21 && C.entries(old).filter((e) => e.level === 'teil').length === 23);
+      ok('fillTemplateTeile: eigene Teile bleiben vorn, Name und Ausblenden bleiben', l1.teil.map((t) => t.id).join() === 'M-L1.2,M-L1.9,M-L1.1,M-L1.3,M-L1.4,M-L1.5' && l1.teil[0].name === 'Mein Bruchrechnen' && l1.teil[0].ausgeblendet === true);
+      ok('fillTemplateTeile: Version mindestens die der Vorlage', old.version === 2);
+      ok('fillTemplateTeile: fremder Katalog und andere Vorlage unberührt', !C.locate(fremd, 'M-L1').obj.teil && C.entries(mss).every((e) => e.level !== 'teil'));
+      ok('fillTemplateTeile: zweiter Lauf ändert nichts', C.fillTemplateTeile(db) === 0 && old.version === 2);
+      ok('fillTemplateTeile: Ergebnis besteht clean', C.entries(C.clean(old)).length === C.entries(old).length);
+      // Kopie mit höherer Version (durch eigene Änderungen) wird um eins erhöht
+      const edited = C.clean(JSON.parse(C.exportJson(neu)));
+      edited.id = 'mathe-sek1-3';
+      edited.version = 5;
+      for (const b of edited.bereiche) for (const k of b.kompetenzen) delete k.teil;
+      db.settings.competencyCatalogs.push(edited);
+      ok('fillTemplateTeile: bearbeitete Kopie → Version + 1', C.fillTemplateTeile(db) === 22 && edited.version === 6);
+      // migrate trägt die Teile beim Öffnen nach
+      const db2 = M.newDb();
+      const c2 = C.addFromTemplate(db2, 'mathe-sek1');
+      for (const b of c2.bereiche) for (const k of b.kompetenzen) delete k.teil;
+      c2.version = 1;
+      const m = M.migrate(JSON.parse(JSON.stringify(db2)));
+      ok('migrate: alte Kopie bekommt die Teile', C.entries(m.settings.competencyCatalogs[0]).filter((e) => e.level === 'teil').length === 22 && m.settings.competencyCatalogs[0].version === 2);
     }
   } catch (e) {
     fails++;

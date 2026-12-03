@@ -31,7 +31,7 @@
         name: 'Mathematik Sek I',
         fach: 'Mathematik',
         stufe: 'sek1',
-        version: 1,
+        version: 2, // 2: Teile der Leitideen (2.30)
         stufen: { teilweise: 50, sicher: 80 },
         bereiche: [
           {
@@ -400,7 +400,23 @@
       },
     },
   };
+  // Teile der Leitideen (seit 2.30, PLANUNG.md AU): eine Liste für die ganze Sek I. Die Kennungen sind fest,
+  // die Materialsammlung (Skill kompetenztest) richtet sich danach. Alte Kopien bekommen sie über fillTemplateTeile.
+  const TEMPLATE_TEILE = {
+    'mathe-sek1': {
+      'M-L1': ['Natürliche Zahlen und Grundrechenarten', 'Brüche und Dezimalzahlen', 'Negative Zahlen', 'Prozent- und Zinsrechnung', 'Potenzen und Wurzeln'],
+      'M-L2': ['Größen und Einheiten', 'Umfang und Flächeninhalt', 'Oberfläche und Volumen', 'Längen und Winkel berechnen'],
+      'M-L3': ['Terme', 'Gleichungen und Gleichungssysteme', 'Zuordnungen und Dreisatz', 'Lineare Funktionen', 'Quadratische Funktionen', 'Exponentielles Wachstum'],
+      'M-L4': ['Ebene Figuren und ihre Eigenschaften', 'Zeichnen, Konstruieren, Abbilden', 'Körper, Netze und Schrägbilder'],
+      'M-L5': ['Daten erheben und darstellen', 'Kenngrößen', 'Einstufige Zufallsexperimente', 'Mehrstufige Zufallsexperimente'],
+    },
+  };
+  /** Teile der Vorlage zu einer Kompetenz: [{ id, name }] (Kennung = Kompetenz + „.n“). */
+  const templateTeile = (key, kid) => ((TEMPLATE_TEILE[key] || {})[kid] || []).map((name, i) => ({ id: `${kid}.${i + 1}`, name }));
+
   for (const tpl of TEMPLATES) for (const b of tpl.catalog.bereiche) for (const k of b.kompetenzen) {
+    const teil = templateTeile(tpl.key, k.id); // vor texte, wie clean() die Felder ordnet
+    if (teil.length) k.teil = teil;
     const tx = (TEMPLATE_TEXTE[tpl.key] || {})[k.id];
     if (tx) k.texte = Object.assign({}, tx);
   }
@@ -675,6 +691,34 @@
           if (!k.texte) delete k.texte;
         }
       }
+    }
+    return n;
+  }
+
+  /**
+   * Teile der Vorlage in Kopien nachtragen (seit 2.30, PLANUNG AU 11): ein Teil kommt nur dazu, wenn seine Kennung
+   * im Katalog fehlt, und wird hinten an die Teile seiner Kompetenz gehängt. Eigene Teile, Namen und ausgeblendete
+   * Einträge bleiben unberührt. Ein geänderter Katalog bekommt mindestens die Version der Vorlage.
+   * Gibt die Zahl der ergänzten Teile zurück.
+   */
+  function fillTemplateTeile(db) {
+    let n = 0;
+    for (const c of catalogs(db)) {
+      const t = templateOf(c);
+      if (!t || !TEMPLATE_TEILE[t.key]) continue;
+      const taken = allIds(c);
+      let added = 0;
+      for (const b of c.bereiche || []) {
+        for (const k of b.kompetenzen || []) {
+          const neu = templateTeile(t.key, k.id).filter((x) => !taken.has(x.id));
+          if (!neu.length) continue;
+          k.teil = (k.teil || []).concat(neu);
+          for (const x of neu) taken.add(x.id);
+          added += neu.length;
+        }
+      }
+      if (added) c.version = Math.max((Number(c.version) || 1) + 1, Number(t.catalog.version) || 1);
+      n += added;
     }
     return n;
   }
@@ -1380,6 +1424,7 @@
     offerFor,
     fillTemplateStufe,
     fillTemplateTexte,
+    fillTemplateTeile,
     takeOffer,
     addFromTemplate,
     addEmpty,

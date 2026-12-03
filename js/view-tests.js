@@ -662,6 +662,9 @@
 
   // ---------- Kompetenzen je Aufgabe (seit 2.9, PLANUNG.md AI) ----------
 
+  /** Aufgeklappte Kompetenzen im Raster (Katalog|Kennung), nur bis zum Neuladen (seit 2.30, PLANUNG AU). */
+  const compOpen = new Set();
+
   /** Karte „Kompetenzen“: Raster Aufgaben × Kompetenzen des Kurskatalogs; nur mit Katalog am Kurs. */
   function competenciesCard(course, db, a) {
     const C = NM.competencies;
@@ -670,7 +673,36 @@
     const t = a.test;
     const usedHere = new Set(t.tasks.flatMap((x) => x.competencies || []));
     // Ausgeblendete nur, solange eine Aufgabe dieses Tests sie trägt
-    const cols = C.entries(cat).filter((e) => !e.hidden || usedHere.has(e.id));
+    const shown = C.entries(cat).filter((e) => !e.hidden || usedHere.has(e.id));
+    // Teile (2.30): zu, bis die Kompetenz aufgeklappt wird; benutzte Teile bleiben immer sichtbar
+    const openKey = (kid) => `${cat.id}|${kid}`;
+    const teilCount = new Map();
+    for (const e of shown) if (e.level === 'teil') teilCount.set(e.parent, (teilCount.get(e.parent) || 0) + 1);
+    const cols = shown.filter((e) => e.level !== 'teil' || usedHere.has(e.id) || compOpen.has(openKey(e.parent)));
+    const headOf = (e) => {
+      const n = teilCount.get(e.id);
+      if (e.level !== 'komp' || !n) return C.short(e.id);
+      const open = compOpen.has(openKey(e.id));
+      return h(
+        'button',
+        {
+          type: 'button',
+          class: 'comp-expand',
+          'aria-expanded': String(open),
+          'aria-label': `${e.id} ${e.name}: ${n} Teile ${open ? 'zuklappen' : 'aufklappen'}`,
+          'data-comp-expand': e.id,
+          'data-focus-key': `comp-expand-${e.id}`,
+          onclick: () => {
+            if (open) compOpen.delete(openKey(e.id));
+            else compOpen.add(openKey(e.id));
+            NM.app.rerender();
+          },
+        },
+        C.short(e.id),
+        icon(open ? 'chevron-down' : 'chevron-right'),
+        h('span', { class: 'comp-expand-n' }, String(n))
+      );
+    };
     const bereichName = new Map(cat.bereiche.map((b) => [b.id, b.name]));
     const pts = C.pointsPer(cat, t.tasks);
     const colClass = (e, i) =>
@@ -727,7 +759,7 @@
             h(
               'table',
               { class: 'table compact comp-table' },
-              h('thead', null, h('tr', null, h('th', { class: 'sticky-col', scope: 'col' }, 'Aufgabe'), cols.map((e, i) => h('th', { class: colClass(e, i), scope: 'col', title: colTitle(e) }, C.short(e.id))))),
+              h('thead', null, h('tr', null, h('th', { class: 'sticky-col', scope: 'col' }, 'Aufgabe'), cols.map((e, i) => h('th', { class: colClass(e, i), scope: 'col', title: colTitle(e), 'data-comp-head': e.id }, headOf(e))))),
               h('tbody', null, body),
               h('tfoot', null, h('tr', null, h('th', { class: 'sticky-col', scope: 'row' }, 'Punkte je Kompetenz'), foot))
             )

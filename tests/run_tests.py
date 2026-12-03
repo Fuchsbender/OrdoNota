@@ -1288,6 +1288,18 @@ def run_competency_check(br, base):
         const few = document.querySelectorAll('[data-comp-card] tfoot td.comp-few');
         out.few = few.length === 1 && few[0].textContent === '2';
         bonus.max = 3; NM.app.rerender(); await wait();
+        // Teile der Leitideen (2.30): zu, aufklappbar, benutzte bleiben sichtbar
+        const ncols = () => document.querySelectorAll('[data-comp-card] thead th.comp-col').length;
+        const exp = () => document.querySelector('[data-comp-card] [data-comp-expand="M-L1"]');
+        out.teilClosed = !!exp() && exp().getAttribute('aria-expanded') === 'false' && exp().textContent === 'L15' && !document.querySelector('[data-comp-card] [data-comp-head="M-L1.1"]') && document.querySelectorAll('[data-comp-card] [data-comp-expand]').length === 5;
+        exp().focus(); exp().click(); await wait();
+        out.teilOpen = ncols() === 17 && exp().getAttribute('aria-expanded') === 'true' && document.activeElement === exp() && [...document.querySelectorAll('[data-comp-card] thead th.comp-teil')].map((th) => th.textContent).join() === 'L1.1,L1.2,L1.3,L1.4,L1.5';
+        const tb = document.querySelector('tr[data-comp-task="a1"] input[data-comp="M-L1.2"]');
+        tb.checked = true; tb.dispatchEvent(new Event('change')); await wait();
+        exp().click(); await wait();
+        out.teilUsedStays = ncols() === 13 && !!document.querySelector('[data-comp-card] [data-comp-head="M-L1.2"]') && a.test.tasks[0].competencies.includes('M-L1.2');
+        C.toggleTask(a.test.tasks[0], 'M-L1.2', false); NM.app.rerender(); await wait();
+        out.teilBack = ncols() === 12;
         // Ausgeblendete Kompetenz: nur sichtbar, solange sie vergeben ist; nicht neu wählbar
         const cat = C.forCourse(db, c);
         C.setHidden(cat, 'M-K5', true); C.setHidden(cat, 'M-K6', true); NM.app.rerender(); await wait();
@@ -1315,7 +1327,7 @@ def run_competency_check(br, base):
         out.template = C.catalogs(db).map((x) => x.id).join() === 'mathe-sek1,mathe-sek1-2' && document.querySelectorAll('[data-comp-catalog]').length === 2;
         document.querySelector('[data-comp-catalog="mathe-sek1"] .icon-btn').click(); await wait();
         const dlg = document.querySelector('dialog .comp-edit');
-        out.dialog = !!dlg && dlg.querySelectorAll('[data-comp-entry]').length === 12;
+        out.dialog = !!dlg && dlg.querySelectorAll('[data-comp-entry]').length === 34 && dlg.querySelectorAll('[data-comp-entry].teil').length === 22;
         out.fixedId = !!dlg.querySelector('[data-comp-entry="M-K6"] .comp-id.fixed') && !!dlg.querySelector('[data-comp-entry="M-K7"] input.comp-id');
         const v0 = cat.version;
         dlg.querySelector('[data-comp-add="K"]').click(); await wait();

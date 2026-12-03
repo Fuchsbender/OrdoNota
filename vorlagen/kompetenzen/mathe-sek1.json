@@ -5,7 +5,7 @@
   "name": "Mathematik Sek I",
   "fach": "Mathematik",
   "stufe": "sek1",
-  "version": 1,
+  "version": 2,
   "stufen": {
     "teilweise": 50,
     "sicher": 80
@@ -94,6 +94,28 @@
         {
           "id": "M-L1",
           "name": "Zahl und Operation",
+          "teil": [
+            {
+              "id": "M-L1.1",
+              "name": "Natürliche Zahlen und Grundrechenarten"
+            },
+            {
+              "id": "M-L1.2",
+              "name": "Brüche und Dezimalzahlen"
+            },
+            {
+              "id": "M-L1.3",
+              "name": "Negative Zahlen"
+            },
+            {
+              "id": "M-L1.4",
+              "name": "Prozent- und Zinsrechnung"
+            },
+            {
+              "id": "M-L1.5",
+              "name": "Potenzen und Wurzeln"
+            }
+          ],
           "texte": {
             "worum": "Es geht um Zahlen und das Rechnen mit ihnen: Brüche, Dezimalzahlen, negative Zahlen, Prozent, Potenzen und Wurzeln.",
             "noch": "Wiederhole die Rechenregeln für die Zahlenart, die gerade dran ist, mit einfachen Beispielen. Überschlage vor dem Rechnen, was ungefähr herauskommt.",
@@ -104,6 +126,24 @@
         {
           "id": "M-L2",
           "name": "Größen und Messen",
+          "teil": [
+            {
+              "id": "M-L2.1",
+              "name": "Größen und Einheiten"
+            },
+            {
+              "id": "M-L2.2",
+              "name": "Umfang und Flächeninhalt"
+            },
+            {
+              "id": "M-L2.3",
+              "name": "Oberfläche und Volumen"
+            },
+            {
+              "id": "M-L2.4",
+              "name": "Längen und Winkel berechnen"
+            }
+          ],
           "texte": {
             "worum": "Es geht um Größen wie Länge, Fläche, Volumen, Zeit, Masse und Geld: messen, schätzen, umrechnen und damit rechnen.",
             "noch": "Lerne die Umrechnungszahlen für die Einheiten auswendig und schreibe bei jedem Ergebnis die Einheit dazu. Schätze vorher, was ungefähr herauskommt.",
@@ -114,6 +154,32 @@
         {
           "id": "M-L3",
           "name": "Strukturen und funktionaler Zusammenhang",
+          "teil": [
+            {
+              "id": "M-L3.1",
+              "name": "Terme"
+            },
+            {
+              "id": "M-L3.2",
+              "name": "Gleichungen und Gleichungssysteme"
+            },
+            {
+              "id": "M-L3.3",
+              "name": "Zuordnungen und Dreisatz"
+            },
+            {
+              "id": "M-L3.4",
+              "name": "Lineare Funktionen"
+            },
+            {
+              "id": "M-L3.5",
+              "name": "Quadratische Funktionen"
+            },
+            {
+              "id": "M-L3.6",
+              "name": "Exponentielles Wachstum"
+            }
+          ],
           "texte": {
             "worum": "Es geht um Zusammenhänge zwischen Größen: Zuordnungen, Funktionen, Terme und Gleichungen und wie man sie beschreibt.",
             "noch": "Lege zu einem Zusammenhang eine Wertetabelle an und zeichne den Graphen. Beschreibe in einem Satz, was passiert, wenn x größer wird.",
@@ -124,6 +190,20 @@
         {
           "id": "M-L4",
           "name": "Raum und Form",
+          "teil": [
+            {
+              "id": "M-L4.1",
+              "name": "Ebene Figuren und ihre Eigenschaften"
+            },
+            {
+              "id": "M-L4.2",
+              "name": "Zeichnen, Konstruieren, Abbilden"
+            },
+            {
+              "id": "M-L4.3",
+              "name": "Körper, Netze und Schrägbilder"
+            }
+          ],
           "texte": {
             "worum": "Es geht um Figuren und Körper: erkennen, zeichnen, konstruieren, ihre Eigenschaften nutzen und Flächen und Volumen berechnen.",
             "noch": "Zeichne zu jeder Aufgabe eine saubere Skizze und beschrifte sie. Lerne die wichtigsten Formeln mit einem Bild dazu.",
@@ -134,6 +214,24 @@
         {
           "id": "M-L5",
           "name": "Daten und Zufall",
+          "teil": [
+            {
+              "id": "M-L5.1",
+              "name": "Daten erheben und darstellen"
+            },
+            {
+              "id": "M-L5.2",
+              "name": "Kenngrößen"
+            },
+            {
+              "id": "M-L5.3",
+              "name": "Einstufige Zufallsexperimente"
+            },
+            {
+              "id": "M-L5.4",
+              "name": "Mehrstufige Zufallsexperimente"
+            }
+          ],
           "texte": {
             "worum": "Es geht um Daten und Zufall: Daten sammeln, darstellen und auswerten und Wahrscheinlichkeiten bestimmen.",
             "noch": "Übe, Daten in einer Strichliste und einem Diagramm darzustellen. Berechne den Mittelwert Schritt für Schritt.",

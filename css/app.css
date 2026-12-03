@@ -774,6 +774,12 @@ body.grp-dragging, body.grp-dragging * { cursor: grabbing !important; }
 .comp-table th.comp-col, .comp-table td.comp-col { text-align: center; padding-left: 0.25rem; padding-right: 0.25rem; min-width: 2.25rem; }
 .comp-table .comp-first { border-left: 1px solid var(--border); }
 .comp-table th.comp-teil { font-weight: 400; font-style: italic; }
+.comp-table .comp-expand { display: inline-flex; align-items: center; gap: 0.125rem; padding: 0.125rem 0.25rem; border: 1px solid var(--border); border-radius: var(--radius-s); background: var(--bg-raised); color: inherit; font: inherit; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.comp-table .comp-expand:hover { border-color: var(--accent); }
+.comp-table .comp-expand:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.comp-table .comp-expand[aria-expanded="true"] { background: var(--accent-soft); border-color: var(--accent); }
+.comp-table .comp-expand svg { width: 0.875rem; height: 0.875rem; }
+.comp-table .comp-expand-n { font-size: 0.75rem; font-weight: 400; color: var(--text-dim); }
 .comp-table .comp-hidden { opacity: 0.55; }
 .comp-table .comp-task-name { font-weight: 600; color: var(--text); }
 .comp-table tr.comp-bonus .comp-task-name { color: var(--gold); }

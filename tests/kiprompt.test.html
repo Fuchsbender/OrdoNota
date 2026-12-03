@@ -15,6 +15,7 @@
   const lines = [];
   let fails = 0;
   const ok = (name, cond) => { if (!cond) fails++; lines.push((cond ? 'OK   ' : 'FAIL ') + name); };
+  const kp_has = (tpl) => P.kaPrompt(JSON.parse(JSON.stringify(tpl.catalog))).includes('nimm den passenden Teil');
   const jsonOf = (text) => JSON.parse(P.extractJson(text.slice(text.indexOf('Beispiel:'), text.indexOf('\nRegeln:'))));
 
   try {
@@ -29,6 +30,7 @@
       const mo = NM.moodle.parseCompanion(JSON.stringify(P.moodleExample(cat)));
       ok(`${tpl.key}: Moodle-Beispiel gültig`, mo.fragen.length === 2 && mo.katalog.id === cat.id && mo.fragen.every((f) => f.textanfang && f.kompetenzen.length && f.kompetenzen.every((id) => ids.has(id))));
       const kp = P.kaPrompt(cat);
+      ok(`${tpl.key}: Regel für Teile genau bei Vorlagen mit Teilen`, kp_has(tpl) === (tpl.key === 'mathe-sek1'));
       ok(`${tpl.key}: KA-Anleitung nennt jede sichtbare Kompetenz`, C.entries(cat).filter((e) => !e.hidden).every((e) => kp.includes(e.id + ': ' + e.name)));
       ok(`${tpl.key}: Beispiel in der Anleitung ist gültiges JSON`, NM.kaimport.parse(JSON.stringify(jsonOf(kp))).ok);
       const mp = P.moodlePrompt(cat);
@@ -47,6 +49,7 @@
       const kp = P.kaPrompt(cat);
       ok('„Darum geht es“ steht hinter der Kompetenz', kp.includes('- T-P1: Begründen – Du sagst, warum.'));
       ok('Teilkompetenz eingerückt', kp.includes('  - T-I1.1: Brüche'));
+      ok('Regel für Teile nur mit sichtbaren Teilen', kp.includes('nimm den passenden Teil') && !P.kaPrompt({ id: 'e', name: 'E', bereiche: [{ id: 'A', name: 'A', kompetenzen: [{ id: 'E-1', name: 'Eins', teil: [{ id: 'E-1.1', name: 'x', ausgeblendet: true }] }] }] }).includes('nimm den passenden Teil'));
       ok('ausgeblendete Kompetenz und Teil fehlen', !kp.includes('T-P2') && !kp.includes('T-I1.2'));
       ok('Bereichsnamen', kp.includes('Bereich „Prozessbezogen“:') && kp.includes('Bereich „Inhaltsbezogen“:'));
       ok('Katalogangabe mit Version', kp.includes('{"id":"test-kat","version":4}') && jsonOf(kp).katalog.version === 4);
