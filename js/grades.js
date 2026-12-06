@@ -287,6 +287,48 @@
     return (test.tasks || []).reduce((s, t) => s + (t.bonus ? 0 : Number(t.max) || 0), 0);
   }
 
+  // ---------- Summen je Aufgabe (seit 2.32, PLANUNG.md AW) ----------
+  // Teilaufgaben „1a“, „1b“, „1c“ gehören zu Aufgabe 1. Angezeigt, nie gespeichert.
+
+  /** Nummer der Aufgabe aus dem Namen: „1a“, „Aufgabe 2b“, „3.1“ → „1“, „2“, „3“; ohne führende Zahl null (z. B. „A1“, „Bonus“). */
+  function taskNumber(name) {
+    const m = /^\s*(?:aufgabe\s*)?(\d+)/i.exec(String(name || ''));
+    return m ? String(Number(m[1])) : null;
+  }
+
+  /** Aufeinanderfolgende Aufgaben mit derselben Nummer: [{ nr, tasks }]; Aufgaben ohne Nummer je eine eigene Gruppe. */
+  function numberRuns(tasks) {
+    const runs = [];
+    for (const task of tasks || []) {
+      const nr = taskNumber(task.name);
+      const last = runs[runs.length - 1];
+      if (nr !== null && last && last.nr === nr) last.tasks.push(task);
+      else runs.push({ nr, tasks: [task] });
+    }
+    return runs;
+  }
+
+  /** Summen je Aufgabe zeigen: nicht abgeschaltet (test.noTaskSums) und eine Nummer hat mindestens zwei Aufgaben (bei Teilen je Teil). */
+  function hasTaskSums(test) {
+    return taskGroups(test).some((g) => numberRuns(g.tasks).some((r) => r.tasks.length > 1));
+  }
+  function showTaskSums(test) {
+    return !test.noTaskSums && hasTaskSums(test);
+  }
+
+  /** Erreichte Punkte einer Aufgabe mit allen Teilaufgaben (Bonus eingeschlossen); null, wenn keine Teilaufgabe Punkte hat. */
+  function runScore(scores, tasks) {
+    let sum = 0;
+    let any = false;
+    for (const task of tasks) {
+      const v = (scores || {})[task.id];
+      if (v === null || v === undefined || v === '' || Number.isNaN(Number(v))) continue;
+      sum += Number(v);
+      any = true;
+    }
+    return any ? Math.round(sum * 1000) / 1000 : null;
+  }
+
   // ---------- Arbeiten in Teilen (z. B. Theorie/Praxis) ----------
   // test.parts = [{ id, name, weight, limit?, precision?, custom?, wholeGrades?, moodle? }], test.partMode = 'sum' | 'separate',
   // task.partId ordnet die Aufgabe einem Teil zu (ohne gültige Zuordnung: erster Teil).
@@ -888,6 +930,11 @@
     partTasks,
     orderedTasks,
     taskGroups,
+    taskNumber,
+    numberRuns,
+    hasTaskSums,
+    showTaskSums,
+    runScore,
     partAsTest,
     keyForPart,
     partStats,

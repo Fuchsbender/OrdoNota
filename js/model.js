@@ -12,7 +12,7 @@
   // 5 (2.4): Personenregister (db.people, students[].personId) – ältere Versionen würden neue Kurseinträge
   //    ohne Person anlegen und Personen beim Löschen nicht aufräumen.
   const SCHEMA = 5;
-  const APP_VERSION = '2.31.0';
+  const APP_VERSION = '2.32.0';
 
   class NewerSchemaError extends Error {}
 
@@ -212,6 +212,8 @@
       if (c.catalogHintOff !== true || c.catalogId) delete c.catalogHintOff;
       for (const a of c.assessments) {
         if (a.kind !== 'test' || !a.test || !Array.isArray(a.test.tasks)) continue;
+        // 2.32: Summen je Aufgabe abgeschaltet (fehlt = an)
+        if (a.test.noTaskSums !== true) delete a.test.noTaskSums;
         for (const t of a.test.tasks) {
           if (!t || t.competencies === undefined) continue;
           const ids = NM.competencies.cleanTaskIds(t.competencies);

@@ -675,6 +675,25 @@
         { class: 'card-head' },
         foldTitle(a, 'tasks', 'Aufgaben'),
         h('span', { class: 'muted' }, `Höchstpunktzahl ${fmtScore(max)}`, bonusMax ? ` + ${fmtScore(bonusMax)} Bonus` : ''),
+        // 2.32: Summen je Aufgabe (1a, 1b … → Σ 1) in der Ergebnistabelle und im Ausdruck
+        G.hasTaskSums(t)
+          ? h(
+              'label',
+              { class: 'check task-sums', title: 'Hinter den Teilaufgaben jeder Aufgabe (1a, 1b, 1c …) eine Spalte mit der Summe und einen Trennstrich zeigen, auch im Ausdruck. Die Aufgabe ergibt sich aus der Zahl am Anfang des Namens.' },
+              h('input', {
+                type: 'checkbox',
+                checked: !t.noTaskSums,
+                'data-task-sums': '',
+                'data-focus-key': 'task-sums',
+                onchange: (e) => {
+                  if (e.target.checked) delete t.noTaskSums;
+                  else t.noTaskSums = true;
+                  NM.app.commit();
+                },
+              }),
+              ' Summen je Aufgabe'
+            )
+          : null,
         // Moodle-Import in den Test (bei Teilen je Teil in der Karte „Teile“, erneut über die Karte „Moodle“)
         G.hasParts(t) || t.moodle
           ? null
@@ -903,6 +922,16 @@
     return 'A' + ((nums.length ? Math.max(...nums) : 0) + 1);
   }
 
+  /** Aufgaben einer Gruppe in Abschnitte je Aufgabennummer (seit 2.32, PLANUNG.md AW): [{ nr, tasks, sum }]; sum = eigene Σ-Spalte. */
+  function taskRuns(g, sums) {
+    if (!sums) return [{ nr: null, tasks: g.tasks, sum: false }];
+    return G.numberRuns(g.tasks).map((r) => Object.assign(r, { sum: r.tasks.length > 1 }));
+  }
+  /** Klasse für den Trennstrich hinter der letzten Spalte eines Abschnitts. */
+  const runEnd = (sums, run, i) => (sums && i === run.tasks.length - 1 && !run.sum ? ' nr-end' : '');
+  const runKey = (run) => 'nrsum:' + run.tasks[0].id;
+  const runTitle = (run) => 'Aufgabe ' + run.nr + ': ' + run.tasks.map((x) => x.name).join(', ');
+
   const colHead = (name, sub) => h('span', { class: 'col-head' }, h('span', { class: 'col-name' }, name), h('span', { class: 'col-sub' }, sub));
 
   function resultsCard(course, a, level) {
@@ -939,8 +968,12 @@
     const naMap = new Map(all.map((s) => [s.id, NM.people.ausgleicheFuer(db, s, course)]).filter(([, l]) => l.length));
     const na = naMap.size > 0;
     const score = (s, task) => ((t.results[s.id] || {}).scores || {})[task.id];
+    // Summen je Aufgabe (2.32): Σ-Spalte hinter „1a … 1e“, Trennstrich hinter jeder Aufgabe
+    const sums = G.showTaskSums(t);
+    const sumRuns = sums ? groups.flatMap((g) => taskRuns(g, true).filter((r) => r.sum)) : [];
     const sort = UI.sorter('test', {
       ...Object.fromEntries(t.tasks.map((task) => ['task:' + task.id, { get: (s) => score(s, task), first: 'desc' }])),
+      ...Object.fromEntries(sumRuns.map((run) => [runKey(run), { get: (s) => G.runScore((t.results[s.id] || {}).scores, run.tasks), first: 'desc' }])),
       ...Object.fromEntries(
         groups
           .filter((g) => g.part)
@@ -964,7 +997,10 @@
       null,
       sort.nameHeads(),
       groups.map((g) => [
-        g.tasks.map((task) => h('th', { class: 'center task-col' + (task.bonus ? ' bonus' : '') }, sort.head('task:' + task.id, colHead(task.name || '–', fmtScore(task.max) + (task.bonus ? ' B' : ''))))),
+        taskRuns(g, sums).map((run) => [
+          run.tasks.map((task, i) => h('th', { class: 'center task-col' + (task.bonus ? ' bonus' : '') + runEnd(sums, run, i) }, sort.head('task:' + task.id, colHead(task.name || '–', fmtScore(task.max) + (task.bonus ? ' B' : ''))))),
+          run.sum ? h('th', { class: 'num nr-sum nr-end', title: runTitle(run), 'data-nr-sum': run.nr }, sort.head(runKey(run), colHead('Σ ' + run.nr, fmtScore(G.testMaxScore({ tasks: run.tasks }))))) : null,
+        ]),
         g.part ? h('th', { class: 'num part-col' }, sort.head('part:' + g.part.id, colHead('Σ', g.part.name))) : null,
         g.part && sep ? h('th', { class: 'center part-col' }, sort.head('pgrade:' + g.part.id, colHead('Note', g.part.name))) : null,
       ]),
@@ -986,27 +1022,30 @@
         { class: blocked ? 'row-muted' : '' },
         UI.nameCells(s, null, { course }),
         groups.map((g, gi) => [
-          g.tasks.map((task) =>
-            h(
-              'td',
-              { class: 'center task-col' },
-              UI.numberInput({
-                value: r.scores[task.id],
-                grid: 'test-' + a.id,
-                row: ri,
-                col: ci++,
-                key: `ts-${s.id}-${task.id}`,
-                label: `${task.name || 'Aufgabe'}: ${M.studentName(s)}`,
-                max: task.max,
-                cls: task.bonus ? 'bonus' : '',
-                onSet: (v) => {
-                  if (v === null) delete r.scores[task.id];
-                  else r.scores[task.id] = v;
-                  NM.app.commit();
-                },
-              })
-            )
-          ),
+          taskRuns(g, sums).map((run) => [
+            run.tasks.map((task, i) =>
+              h(
+                'td',
+                { class: 'center task-col' + runEnd(sums, run, i) },
+                UI.numberInput({
+                  value: r.scores[task.id],
+                  grid: 'test-' + a.id,
+                  row: ri,
+                  col: ci++,
+                  key: `ts-${s.id}-${task.id}`,
+                  label: `${task.name || 'Aufgabe'}: ${M.studentName(s)}`,
+                  max: task.max,
+                  cls: task.bonus ? 'bonus' : '',
+                  onSet: (v) => {
+                    if (v === null) delete r.scores[task.id];
+                    else r.scores[task.id] = v;
+                    NM.app.commit();
+                  },
+                })
+              )
+            ),
+            run.sum ? h('td', { class: 'num nr-sum nr-end' }, fmtScore(G.runScore(r.scores, run.tasks))) : null,
+          ]),
           g.part ? h('td', { class: 'num part-col' }, res.parts[gi].score === null ? '' : fmtScore(res.parts[gi].score)) : null,
           g.part && sep ? h('td', { class: 'center part-col' }, partGradeCell(s, r, g.part, res.parts[gi], level)) : null,
         ]),
@@ -1048,10 +1087,13 @@
       { class: 'foot' },
       h('td', { class: 'sticky-col', colspan: 2 }, 'Ø gelöst'),
       groups.map((g) => [
-        g.tasks.map((task) => {
-          const avg = taskAverage(t, M.statStudents(course), task);
-          return h('td', { class: 'center muted small' }, avg === null || !task.max ? '' : fmtNum((avg / task.max) * 100, 0) + ' %');
-        }),
+        taskRuns(g, sums).map((run) => [
+          run.tasks.map((task, i) => {
+            const avg = taskAverage(t, M.statStudents(course), task);
+            return h('td', { class: 'center muted small' + runEnd(sums, run, i) }, avg === null || !task.max ? '' : fmtNum((avg / task.max) * 100, 0) + ' %');
+          }),
+          run.sum ? h('td', { class: 'num muted small nr-sum nr-end' }, runAverage(t, M.statStudents(course), run.tasks)) : null,
+        ]),
         g.part ? h('td', { class: 'part-col' }) : null,
         g.part && sep ? h('td', { class: 'part-col' }) : null,
       ]),
@@ -1510,6 +1552,17 @@
   }
 
   /** Durchschnittlich erreichte Punkte einer Aufgabe (nur eingetragene, gewertete Werte); null = keine. */
+  /** „Ø gelöst“ einer Aufgabe mit Teilaufgaben in Prozent (2.32); wie taskAverage nur Personen mit Punkten. */
+  function runAverage(t, students, tasks) {
+    const max = G.testMaxScore({ tasks });
+    const vals = students
+      .map((s) => t.results[s.id] || {})
+      .filter((r) => r.status !== 'ungewertet')
+      .map((r) => G.runScore(r.scores, tasks))
+      .filter((v) => v !== null);
+    return vals.length && max ? fmtNum((vals.reduce((x, y) => x + y, 0) / vals.length / max) * 100, 0) + ' %' : '';
+  }
+
   function taskAverage(t, students, task) {
     const vals = students
       .map((s) => t.results[s.id] || {})

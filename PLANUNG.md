@@ -1021,7 +1021,7 @@ Aus der Notiz zum ersten echten Moodle-Import mit Kompetenzen (02.12.2026) und e
 ## AW) Summen je Aufgabe und Trennstriche (Wunsch vom 06.12.2026, geklärt am 06.12.2026)
 
 Die Gesamtpunkte von Aufgabe 1, 2, 3 … werden auf die Kursarbeit geschrieben.
-- [ ] **AW (2.32.0)**
+- [x] **AW (2.32.0)** – erledigt 06.12.2026 (lokal committet).
   - **Zuordnung aus dem Namen:** Die führende Zahl im Aufgabennamen bestimmt die Aufgabe („1a“, „1b“, „Aufgabe 1c“ → 1). Aufeinanderfolgende Aufgaben mit derselben Zahl bilden eine Gruppe, Aufgaben ohne Zahl (z. B. „Bonus“, „A1“) je eine eigene. Kein Feld je Aufgabe; KA-Datei und Moodle liefern die Zuordnung über die Namen. Bei Teilen gilt das innerhalb jedes Teils.
   - **Ergebnistabelle:** Hinter jeder Gruppe mit mindestens zwei Aufgaben eine schmale, sortierbare Spalte „Σ 1“ mit der Summe der eingetragenen Punkte (mit Bonus; Kopf: Höchstpunkte ohne Bonus), danach ein senkrechter Trennstrich. Berechnet, nie gespeichert (`G.numberRuns`, `G.runScore`).
   - **Schalter** „Summen je Aufgabe“ im Kopf der Karte „Aufgaben“, je Test; nur sichtbar, wenn es eine Gruppe mit mindestens zwei Aufgaben gibt. Standard an; aus = `test.noTaskSums: true` (fehlt = an).

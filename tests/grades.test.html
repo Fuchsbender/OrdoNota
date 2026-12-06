@@ -424,6 +424,19 @@
     eq('Note vorhanden (Probe)', pv !== null, true);
   }
 
+  // ---------- Summen je Aufgabe (2.32, PLANUNG AW) ----------
+  {
+    eq('Nummer aus dem Namen', ['1a', 'Aufgabe 2b', ' 3.1', '12', '01c', 'A1', 'Bonus', '', null].map(G.taskNumber), ['1', '2', '3', '12', '1', null, null, null, null]);
+    const T = (id, name, max, bonus) => ({ id, name, max, bonus });
+    const tasks = [T('a', '1a', 2), T('b', '1b', 3), T('c', '2', 4), T('d', 'Bonus', 2, true), T('e', '3a', 1), T('f', '3b', 1), T('g', '1c', 2)];
+    eq('Gruppen: aufeinanderfolgend, ohne Nummer einzeln, spätere 1c eigene Gruppe', G.numberRuns(tasks).map((r) => r.nr + ':' + r.tasks.map((x) => x.id).join('')), ['1:ab', '2:c', 'null:d', '3:ef', '1:g']);
+    eq('Summe mit halben Punkten und Bonus, leere Felder übergangen', [G.runScore({ a: 1.5, b: 2 }, tasks.slice(0, 2)), G.runScore({ a: 0.1, b: 0.2 }, tasks.slice(0, 2)), G.runScore({ a: '' }, tasks.slice(0, 2)), G.runScore({ b: 0 }, tasks.slice(0, 2)), G.runScore(undefined, tasks.slice(0, 2))], [3.5, 0.3, null, 0, null]);
+    const test = { tasks, results: {} };
+    eq('anzeigen: Standard an, abschaltbar, ohne Gruppe mit zwei Aufgaben nie', [G.showTaskSums(test), G.showTaskSums(Object.assign({}, test, { noTaskSums: true })), G.showTaskSums({ tasks: [T('x', 'A1', 2), T('y', 'A2', 2)] })], [true, false, false]);
+    const parts = { parts: [{ id: 'p1', name: 'Theorie' }, { id: 'p2', name: 'Praxis' }], tasks: [Object.assign(T('a', '1a', 2), { partId: 'p1' }), Object.assign(T('b', '1b', 2), { partId: 'p2' })] };
+    eq('Teile: Gruppen nur innerhalb eines Teils', G.hasTaskSums(parts), false);
+  }
+
   lines.unshift(fails === 0 ? 'ALLE TESTS BESTANDEN' : fails + ' FEHLGESCHLAGEN');
   
   document.getElementById('out').textContent = lines.join('\n');

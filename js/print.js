@@ -169,16 +169,32 @@
     return [fmtDate(a.date), UI.catLabel(a.cat), `Höchstpunktzahl ${fmtScore(G.testMaxScore(t))}`, G.separateParts(t) ? null : `LIMIT ${fmtScore(t.limit)} %`, !G.separateParts(t) && G.wholeOnly(t, level) ? 'nur ganze Noten' : null, parts].filter(Boolean).join(' · ');
   }
 
-  /** Aufgabentabelle (erreicht/möglich) je Person; bei Teilen mit Zwischensumme je Teil. */
+  /** Aufgaben einer Gruppe in Abschnitte je Aufgabennummer (seit 2.32): [{ nr, tasks, sum }]; wie taskRuns in view-tests.js. */
+  function taskRuns(g, sums) {
+    if (!sums) return [{ nr: null, tasks: g.tasks, sum: false }];
+    return G.numberRuns(g.tasks).map((r) => Object.assign(r, { sum: r.tasks.length > 1 }));
+  }
+  /** Klasse für den Trennstrich hinter einer Aufgabe (bei Σ-Spalte trägt diese ihn). */
+  const runEnd = (sums, run, i) => (sums && i === run.tasks.length - 1 && !run.sum ? ' p-nr-end' : '');
+
+  /** Aufgabentabelle (erreicht/möglich) je Person; bei Teilen mit Zwischensumme je Teil, seit 2.32 mit Summe je Aufgabe. */
   function taskTable(t, scores, res, cls) {
     const head = [];
     const got = [];
     const max = [];
+    const sums = G.showTaskSums(t);
     G.taskGroups(t).forEach((g, gi) => {
-      for (const task of g.tasks) {
-        head.push(h('th', null, task.name + (task.bonus ? ' (B)' : '')));
-        got.push(h('td', { class: 'n' }, fmtScore(scores[task.id])));
-        max.push(h('td', { class: 'n' }, fmtScore(task.max)));
+      for (const run of taskRuns(g, sums)) {
+        run.tasks.forEach((task, i) => {
+          head.push(h('th', { class: runEnd(sums, run, i).trim() || null }, task.name + (task.bonus ? ' (B)' : '')));
+          got.push(h('td', { class: 'n' + runEnd(sums, run, i) }, fmtScore(scores[task.id])));
+          max.push(h('td', { class: 'n' + runEnd(sums, run, i) }, fmtScore(task.max)));
+        });
+        if (run.sum) {
+          head.push(h('th', { class: 'p-nr-sum p-nr-end' }, 'Σ ' + run.nr));
+          got.push(h('td', { class: 'n p-nr-sum p-nr-end' }, fmtScore(G.runScore(scores, run.tasks))));
+          max.push(h('td', { class: 'n p-nr-sum p-nr-end' }, fmtScore(G.testMaxScore({ tasks: run.tasks }))));
+        }
       }
       if (g.part) {
         const pr = res.parts[gi];
@@ -213,6 +229,7 @@
     const students = M.activeStudents(course);
     const sep = G.separateParts(t);
     const groups = G.taskGroups(t);
+    const sums = G.showTaskSums(t);
     if (mode === 'key') {
       return doPrint(`${a.name} – Notenschlüssel`, h('div', { class: 'p-page' }, header(course, a.name, testMeta(course, a), { half: a.half, date: a.date, dateLabel: 'Testdatum' }), h('div', { class: 'p-cols' }, h('div', null, h('h2', null, 'Notenschlüssel'), keyTables(course, a, level)), h('div', null, h('h2', null, sep ? 'Notenspiegel (Gesamtnote)' : 'Notenspiegel'), statsBlock(course, a, level)))));
     }
@@ -279,7 +296,10 @@
           h('td', { class: 'n' }, i + 1),
           h('td', null, pname(s)),
           groups.map((g, gi) => [
-            g.tasks.map((task) => h('td', { class: 'n' }, r.scores ? fmtScore(r.scores[task.id]) : '')),
+            taskRuns(g, sums).map((run) => [
+              run.tasks.map((task, ti) => h('td', { class: 'n' + runEnd(sums, run, ti) }, r.scores ? fmtScore(r.scores[task.id]) : '')),
+              run.sum ? h('td', { class: 'n p-nr-sum p-nr-end' }, fmtScore(G.runScore(r.scores, run.tasks))) : null,
+            ]),
             g.part ? h('td', { class: 'n p-part' }, res.parts[gi].score === null ? '' : fmtScore(res.parts[gi].score)) : null,
             g.part && sep ? h('td', { class: 'c p-part' }, res.parts[gi].p === null ? UI.STATUS_SHORT[res.parts[gi].status] || '' : badge(res.parts[gi].p, level)) : null,
           ]),
@@ -289,7 +309,7 @@
           a.cat === 'ka' ? h('td', { class: 'c' }, r.signed ? '✓ ' + NM.util.fmtDateShort(r.signed) : '') : null
         );
       });
-      const cols = t.tasks.length + groups.filter((g) => g.part).length * (sep ? 2 : 1);
+      const cols = t.tasks.length + groups.filter((g) => g.part).length * (sep ? 2 : 1) + groups.reduce((n, g) => n + taskRuns(g, sums).filter((r) => r.sum).length, 0);
       return doPrint(
         `${a.name} – Ergebnisliste`,
         h(
@@ -308,7 +328,10 @@
                 h('th', null, 'Nr.'),
                 h('th', null, 'Name'),
                 groups.map((g) => [
-                  g.tasks.map((task) => h('th', null, task.name, h('br'), h('small', null, fmtScore(task.max) + (task.bonus ? ' B' : '')))),
+                  taskRuns(g, sums).map((run) => [
+                    run.tasks.map((task, ti) => h('th', { class: runEnd(sums, run, ti).trim() || null }, task.name, h('br'), h('small', null, fmtScore(task.max) + (task.bonus ? ' B' : '')))),
+                    run.sum ? h('th', { class: 'p-nr-sum p-nr-end' }, 'Σ ' + run.nr, h('br'), h('small', null, fmtScore(G.testMaxScore({ tasks: run.tasks })))) : null,
+                  ]),
                   g.part ? h('th', { class: 'p-part' }, 'Σ', h('br'), h('small', null, g.part.name)) : null,
                   g.part && sep ? h('th', { class: 'p-part' }, 'Note', h('br'), h('small', null, g.part.name)) : null,
                 ]),
