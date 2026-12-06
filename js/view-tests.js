@@ -608,6 +608,46 @@
     );
   }
 
+  // ---------- Karten einklappen (seit 2.31, PLANUNG.md AV) ----------
+
+  /** Karte „tasks“ oder „comp“ dieses Tests eingeklappt? Je Test und Gerät. */
+  function isFolded(a, key) {
+    return (((NM.app.state.ui.foldedCards || {})[a.id]) || []).includes(key);
+  }
+
+  /** Titel der Karte mit Knopf zum Ein- und Ausklappen. */
+  function foldTitle(a, key, title) {
+    const folded = isFolded(a, key);
+    return h(
+      'div',
+      { class: 'inline card-title' },
+      h(
+        'button',
+        {
+          type: 'button',
+          class: 'icon-btn card-fold',
+          'aria-expanded': String(!folded),
+          'aria-label': `${title} ${folded ? 'aufklappen' : 'zuklappen'}`,
+          title: folded ? 'Aufklappen' : 'Zuklappen',
+          'data-card-fold': key,
+          'data-focus-key': `card-fold-${key}`,
+          onclick: () => {
+            const ui = NM.app.state.ui;
+            const list = new Set((ui.foldedCards = ui.foldedCards || {})[a.id] || []);
+            if (folded) list.delete(key);
+            else list.add(key);
+            if (list.size) ui.foldedCards[a.id] = [...list];
+            else delete ui.foldedCards[a.id];
+            NM.app.saveUi();
+            NM.app.rerender();
+          },
+        },
+        icon(folded ? 'chevron-right' : 'chevron-down')
+      ),
+      h('h2', null, title)
+    );
+  }
+
   function tasksCard(course, db, a) {
     const t = a.test;
     const cat = NM.competencies.forCourse(db, course);
@@ -629,11 +669,11 @@
       );
     return h(
       'div',
-      { class: 'card' },
+      { class: 'card' + (isFolded(a, 'tasks') ? ' folded' : ''), 'data-tasks-card': '' },
       h(
         'div',
         { class: 'card-head' },
-        h('h2', null, 'Aufgaben'),
+        foldTitle(a, 'tasks', 'Aufgaben'),
         h('span', { class: 'muted' }, `Höchstpunktzahl ${fmtScore(max)}`, bonusMax ? ` + ${fmtScore(bonusMax)} Bonus` : ''),
         // Moodle-Import in den Test (bei Teilen je Teil in der Karte „Teile“, erneut über die Karte „Moodle“)
         G.hasParts(t) || t.moodle
@@ -648,8 +688,8 @@
           ? null
           : h('button', { class: 'btn btn-sm', 'data-scripto-prepare': '', title: 'Pseudonyme Test- und Schüler-IDs für die KI-Korrektur mit OrdoScripto vergeben; danach Trennblätter mit QR-Code drucken und die Import-CSV (ohne Namen) speichern', onclick: () => scriptoPrepare(course, db, a) }, icon('bookmark'), ' Für OrdoScripto vorbereiten')
       ),
-      noCatalogHint(course, db),
-      G.taskGroups(t).map(({ part, tasks }) =>
+      isFolded(a, 'tasks') ? null : noCatalogHint(course, db),
+      isFolded(a, 'tasks') ? null : G.taskGroups(t).map(({ part, tasks }) =>
         h(
           'div',
           { class: part ? 'task-group' : null },
@@ -747,10 +787,12 @@
       return h('td', { class: colClass(e, i) + (few ? ' comp-few' : ''), title: few ? 'wenig Daten: weniger als 3 mögliche Punkte' : null }, v ? fmtScore(v) : '–');
     });
     const none = !usedHere.size;
+    const head = h('div', { class: 'card-head' }, foldTitle(a, 'comp', 'Kompetenzen'), h('span', { class: 'muted' }, `Katalog: ${cat.name}`));
+    if (isFolded(a, 'comp')) return h('div', { class: 'card folded', 'data-comp-card': '' }, head);
     return h(
       'div',
       { class: 'card', 'data-comp-card': '' },
-      h('div', { class: 'card-head' }, h('h2', null, 'Kompetenzen'), h('span', { class: 'muted' }, `Katalog: ${cat.name}`)),
+      head,
       none ? h('p', { class: 'muted small' }, 'Haken setzen: Welche Kompetenzen prüft eine Aufgabe? Mehrere je Aufgabe sind möglich. Die Punkte der Aufgabe zählen bei jeder.') : null,
       cols.length
         ? h(

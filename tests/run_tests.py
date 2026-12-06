@@ -1355,6 +1355,43 @@ def run_competency_check(br, base):
     report("Kompetenzen: keine Browserfehler", not br.errors, "; ".join(br.errors)[:300])
 
 
+def run_card_fold_check(br, base):
+    print("Karten „Aufgaben“ und „Kompetenzen“ einklappen (2.31):")
+    br.call("Emulation.setDeviceMetricsOverride", width=1440, height=1000, deviceScaleFactor=1, mobile=False)
+    br.open(f"{base}/index.html?demo")
+    br.wait(APP_READY, 30)
+    br.errors = []
+    res = br.eval("""(async () => {
+        const wait = (ms = 250) => new Promise((r) => setTimeout(r, ms));
+        const db = NM.app.db(), out = {};
+        const c = db.courses[0];
+        const a = c.assessments.find((x) => x.kind === 'test' && !x.makeupOf && !x.ungraded);
+        NM.app.state.ui.testId[c.id] = a.id;
+        NM.app.select({ courseId: c.id, tab: 'tests' }); await wait();
+        const btn = (k) => document.querySelector(`[data-card-fold="${k}"]`);
+        out.open = btn('tasks').getAttribute('aria-expanded') === 'true' && !!document.querySelector('[data-tasks-card] .task') && !!document.querySelector('[data-comp-card] table');
+        btn('tasks').focus(); btn('tasks').click(); await wait();
+        out.tasksFolded = btn('tasks').getAttribute('aria-expanded') === 'false' && !document.querySelector('[data-tasks-card] .task')
+          && /Höchstpunktzahl/.test(document.querySelector('[data-tasks-card] .card-head').textContent) && !!document.querySelector('[data-tasks-card] [data-ka-import]')
+          && document.activeElement === btn('tasks') && !!document.querySelector('[data-comp-card] table');
+        btn('comp').click(); await wait();
+        out.compFolded = !document.querySelector('[data-comp-card] table') && /Katalog/.test(document.querySelector('[data-comp-card]').textContent)
+          && JSON.stringify(NM.app.state.ui.foldedCards[a.id].sort()) === '["comp","tasks"]';
+        // anderer Test: aufgeklappt (Zustand je Test)
+        const other = c.assessments.find((x) => x.kind === 'test' && x.id !== a.id && x.half === a.half);
+        if (other) { NM.app.state.ui.testId[c.id] = other.id; NM.app.rerender(); await wait(); }
+        out.perTest = !other || (btn('tasks').getAttribute('aria-expanded') === 'true' && !!document.querySelector('[data-tasks-card] .task'));
+        if (other) { NM.app.state.ui.testId[c.id] = a.id; NM.app.rerender(); await wait(); }
+        btn('tasks').click(); await wait(); btn('comp').click(); await wait();
+        out.reopened = !!document.querySelector('[data-tasks-card] .task') && !!document.querySelector('[data-comp-card] table') && !NM.app.state.ui.foldedCards[a.id];
+        return out; })()""")
+    for k, v in (res or {}).items():
+        report(f"Einklappen: {k}", v is True, str(v))
+    if not res:
+        report("Einklappen: Ablauf", False, "; ".join(br.errors))
+    report("Einklappen: keine Browserfehler", not br.errors, "; ".join(br.errors)[:300])
+
+
 def run_tests_view_check(br, base):
     print("Tests-Reiter (Breite, Unterschrift bei Klassenarbeiten):")
     br.call("Emulation.setDeviceMetricsOverride", width=2560, height=1300, deviceScaleFactor=1, mobile=False)
@@ -4774,7 +4811,7 @@ def main():
         run_epo_material_check, run_epo_presets_check, run_epo_show_check, run_attendance_check, run_epo_tiles_check, run_print_head_check,
         run_draw_check, run_draw_pools_check, run_random_check, run_timer_check, run_tools_layout_check,
         run_tools_menu_check, run_terms_tool_check, run_pomodoro_check, run_transition_check, run_sidebar_check,
-        run_tests_view_check, run_competency_check, run_task_add_click_check, run_makeup_check, run_verbal_check, run_ausgleich_check, run_notes_check, run_foerder_check, run_people_check, run_people_page_check, run_unreachable_check,
+        run_tests_view_check, run_competency_check, run_card_fold_check, run_task_add_click_check, run_makeup_check, run_verbal_check, run_ausgleich_check, run_notes_check, run_foerder_check, run_people_check, run_people_page_check, run_unreachable_check,
         run_tabs_check, run_tab_order_check, run_overview_fold_check, run_overview_off_check, run_settings_layout_check,
         run_theme_check, run_demo_link_check, run_sleep_lock_check, run_old_db_check, run_parts_check, run_print_menu_check,
         run_pres_check, run_group_check, run_groups_tab_check, run_moodle_check, run_moodle_comp_check, run_ai_prompt_check, run_competency_tab_check, run_comp_offer_check, run_ka_import_check, run_competency_history_check, run_competency_heat_check, run_competency_net_check, run_competency_print_check, run_comp_sheet_net_check, run_comp_texts_check, run_scripto_check,

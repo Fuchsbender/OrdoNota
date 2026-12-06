@@ -417,6 +417,11 @@ select.input { padding-right: 0.25rem; }
 .card-subtle { background: var(--bg-raised); box-shadow: none; }
 .card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 0.625rem; }
 .card-head h2 { margin: 0; }
+/* Karten einklappen (2.31) */
+.card-head:has(> .card-title) { align-items: center; }
+.card-head .card-title { gap: 0.25rem; }
+.card-fold { margin-left: -0.375rem; }
+.card.folded > .card-head { margin-bottom: 0; }
 .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(23.75rem, 1fr)); gap: 0 1rem; align-items: start; }
 /* Karten unterschiedlicher Höhe lückenlos in Spalten (Einstellungen) */
 .masonry { columns: 23.75rem; column-gap: 1rem; }

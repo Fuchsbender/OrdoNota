@@ -1014,6 +1014,20 @@ Aus der Notiz zum ersten echten Moodle-Import mit Kompetenzen (02.12.2026) und e
 
 - **Fenster startete nicht maximiert:** Das Startprogramm gab neben `--start-maximized` noch `--window-size=1400,900` mit; Chromium (getestet mit Thorium 138 unter KDE Wayland und X11) nimmt dann die feste Größe. `--window-size` ist gestrichen, die Argumente stehen in `appWindowArgs` (Go-Test `browser_test.go`).
 
+## AV) Karten „Aufgaben“ und „Kompetenzen“ einklappen (Wunsch vom 06.12.2026, geklärt am 06.12.2026)
+
+- [x] **AV (2.31.0)** – erledigt 06.12.2026 (lokal committet). Beide Karten eines Tests bekommen im Kopf einen Knopf zum Ein- und Ausklappen. Der Zustand gilt je Test und je Gerät (`ui.foldedCards[assessmentId]`, wie `ui.hiddenParts`), neue Tests sind aufgeklappt. Zugeklappt bleibt der Kopf mit Höchstpunktzahl bzw. Katalog und den Knöpfen sichtbar.
+
+## AW) Summen je Aufgabe und Trennstriche (Wunsch vom 06.12.2026, geklärt am 06.12.2026)
+
+Die Gesamtpunkte von Aufgabe 1, 2, 3 … werden auf die Kursarbeit geschrieben.
+- [ ] **AW (2.32.0)**
+  - **Zuordnung aus dem Namen:** Die führende Zahl im Aufgabennamen bestimmt die Aufgabe („1a“, „1b“, „Aufgabe 1c“ → 1). Aufeinanderfolgende Aufgaben mit derselben Zahl bilden eine Gruppe, Aufgaben ohne Zahl (z. B. „Bonus“, „A1“) je eine eigene. Kein Feld je Aufgabe; KA-Datei und Moodle liefern die Zuordnung über die Namen. Bei Teilen gilt das innerhalb jedes Teils.
+  - **Ergebnistabelle:** Hinter jeder Gruppe mit mindestens zwei Aufgaben eine schmale, sortierbare Spalte „Σ 1“ mit der Summe der eingetragenen Punkte (mit Bonus; Kopf: Höchstpunkte ohne Bonus), danach ein senkrechter Trennstrich. Berechnet, nie gespeichert (`G.numberRuns`, `G.runScore`).
+  - **Schalter** „Summen je Aufgabe“ im Kopf der Karte „Aufgaben“, je Test; nur sichtbar, wenn es eine Gruppe mit mindestens zwei Aufgaben gibt. Standard an; aus = `test.noTaskSums: true` (fehlt = an).
+  - **Ausdruck:** Ergebnisliste und Ergebniszettel bekommen dieselben Spalten und Striche.
+- Versionsnummern von AU-2 bis AU-4 verschieben sich entsprechend.
+
 ## C) Gamification des Pomodoro-Timers (zurückgestellt, erst auf Nachfrage des Nutzers)
 
 **Vor Beginn die offenen Fragen unten mit dem Nutzer klären.** C ergänzt nur Felder → kein neues `SCHEMA`; `migrate()` und `tools/entschluesseln.py` (CSV-Ausgabe) mitziehen.
