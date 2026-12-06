@@ -12,7 +12,7 @@
   // 5 (2.4): Personenregister (db.people, students[].personId) – ältere Versionen würden neue Kurseinträge
   //    ohne Person anlegen und Personen beim Löschen nicht aufräumen.
   const SCHEMA = 5;
-  const APP_VERSION = '2.33.0';
+  const APP_VERSION = '2.34.0';
 
   class NewerSchemaError extends Error {}
 
@@ -125,6 +125,7 @@
         backupEveryMin: 10,
         gradeColors: true,
         tabs: {}, // ausgeschaltete Reiter als Standard für alle Kurse: { "<Reiter>": false }; course.tabs weicht je Kurs ab
+        modules: {}, // 2.34: ausgeschaltete Module ohne Reiter: { moodle?: false, scripto?: false }
         tabOrder: [], // seit 1.34: Reihenfolge der Reiter (leer = Standardreihenfolge)
         pomodoro: Object.assign({}, POMODORO_DEFAULTS),
         scriptoSeq: 0, // seit 1.41: zuletzt vergebene laufende Nummer der OrdoScripto-Test-IDs (T-<Jahr>-NNNN)
@@ -172,6 +173,9 @@
     db.settings.pomodoro = Object.assign({}, POMODORO_DEFAULTS, db.settings.pomodoro || {});
     // 1.25: Reiter ein-/ausschalten (Standard für alle Kurse; course.tabs optional je Kurs)
     if (!db.settings.tabs || typeof db.settings.tabs !== 'object') db.settings.tabs = {};
+    // 2.34: Module ohne Reiter (Moodle-Import, OrdoScripto); nur false wird gespeichert, fehlt = an
+    const mods = db.settings.modules && typeof db.settings.modules === 'object' ? db.settings.modules : {};
+    db.settings.modules = Object.fromEntries(MODULES.filter((id) => mods[id] === false).map((id) => [id, false]));
     // 1.34: Reihenfolge der Reiter
     if (!Array.isArray(db.settings.tabOrder)) db.settings.tabOrder = [];
     // 1.47: Druckkopf
@@ -438,6 +442,49 @@
    * Reiter-ids in der gespeicherten Reihenfolge. Unbekannte ids in order fallen weg; Reiter, die in
    * order fehlen (z. B. neu in einer späteren Version), kommen hinter ihren Vorgänger aus der Standardreihenfolge.
    */
+  // ---------- Module und Vorlagen (seit 2.34, PLANUNG.md AY) ----------
+
+  /** Reiter, die sich ausschalten lassen („Kurs & Schüler“ und „Einstellungen“ bleiben immer). */
+  const OPTIONAL_TABS = ['tests', 'epo', 'pres', 'draw', 'random', 'groups', 'overview', 'competencies', 'seating'];
+  /** Module ohne eigenen Reiter: abgeschaltet verschwinden nur die Einstiege, vorhandene Daten bleiben. */
+  const MODULES = ['moodle', 'scripto'];
+  /** Vorlagen beim Anlegen und in den Einstellungen: on = eingeschaltete Reiter und Module. */
+  const PRESETS = [
+    { id: 'noten', name: 'Nur Noten', text: 'Tests, Mitarbeit/EPO und Notenübersicht', on: ['tests', 'epo', 'overview'] },
+    { id: 'unterricht', name: 'Noten und Unterricht', text: 'dazu Präsentationen, Ziehen, Tools, Gruppen und Sitzplan', on: ['tests', 'epo', 'overview', 'pres', 'draw', 'random', 'groups', 'seating'] },
+    { id: 'werkzeuge', name: 'Unterrichtswerkzeuge ohne Noten', text: 'Ziehen, Tools, Gruppen und Sitzplan', on: ['draw', 'random', 'groups', 'seating'] },
+    { id: 'alles', name: 'Alles', text: 'alle Reiter, dazu Kompetenzen, Moodle-Import und OrdoScripto', on: OPTIONAL_TABS.concat(MODULES) },
+  ];
+
+  /** Standard für alle Kurse: Reiter oder Modul eingeschaltet? (fehlt = an) */
+  function featureOn(settings, id) {
+    const map = MODULES.includes(id) ? settings.modules : settings.tabs;
+    return !map || map[id] !== false;
+  }
+
+  /** Reiter oder Modul als Standard ein- oder ausschalten (aus = false, an = Eintrag weg). */
+  function setFeature(settings, id, on) {
+    const key = MODULES.includes(id) ? 'modules' : 'tabs';
+    settings[key] = settings[key] || {};
+    if (on) delete settings[key][id];
+    else settings[key][id] = false;
+  }
+
+  /** Vorlage anwenden: setzt alle Reiter und Module; Reihenfolge und Abweichungen je Kurs bleiben. */
+  function applyPreset(settings, presetId) {
+    const p = PRESETS.find((x) => x.id === presetId);
+    if (!p) return false;
+    for (const id of OPTIONAL_TABS.concat(MODULES)) setFeature(settings, id, p.on.includes(id));
+    return true;
+  }
+
+  /** Zu welcher Vorlage passt die Auswahl? id oder null („Eigene Auswahl“). */
+  function presetOf(settings) {
+    const all = OPTIONAL_TABS.concat(MODULES);
+    const p = PRESETS.find((x) => all.every((id) => featureOn(settings, id) === x.on.includes(id)));
+    return p ? p.id : null;
+  }
+
   function orderTabs(defaults, order) {
     const out = (order || []).filter((id, i, a) => defaults.includes(id) && a.indexOf(id) === i);
     defaults.forEach((id, i) => {
@@ -1018,6 +1065,13 @@
   }
 
   NM.model = {
+    OPTIONAL_TABS,
+    MODULES,
+    PRESETS,
+    featureOn,
+    setFeature,
+    applyPreset,
+    presetOf,
     toggleOff,
     SCHEMA,
     APP_VERSION,

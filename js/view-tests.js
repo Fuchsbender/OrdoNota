@@ -92,7 +92,7 @@
   function catalogOffer(course, db) {
     const C = NM.competencies;
     const offer = C.offerFor(db, course);
-    if (!offer) return '';
+    if (!offer || !NM.app.tabOn(course, 'competencies', true)) return ''; // 2.34: Modul „Kompetenzen“ aus → kein Angebot
     return h(
       'div',
       { class: 'notice comp-offer', 'data-comp-offer': '' },
@@ -133,7 +133,7 @@
 
   /** Leiser Hinweis in der Karte „Aufgaben“, solange der Kurs keinen Katalog hat. */
   function noCatalogHint(course, db) {
-    if (NM.competencies.forCourse(db, course) || NM.competencies.offerFor(db, course)) return null;
+    if (NM.competencies.forCourse(db, course) || NM.competencies.offerFor(db, course) || !NM.app.tabOn(course, 'competencies', true)) return null;
     return h(
       'p',
       { class: 'muted small', 'data-comp-nocat': '' },
@@ -567,7 +567,7 @@
           h(
             'div',
             { class: 'inline' },
-            h('button', { class: 'btn btn-sm', title: `Moodle-Test in den Teil „${part.name}“ übernehmen`, onclick: () => moodleImport(course, db, a.half, a, part.id) }, icon('upload'), ' Moodle'),
+            NM.app.moduleOn('moodle') ? h('button', { class: 'btn btn-sm', title: `Moodle-Test in den Teil „${part.name}“ übernehmen`, onclick: () => moodleImport(course, db, a.half, a, part.id) }, icon('upload'), ' Moodle') : null,
             h('button', { class: 'icon-btn', title: 'Teil entfernen', 'aria-label': 'Teil entfernen: ' + part.name, onclick: () => removePart(a, part) }, icon('x'))
           )
         )
@@ -695,7 +695,7 @@
             )
           : null,
         // Moodle-Import in den Test (bei Teilen je Teil in der Karte „Teile“, erneut über die Karte „Moodle“)
-        G.hasParts(t) || t.moodle
+        G.hasParts(t) || t.moodle || !NM.app.moduleOn('moodle')
           ? null
           : h('button', { class: 'btn btn-sm', 'data-focus-key': 'moodle-import', title: 'Moodle-Test aus der Antworten- und Bewertungen-CSV in diesen Test übernehmen: jede Frage wird eine Aufgabe', onclick: () => moodleImport(course, db, a.half, a) }, icon('upload'), ' Moodle-CSV'),
         // 2.23: Aufgaben aus der Begleitdatei einer Klassenarbeit (nicht bei Moodle-Tests, deren Aufgaben sind die Fragen)
@@ -703,7 +703,7 @@
           ? null
           : h('button', { class: 'btn btn-sm', 'data-ka-import': '', title: 'Aufgaben, Punkte und Kompetenzen aus der Begleitdatei einer Klassenarbeit übernehmen', onclick: () => kaImport(course, db, a.half, a) }, icon('upload'), ' KA-Datei'),
         // OrdoScripto: nach dem Vorbereiten weiter über die Karte „OrdoScripto“
-        NM.scripto.dataOf(course, a)
+        NM.scripto.dataOf(course, a) || !NM.app.moduleOn('scripto')
           ? null
           : h('button', { class: 'btn btn-sm', 'data-scripto-prepare': '', title: 'Pseudonyme Test- und Schüler-IDs für die KI-Korrektur mit OrdoScripto vergeben; danach Trennblätter mit QR-Code drucken und die Import-CSV (ohne Namen) speichern', onclick: () => scriptoPrepare(course, db, a) }, icon('bookmark'), ' Für OrdoScripto vorbereiten')
       ),

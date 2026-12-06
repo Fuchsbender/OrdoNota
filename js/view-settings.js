@@ -978,24 +978,20 @@
     );
   }
 
+  /** Karte „Module und Reiter“ (seit 2.34 mit Vorlagen und Modulen ohne Reiter, PLANUNG.md AY). */
   function tabsCard(db) {
-    const def = db.settings.tabs;
     const own = db.courses.filter((c) => c.tabs && Object.keys(c.tabs).length).length;
+    const changed = () => {
+      NM.app.commit({ render: false });
+      NM.app.renderShell();
+    };
     return h(
       'div',
-      { class: 'card' },
-      h('h2', null, 'Reiter'),
-      h('p', { class: 'muted small' }, 'Standard für alle Kurse: Ausgeschaltete Reiter verschwinden aus der Reiterleiste. Vorhandene Noten bleiben gespeichert und zählen weiter. „Kurs & Schüler“ und „Einstellungen“ sind immer da.'),
-      NM.ui.tabChecks(
-        (id) => def[id] !== false,
-        (id, on) => {
-          if (on) delete def[id];
-          else def[id] = false;
-          NM.app.commit({ render: false });
-          NM.app.renderShell();
-        }
-      ),
-      h('p', { class: 'muted small' }, own ? `${own} ${own === 1 ? 'Kurs weicht' : 'Kurse weichen'} davon ab (einstellbar im Reiter „Kurs & Schüler“).` : 'Einzelne Kurse können abweichen (Reiter „Kurs & Schüler“).'),
+      { class: 'card', 'data-modules-card': '' },
+      h('h2', null, 'Module und Reiter'),
+      h('p', { class: 'muted small' }, 'Standard für alle Kurse: Ausgeschaltete Reiter verschwinden aus der Reiterleiste, bei Moodle-Import und OrdoScripto die Knöpfe zum Einstieg. Vorhandene Daten bleiben gespeichert und Noten zählen weiter. „Kurs & Schüler“ und „Einstellungen“ sind immer da.'),
+      NM.ui.moduleChooser(db.settings, changed),
+      h('p', { class: 'muted small' }, own ? `${own} ${own === 1 ? 'Kurs weicht' : 'Kurse weichen'} bei den Reitern davon ab (einstellbar im Reiter „Kurs & Schüler“).` : 'Bei den Reitern können einzelne Kurse abweichen (Reiter „Kurs & Schüler“).'),
       tabOrderList(db)
     );
   }

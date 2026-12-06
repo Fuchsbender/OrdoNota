@@ -1497,6 +1497,55 @@ def run_test_beamer_check(br, base):
     report("Beamer: keine Browserfehler", not br.errors, "; ".join(br.errors)[:300])
 
 
+def run_modules_check(br, base):
+    print("Module und Vorlagen (2.34): Einstellungen, Einstiege, Anlegen:")
+    br.call("Emulation.setDeviceMetricsOverride", width=1440, height=1000, deviceScaleFactor=1, mobile=False)
+    br.open(f"{base}/index.html?demo")
+    br.wait(APP_READY, 30)
+    br.errors = []
+    res = br.eval("""(async () => {
+        const wait = (ms = 250) => new Promise((r) => setTimeout(r, ms));
+        const M = NM.model, db = NM.app.db(), out = {};
+        const c = db.courses[0];
+        const tabs = () => [...document.querySelectorAll('.tabs .tab')].map((b) => b.dataset.tab).join();
+        // reine Logik
+        const s = { tabs: {}, modules: {} };
+        out.presetAll = M.presetOf(s) === 'alles';
+        M.applyPreset(s, 'noten');
+        out.presetNoten = M.presetOf(s) === 'noten' && s.tabs.draw === false && s.modules.moodle === false && !('tests' in s.tabs);
+        M.setFeature(s, 'seating', true);
+        out.own = M.presetOf(s) === null && !('seating' in s.tabs);
+        out.migrate = (() => { const d = M.newDb(); d.settings.modules = { moodle: false, scripto: 'x', foo: false }; M.migrate(d); return JSON.stringify(d.settings.modules) === '{"moodle":false}'; })();
+        // Einstellungen: Vorlage wählen
+        NM.app.select({ courseId: c.id, tab: 'settings' }); await wait();
+        const card = () => document.querySelector('[data-modules-card]');
+        out.card = !!card() && card().querySelectorAll('[data-preset]').length === 4 && card().querySelectorAll('[data-module]').length === 11 && card().querySelector('[data-preset="alles"]').getAttribute('aria-checked') === 'true';
+        card().querySelector('[data-preset="werkzeuge"]').click(); await wait();
+        out.werkzeuge = tabs() === 'course,draw,random,groups,seating,settings' && !NM.app.moduleOn('moodle') && card().querySelector('[data-preset="werkzeuge"]').classList.contains('active');
+        card().querySelector('[data-preset="unterricht"]').click(); await wait();
+        const mb = card().querySelector('[data-module="competencies"]'); mb.checked = true; mb.dispatchEvent(new Event('change')); await wait();
+        out.ownTile = !!card().querySelector('[data-preset-own]') && !card().querySelector('.preset-tile.active[data-preset]');
+        // Einstiege im Test ohne Moodle und OrdoScripto
+        const a = c.assessments.find((x) => x.kind === 'test' && !x.makeupOf && !x.ungraded && !NM.grades.hasParts(x.test) && !x.test.moodle && !NM.scripto.dataOf(c, x));
+        NM.app.state.ui.testId[c.id] = a.id;
+        NM.app.select({ tab: 'tests' }); await wait();
+        out.hidden = !document.querySelector('[data-focus-key="moodle-import"]') && !document.querySelector('[data-scripto-prepare]') && !!document.querySelector('[data-ka-import]');
+        M.applyPreset(db.settings, 'alles'); NM.app.commit(); await wait();
+        out.shown = !!document.querySelector('[data-focus-key="moodle-import"]') && !!document.querySelector('[data-scripto-prepare]');
+        // Kompetenzen aus: kein Katalogangebot, kein Hinweis
+        const mss = db.courses.find((x) => !NM.competencies.forCourse(db, x));
+        M.setFeature(db.settings, 'competencies', false); NM.app.commit(); await wait();
+        NM.app.select({ courseId: mss.id, tab: 'tests' }); await wait();
+        out.noCompHints = !document.querySelector('[data-comp-offer]') && !document.querySelector('[data-comp-nocat]');
+        M.setFeature(db.settings, 'competencies', true); NM.app.commit(); await wait();
+        return out; })()""")
+    for k, v in (res or {}).items():
+        report(f"Module: {k}", v is True, str(v))
+    if not res:
+        report("Module: Ablauf", False, "; ".join(br.errors))
+    report("Module: keine Browserfehler", not br.errors, "; ".join(br.errors)[:300])
+
+
 def run_tests_view_check(br, base):
     print("Tests-Reiter (Breite, Unterschrift bei Klassenarbeiten):")
     br.call("Emulation.setDeviceMetricsOverride", width=2560, height=1300, deviceScaleFactor=1, mobile=False)
@@ -3168,8 +3217,8 @@ def run_tabs_check(br, base):
         const out = { all: tabs().length };
         // Standard: Sitzplan aus (Einstellungen)
         NM.app.select({ courseId: c1.id, tab: 'settings' }); await wait();
-        toggle('seating', false); await wait();
-        out.def = [db.settings.tabs.seating, tabs().includes('Sitzplan'), document.querySelectorAll('[data-tab-check]').length];
+        { const x = document.querySelector('[data-module="seating"]'); x.checked = false; x.dispatchEvent(new Event('change')); } await wait();
+        out.def = [db.settings.tabs.seating, tabs().includes('Sitzplan'), document.querySelectorAll('[data-module]').length];
         // Kurs 1: Sitzplan wieder an, Präsentationen aus (Kurs & Schüler)
         NM.app.select({ tab: 'course' }); await wait();
         toggle('seating', true); await wait();
@@ -3190,7 +3239,7 @@ def run_tabs_check(br, base):
         [...document.querySelectorAll('button')].find((b) => b.textContent === 'Wie Standard').click(); await wait();
         out.reset = [c2.tabs === undefined, tabs().includes('Notenübersicht')];
         return out; })()""")
-    ok = bool(res) and res["all"] == 11 and res["def"] == [False, False, 9] and res["own"] == ['{"seating":true,"pres":false}', True, False, 2] \
+    ok = bool(res) and res["all"] == 11 and res["def"] == [False, False, 11] and res["own"] == ['{"seating":true,"pres":false}', True, False, 2] \
         and res["fallback"] == ["Notenübersicht", True, False] and res["other"] == [False, True] and res["noOverview"] == "Kurs & Schüler" and res["reset"] == [True, True]
     report("Reiter: Standard in Einstellungen, Abweichung je Kurs, Ersatzreiter, Sprunglinks, „Wie Standard“", ok and not br.errors, str(res) + "; ".join(br.errors))
 
@@ -3210,7 +3259,10 @@ def run_tab_order_check(br, base):
         const up = (id) => document.querySelector(`[data-tab-order="${id}"] button`).click();
         up('overview'); await wait(); up('overview'); await wait();
         out.up = [tabs().join(), db.settings.tabOrder.join()];
+        // Haken je Kurs folgen der Reihenfolge (die Einstellungen gruppieren seit 2.34 nach Noten/Unterricht/Anbindungen)
+        NM.app.select({ tab: 'course' }); await wait();
         out.checks = [...document.querySelectorAll('[data-tab-check]')].map((x) => x.dataset.tabCheck).join();
+        NM.app.select({ tab: 'settings' }); await wait();
         // Ziehen in der Reiterleiste: „Sitzplan“ vor „Tests“
         const src = document.querySelector('.tabs [data-tab="seating"]'), dst = document.querySelector('.tabs [data-tab="tests"]');
         const dt = new DataTransfer();
@@ -4622,7 +4674,13 @@ def run_launcher_check(br, base):
         br.eval(f"(() => {{ const [a, b] = document.querySelectorAll('.auth-card input[type=password]'); a.value = b.value = {json.dumps(pw)}; a.form.requestSubmit(); return 1; }})()")
         br.wait("!!document.querySelector('dialog.modal input[type=checkbox]')", 60)
         br.eval("(() => { const d = document.querySelector('dialog.modal'); d.querySelector('input[type=checkbox]').checked = true; d.querySelector('.btn-primary').click(); return 1; })()")
+        # 2.34: Schritt „Was möchten Sie nutzen?“ – Vorlage „Nur Noten“, dann „Los geht’s“
+        ok = br.wait("!!document.querySelector('[data-setup-done]') && document.querySelector('[data-preset=\"alles\"]').getAttribute('aria-checked') === 'true'", 30)
+        br.eval("(async () => { document.querySelector('[data-preset=\"noten\"]').click(); await new Promise((r) => setTimeout(r, 100)); document.querySelector('[data-setup-done]').click(); return 1; })()")
+        report("Anlegen: Schritt mit Vorlagen, „Alles“ vorausgewählt", ok, "; ".join(br.errors))
         ok = br.wait("!!document.getElementById('save-status')", 60)
+        tabs_now = br.eval("[...document.querySelectorAll('.tabs .tab')].map((b) => b.dataset.tab).join()")
+        report("Anlegen: Vorlage „Nur Noten“ gilt sofort", tabs_now == "course,tests,epo,overview,settings", str(tabs_now))
         for _ in range(50):
             if os.path.exists(dbf) and os.path.exists(lockf):
                 break
@@ -4630,7 +4688,9 @@ def run_launcher_check(br, base):
         report("Datenbank und Lock im Ordner angelegt (ohne Rückfrage)", ok and os.path.exists(dbf) and os.path.exists(lockf), "; ".join(br.errors))
         with open(dbf, encoding="utf-8") as f:
             outer = json.load(f)
-        report("Datei mit Notfallwerkzeug lesbar", outer.get("format") == "notenmanager-db" and "schema" in tool.entschluesseln(outer, pw))
+        inner = tool.entschluesseln(outer, pw)
+        report("Datei mit Notfallwerkzeug lesbar", outer.get("format") == "notenmanager-db" and "schema" in inner)
+        report("Anlegen: Vorlage gespeichert", inner.get("settings", {}).get("modules") == {"moodle": False, "scripto": False} and inner.get("settings", {}).get("tabs", {}).get("draw") is False, str(inner.get("settings", {}).get("modules")))
         br.eval("NM.app.state.db.settings.keepBackups = 7; NM.app.commit(); 1")
         def saved():
             return setting(dbf, pw) == 7
@@ -4916,7 +4976,7 @@ def main():
         run_epo_material_check, run_epo_presets_check, run_epo_show_check, run_attendance_check, run_epo_tiles_check, run_print_head_check,
         run_draw_check, run_draw_pools_check, run_random_check, run_timer_check, run_tools_layout_check,
         run_tools_menu_check, run_terms_tool_check, run_pomodoro_check, run_transition_check, run_sidebar_check,
-        run_tests_view_check, run_competency_check, run_card_fold_check, run_task_sums_check, run_test_beamer_check, run_task_add_click_check, run_makeup_check, run_verbal_check, run_ausgleich_check, run_notes_check, run_foerder_check, run_people_check, run_people_page_check, run_unreachable_check,
+        run_tests_view_check, run_competency_check, run_card_fold_check, run_task_sums_check, run_test_beamer_check, run_modules_check, run_task_add_click_check, run_makeup_check, run_verbal_check, run_ausgleich_check, run_notes_check, run_foerder_check, run_people_check, run_people_page_check, run_unreachable_check,
         run_tabs_check, run_tab_order_check, run_overview_fold_check, run_overview_off_check, run_settings_layout_check,
         run_theme_check, run_demo_link_check, run_sleep_lock_check, run_old_db_check, run_parts_check, run_print_menu_check,
         run_pres_check, run_group_check, run_groups_tab_check, run_moodle_check, run_moodle_comp_check, run_ai_prompt_check, run_competency_tab_check, run_comp_offer_check, run_ka_import_check, run_competency_history_check, run_competency_heat_check, run_competency_net_check, run_competency_print_check, run_comp_sheet_net_check, run_comp_texts_check, run_scripto_check,

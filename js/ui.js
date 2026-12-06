@@ -731,6 +731,95 @@
   }
 
   /** Haken je abschaltbarem Reiter (Einstellungen und „Kurs & Schüler“). isOn(id) → bool, onSet(id, an). */
+  // ---------- Module und Vorlagen (seit 2.34, PLANUNG.md AY) ----------
+
+  /** Gruppen und Erklärungen der Module für Anlegen und Einstellungen; Reiter-Namen aus NM.app.TABS. */
+  const MODULE_GROUPS = [
+    { name: 'Noten', items: [
+      ['tests', 'Klassenarbeiten und Tests mit Aufgaben, Punkten und Notenschlüssel'],
+      ['epo', 'Mitarbeit, mündliche und sonstige Noten'],
+      ['pres', 'Präsentationen nach Kriterien bewerten'],
+      ['overview', 'alle Noten eines Kurses, Halbjahres- und Zeugnisnoten'],
+      ['competencies', 'Kompetenzen je Aufgabe auswerten, mit Kompetenzbogen'],
+    ] },
+    { name: 'Unterricht', items: [
+      ['draw', 'Personen zufällig aufrufen'],
+      ['random', 'Zufall, Timer und weitere Werkzeuge'],
+      ['groups', 'Gruppen bilden, auch leistungsgemischt'],
+      ['seating', 'Sitzpläne mit Beameransicht'],
+    ] },
+    { name: 'Anbindungen', items: [
+      ['moodle', 'Ergebnisse von Moodle-Tests übernehmen', 'Moodle-Import'],
+      ['scripto', 'Trennblätter und Import für die KI-Korrektur mit OrdoScripto', 'OrdoScripto'],
+    ] },
+  ];
+
+  /**
+   * Vorlagen als Kacheln und Haken je Modul (Standard für alle Kurse). onChange zeichnet neu.
+   * Schreibt direkt in settings.tabs/settings.modules; Speichern macht der Aufrufer.
+   */
+  function moduleChooser(settings, onChange) {
+    const M = NM.model;
+    const cur = M.presetOf(settings);
+    const label = (id, own) => own || (NM.app.TABS.find((t) => t.id === id) || {}).label || id;
+    return h(
+      'div',
+      { class: 'module-chooser' },
+      h(
+        'div',
+        { class: 'preset-tiles', role: 'radiogroup', 'aria-label': 'Vorlage' },
+        M.PRESETS.map((p) =>
+          h(
+            'button',
+            {
+              type: 'button',
+              class: 'preset-tile' + (cur === p.id ? ' active' : ''),
+              role: 'radio',
+              'aria-checked': String(cur === p.id),
+              'data-preset': p.id,
+              'data-focus-key': 'preset-' + p.id,
+              onclick: () => {
+                M.applyPreset(settings, p.id);
+                onChange();
+              },
+            },
+            h('strong', null, p.name),
+            h('span', null, p.text)
+          )
+        ),
+        cur ? null : h('div', { class: 'preset-tile active own', 'data-preset-own': '' }, h('strong', null, 'Eigene Auswahl'), h('span', null, 'angepasst mit den Haken unten'))
+      ),
+      h(
+        'div',
+        { class: 'module-groups' },
+        MODULE_GROUPS.map((g) =>
+          h(
+            'fieldset',
+            { class: 'module-group' },
+            h('legend', null, g.name),
+            g.items.map(([id, text, own]) =>
+              h(
+                'label',
+                { class: 'check module-check' },
+                h('input', {
+                  type: 'checkbox',
+                  checked: M.featureOn(settings, id),
+                  'data-module': id,
+                  'data-focus-key': 'module-' + id,
+                  onchange: (e) => {
+                    M.setFeature(settings, id, e.target.checked);
+                    onChange();
+                  },
+                }),
+                h('span', null, h('strong', null, label(id, own)), h('span', { class: 'muted small' }, text))
+              )
+            )
+          )
+        )
+      )
+    );
+  }
+
   function tabChecks(isOn, onSet, mark = () => null) {
     return h(
       'div',
@@ -748,6 +837,7 @@
   }
 
   NM.ui = {
+    moduleChooser,
     tabChecks,
     halfSwitch,
     segSwitch,

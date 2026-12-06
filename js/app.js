@@ -37,7 +37,7 @@
     { id: 'settings', label: 'Einstellungen' },
   ];
   // Reiter, die sich ausschalten lassen (Kurs & Schüler und Einstellungen bleiben immer)
-  const OPTIONAL_TABS = ['tests', 'epo', 'pres', 'draw', 'random', 'groups', 'overview', 'competencies', 'seating'];
+  const OPTIONAL_TABS = M.OPTIONAL_TABS;
 
   /**
    * Ist der Reiter im Kurs eingeschaltet? Eigene Einstellung des Kurses (course.tabs) vor dem Standard (settings.tabs).
@@ -50,6 +50,11 @@
     if (own && typeof own[id] === 'boolean') return own[id];
     const def = (state.db && state.db.settings.tabs) || {};
     return def[id] !== false;
+  }
+
+  /** Modul ohne Reiter (Moodle-Import, OrdoScripto) eingeschaltet? Gilt für alle Kurse (seit 2.34). */
+  function moduleOn(id) {
+    return !state.db || M.featureOn(state.db.settings, id);
   }
 
   /** Alle Reiter in der eingestellten Reihenfolge (settings.tabOrder, gilt für alle Kurse). */
@@ -254,7 +259,7 @@
             state.db = M.newDb();
             state.store.knownModified = null;
             await saveNow(true);
-            startSession();
+            renderModules();
           } catch (ex) {
             showErr(ex.message || String(ex));
             btn.disabled = false;
@@ -288,6 +293,36 @@
       )
     );
     pw1.focus();
+  }
+
+  /** Nach dem Anlegen (2.34, PLANUNG.md AY): Vorlage und Module wählen, dann los. Alles bleibt in den Einstellungen änderbar. */
+  function renderModules() {
+    const settings = state.db.settings;
+    if (!M.presetOf(settings)) M.applyPreset(settings, 'alles');
+    const box = h('div', { class: 'setup-modules' });
+    const draw = () => box.replaceChildren(NM.ui.moduleChooser(settings, draw));
+    draw();
+    const btn = h('button', { class: 'btn btn-primary btn-block', 'data-setup-done': '' }, 'Los geht’s');
+    btn.onclick = async () => {
+      btn.disabled = true;
+      try {
+        await saveNow(true);
+      } catch (ex) {
+        toast('Speichern fehlgeschlagen: ' + (ex.message || ex), 'error');
+      }
+      startSession();
+    };
+    clear(root()).appendChild(
+      authCard(
+        'Was möchten Sie nutzen?',
+        h('p', null, 'Wählen Sie eine Vorlage und passen Sie sie bei Bedarf an. Ausgeschaltetes verschwindet aus der Oberfläche.'),
+        h('p', { class: 'muted small' }, 'Alles lässt sich später unter Einstellungen → Module und Reiter ändern.'),
+        box,
+        btn
+      )
+    );
+    document.querySelector('.auth-card').classList.add('auth-card-wide');
+    btn.focus();
   }
 
   /** Leerer Ordner: eine vorhandene Datenbank-Datei hineinkopieren und mit ihrem Passwort entsperren. */
@@ -1221,6 +1256,7 @@
     orderedTabs,
     setTabOrder,
     tabOn,
+    moduleOn,
     shownTab,
     currentHalf,
     setHalf,

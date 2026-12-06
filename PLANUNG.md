@@ -1035,6 +1035,16 @@ Die Gesamtpunkte von Aufgabe 1, 2, 3 … werden auf die Kursarbeit geschrieben.
   - Balken „Ø erreicht je Aufgabe“ ohne Scrollen: automatisch 1–3 Spalten (spaltenweise gefüllt), bei 3 Spalten enger; neu berechnet bei Größenänderung.
   - Knopf „Aufgaben ausblenden/zeigen“ neben „Schließen“, auch Taste A; pro Gerät für alle Tests gemerkt (`ui.beamerTasksOff`).
 
+## AY) Vorlagen und Module beim Anlegen der Datenbank (Wunsch vom 06.12.2026, geklärt am 06.12.2026)
+
+Ziel: Wer nicht den vollen Umfang braucht, soll nicht abgeschreckt werden. Alles bleibt in den Einstellungen umstellbar.
+- [x] **AY (2.34.0)** – erledigt 06.12.2026 (lokal committet).
+  - **Module:** die 9 abschaltbaren Reiter plus zwei neue ohne eigenen Reiter: **Moodle-Import** (`moodle`) und **OrdoScripto** (`scripto`). Ist eins aus, verschwinden nur die Einstiege („Moodle-CSV“, „Moodle“ je Teil, „Für OrdoScripto vorbereiten“); schon importierte Daten mit ihren Karten und Druckarten bleiben. Ist „Kompetenzen“ aus, entfallen auch das Katalogangebot oben im Reiter „Tests“ und der Hinweis in der Karte „Aufgaben“; Kurse mit Katalog behalten die Karte im Test.
+  - **Speicher:** `settings.modules = { moodle?: false, scripto?: false }` (fehlt = an), bereinigt in `migrate()`; Reiter weiter `settings.tabs` und je Kurs `course.tabs`. Module gelten für alle Kurse.
+  - **Vorlagen** (rein in `js/model.js`, `PRESETS`, `applyPreset`, `presetOf`): „Nur Noten“ (Tests, Mitarbeit/EPO, Notenübersicht) · „Noten und Unterricht“ (dazu Präsentationen, Ziehen, Tools, Gruppen, Sitzplan) · „Unterrichtswerkzeuge ohne Noten“ (Ziehen, Tools, Gruppen, Sitzplan) · „Alles“ (alle Reiter, Moodle, OrdoScripto). Passt die Auswahl zu keiner Vorlage, heißt sie „Eigene Auswahl“.
+  - **Ablauf:** Nach Passwort und Wiederherstellungsschlüssel ein Schritt „Was möchten Sie nutzen?“: Vorlagen als Kacheln (vorausgewählt „Alles“, also wie bisher), darunter Haken je Modul mit einem Satz Erklärung, gruppiert (Noten · Unterricht · Anbindungen), Knopf „Los geht’s“. Der Hinweis „Alles lässt sich später in den Einstellungen ändern“ steht dabei.
+  - **Einstellungen:** Die Karte „Reiter“ wird „Module und Reiter“ mit denselben Vorlagen und Haken; Reihenfolge und Hinweis auf Abweichungen je Kurs bleiben.
+
 ## C) Gamification des Pomodoro-Timers (zurückgestellt, erst auf Nachfrage des Nutzers)
 
 **Vor Beginn die offenen Fragen unten mit dem Nutzer klären.** C ergänzt nur Felder → kein neues `SCHEMA`; `migrate()` und `tools/entschluesseln.py` (CSV-Ausgabe) mitziehen.
