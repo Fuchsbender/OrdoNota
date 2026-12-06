@@ -11,8 +11,10 @@
   // 4 (1.23): Gruppenpräsentationen – ältere Versionen würden Gruppenwerte ignorieren und falsche Noten zeigen.
   // 5 (2.4): Personenregister (db.people, students[].personId) – ältere Versionen würden neue Kurseinträge
   //    ohne Person anlegen und Personen beim Löschen nicht aufräumen.
-  const SCHEMA = 5;
-  const APP_VERSION = '2.36.0';
+  // 6 (2.37): Höchstpunktzahl von Hand (test.maxScore, parts[].maxScore) – ältere Versionen würden mit der Summe
+  //    der Aufgaben rechnen und andere Noten zeigen.
+  const SCHEMA = 6;
+  const APP_VERSION = '2.37.0';
 
   class NewerSchemaError extends Error {}
 
@@ -220,6 +222,9 @@
         if (a.test.noTaskSums !== true) delete a.test.noTaskSums;
         // 2.35: Schwelle der Nachübung in % (fehlt = 60)
         if (a.test.followPct !== undefined && !(Number(a.test.followPct) > 0 && Number(a.test.followPct) <= 100)) delete a.test.followPct;
+        // 2.37: Höchstpunktzahl von Hand für den Test und je Teil (fehlt = Summe der Aufgaben)
+        if (a.test.maxScore !== undefined && G.fixedMax(a.test.maxScore) === null) delete a.test.maxScore;
+        for (const part of Array.isArray(a.test.parts) ? a.test.parts : []) if (part && part.maxScore !== undefined && G.fixedMax(part.maxScore) === null) delete part.maxScore;
         for (const t of a.test.tasks) {
           if (!t || t.competencies === undefined) continue;
           const ids = NM.competencies.cleanTaskIds(t.competencies);

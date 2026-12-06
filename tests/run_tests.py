@@ -1513,6 +1513,66 @@ def run_fold_zebra_check(br, base):
     report("Einklappen/Tönen: keine Browserfehler", not br.errors, "; ".join(br.errors)[:300])
 
 
+def run_max_score_check(br, base):
+    print("Höchstpunktzahl von Hand, auch je Teil (2.37):")
+    br.call("Emulation.setDeviceMetricsOverride", width=1440, height=1000, deviceScaleFactor=1, mobile=False)
+    br.open(f"{base}/index.html?demo")
+    br.wait(APP_READY, 30)
+    br.errors = []
+    res = br.eval("""(async () => {
+        const wait = (ms = 250) => new Promise((r) => setTimeout(r, ms));
+        const db = NM.app.db(), out = {}, G = NM.grades;
+        const c = db.courses[0];
+        const a = c.assessments.find((x) => x.kind === 'test' && !x.makeupOf && !x.ungraded && !G.hasParts(x.test));
+        const t = a.test;
+        const sum = G.taskMaxSum(t.tasks);
+        NM.app.state.ui.testId[c.id] = a.id;
+        NM.app.select({ courseId: c.id, tab: 'tests' }); await wait();
+        const field = () => document.querySelector('[data-max-score="test"]');
+        out.empty = !!field() && field().value === '' && field().placeholder === NM.util.fmtScore(sum) && !document.querySelector('[data-max-reset]');
+        const sid = NM.model.activeStudents(c).find((s) => G.testResult(t, s.id, 'sek1').score !== null).id;
+        const before = G.testResult(t, sid, c.level || 'sek1');
+        const set = async (v) => { const f = field(); f.value = v; f.dispatchEvent(new Event('change')); await wait(); };
+        await set(String(sum * 2).replace('.', ','));
+        out.saved = t.maxScore === sum * 2 && G.testMaxScore(t) === sum * 2;
+        out.hint = !!document.querySelector('[data-max-hint="test"]') && document.querySelector('[data-max-hint="test"]').textContent.includes(NM.util.fmtScore(sum)) && field().classList.contains('fixed');
+        const after = G.testResult(t, sid, c.level || 'sek1');
+        out.stricter = after.score === before.score && after.p <= before.p;
+        // Ausdruck: Zeile „möglich“ und Kopf mit der festgelegten Zahl
+        const origPrint = window.print; window.print = () => {};
+        try {
+          NM.print.test(c, a, 'list');
+          out.print = document.getElementById('print-root').textContent.includes('Höchstpunktzahl ' + NM.util.fmtScore(sum * 2));
+          document.body.classList.remove('printing');
+        } finally { window.print = origPrint; }
+        // ungültig: bleibt beim alten Wert
+        await set('0');
+        out.invalid = t.maxScore === sum * 2;
+        document.querySelector('[data-max-reset="test"]').click(); await wait();
+        out.reset = !('maxScore' in t) && field().value === '' && !document.querySelector('[data-max-hint]');
+        await set('7'); await set('');
+        out.cleared = !('maxScore' in t);
+        // Teile: Feld je Teil in der Karte „Teile“, kein Feld für den ganzen Test
+        t.maxScore = 50;
+        t.parts = [{ id: 'pT', name: 'Theorie', weight: 1 }, { id: 'pP', name: 'Praxis', weight: 1 }];
+        t.partMode = 'separate';
+        t.tasks.forEach((x, i) => { x.partId = i % 2 ? 'pP' : 'pT'; });
+        NM.app.rerender(); await wait();
+        out.partFields = !field() && !!document.querySelector('[data-max-score="part-pT"]') && !!document.querySelector('[data-max-score="part-pP"]') && !!document.querySelector('[data-max-parts-note]');
+        const pf = document.querySelector('[data-max-score="part-pT"]');
+        pf.value = '40'; pf.dispatchEvent(new Event('change')); await wait();
+        out.partSaved = t.parts[0].maxScore === 40 && G.testMaxScore(t) === 40 + G.taskMaxSum(G.partTasks(t, t.parts[1])) && document.querySelector('.task-group-head').textContent.includes('40 Punkte');
+        // migrate räumt ungültige Werte weg, Datenformat 6
+        t.maxScore = 'x'; t.parts[1].maxScore = -1; NM.model.migrate(db);
+        out.migrate = !('maxScore' in t) && !('maxScore' in t.parts[1]) && t.parts[0].maxScore === 40 && db.schema === 6;
+        return out; })()""")
+    for k, v in (res or {}).items():
+        report(f"Höchstpunktzahl: {k}", v is True, str(v))
+    if not res:
+        report("Höchstpunktzahl: Ablauf", False, "; ".join(br.errors))
+    report("Höchstpunktzahl: keine Browserfehler", not br.errors, "; ".join(br.errors)[:300])
+
+
 def run_test_beamer_check(br, base):
     print("Beamer eines Tests: ab Pkt., Aufgaben ohne Scrollen, ausblenden (2.33):")
     br.errors = []
@@ -1849,7 +1909,7 @@ def run_people_check(br, base):
         const real = NM.app.state.store; const fake = { lastBackup: Date.now() };
         NM.app.state.store = fake;
         NM.app.migrateOpened({ schema: 4, years: [], courses: [] }); out.reset = fake.lastBackup === 0;
-        fake.lastBackup = 123; NM.app.migrateOpened({ schema: 5, years: [], courses: [], people: [] }); out.keep = fake.lastBackup === 123;
+        fake.lastBackup = 123; NM.app.migrateOpened({ schema: NM.model.SCHEMA, years: [], courses: [], people: [] }); out.keep = fake.lastBackup === 123;
         NM.app.state.store = real;
         NM.app.state.dirty = false;
         return out; })()""")
@@ -5098,7 +5158,7 @@ def main():
         run_epo_material_check, run_epo_presets_check, run_epo_show_check, run_attendance_check, run_epo_tiles_check, run_print_head_check,
         run_draw_check, run_draw_pools_check, run_random_check, run_timer_check, run_tools_layout_check,
         run_tools_menu_check, run_terms_tool_check, run_pomodoro_check, run_transition_check, run_sidebar_check,
-        run_tests_view_check, run_competency_check, run_card_fold_check, run_task_sums_check, run_fold_zebra_check, run_test_beamer_check, run_modules_check, run_follow_up_check, run_task_add_click_check, run_makeup_check, run_verbal_check, run_ausgleich_check, run_notes_check, run_foerder_check, run_people_check, run_people_page_check, run_unreachable_check,
+        run_tests_view_check, run_competency_check, run_card_fold_check, run_task_sums_check, run_fold_zebra_check, run_max_score_check, run_test_beamer_check, run_modules_check, run_follow_up_check, run_task_add_click_check, run_makeup_check, run_verbal_check, run_ausgleich_check, run_notes_check, run_foerder_check, run_people_check, run_people_page_check, run_unreachable_check,
         run_tabs_check, run_tab_order_check, run_overview_fold_check, run_overview_off_check, run_settings_layout_check,
         run_theme_check, run_demo_link_check, run_sleep_lock_check, run_old_db_check, run_parts_check, run_print_menu_check,
         run_pres_check, run_group_check, run_groups_tab_check, run_moodle_check, run_moodle_comp_check, run_ai_prompt_check, run_competency_tab_check, run_comp_offer_check, run_ka_import_check, run_competency_history_check, run_competency_heat_check, run_competency_net_check, run_competency_print_check, run_comp_sheet_net_check, run_comp_texts_check, run_scripto_check,

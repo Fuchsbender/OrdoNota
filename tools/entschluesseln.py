@@ -122,7 +122,9 @@ def _teilpunkte(t, r):
     for p in teile:
         status = (r.get("partStatus") or {}).get(p["id"])
         werte = [float(v) for k, v in r.get("scores", {}).items() if zu.get(k) == p["id"] and v not in (None, "")]
-        texte.append(f'{p.get("name", "")} {status or (f"{sum(werte):g}" if werte else "–")}')
+        mx = p.get("maxScore")  # 2.37: Höchstpunktzahl des Teils von Hand
+        von = f" von {mx:g}" if isinstance(mx, (int, float)) and not isinstance(mx, bool) and mx > 0 and werte and not status else ""
+        texte.append(f'{p.get("name", "")} {status or (f"{sum(werte):g}{von}" if werte else "–")}')
     return " + ".join(texte)
 
 
@@ -188,6 +190,10 @@ def schreibe_csv(daten, ordner):
                     r = t.get("results", {}).get(sid, {})
                     punkte = sum(float(v) for v in r.get("scores", {}).values() if v not in (None, ""))
                     text = f"{punkte:g} Pkt." if r.get("scores") else ""
+                    # 2.37: Höchstpunktzahl von Hand (nur ohne Teile; Teile siehe _teilpunkte)
+                    mx = t.get("maxScore")
+                    if text and not t.get("parts") and isinstance(mx, (int, float)) and not isinstance(mx, bool) and mx > 0:
+                        text = f"{punkte:g} von {mx:g} Pkt."
                     if text and t.get("parts"):
                         text = _teilpunkte(t, r) + " = " + text
                     if r.get("status") == "ungewertet":

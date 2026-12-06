@@ -222,7 +222,7 @@
       ok('migrate: ungültige catalogId entfernt', !('catalogId' in c));
       const ts = c.assessments[0].test.tasks;
       ok('migrate: Kennungen bereinigt, leere Liste entfernt', ts[0].competencies.join() === 'M-K1' && !('competencies' in ts[1]) && !('competencies' in ts[2]));
-      ok('migrate: Schema bleibt 5', db.schema === 5 && M.SCHEMA === 5);
+      ok('migrate: Schema bleibt 6 (seit 2.37)', db.schema === 6 && M.SCHEMA === 6);
 
       C.addFromTemplate(db, 'mathe-sek1');
       c.catalogId = 'mathe-sek1';

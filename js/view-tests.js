@@ -542,7 +542,7 @@
           })
         ),
         h('td', { class: 'num' }, tasks.length),
-        h('td', { class: 'num' }, fmtScore(G.testMaxScore({ tasks }))),
+        h('td', { class: 'num' }, maxField(part, G.taskMaxSum(tasks), 'part-' + part.id, 'Höchstpunktzahl ' + part.name)),
         sep
           ? [
               h(
@@ -655,6 +655,46 @@
     );
   }
 
+  /**
+   * Höchstpunktzahl von Hand (2.37, PLANUNG.md BB) für einen Test ohne Teile oder einen Teil: leer = Summe der Aufgaben.
+   * Festgelegt: Hinweis „Aufgaben ergeben …“ und Knopf „aus Aufgaben“.
+   */
+  function maxField(target, sum, key, label) {
+    const fixed = G.fixedMax(target.maxScore);
+    const set = (v) => {
+      if (v === null) delete target.maxScore;
+      else target.maxScore = v;
+      NM.app.commit();
+    };
+    return h(
+      'span',
+      { class: 'inline max-field' },
+      h('input', {
+        class: 'input input-sm max-input' + (fixed !== null ? ' fixed' : ''),
+        type: 'text',
+        inputmode: 'decimal',
+        value: fixed !== null ? fmtScore(fixed) : '',
+        placeholder: fmtScore(sum),
+        'data-max-score': key,
+        'data-focus-key': 'max-' + key,
+        'aria-label': label,
+        title: 'Leer lassen: Summe der Aufgaben (ohne Bonus). Eine eigene Zahl gilt für Notenschlüssel, Prozent, Ausdruck und Beamer.',
+        onchange: (e) => {
+          const raw = e.target.value.trim();
+          if (!raw) return set(null);
+          const v = parseNum(raw);
+          if (!(v > 0)) {
+            e.target.value = fixed !== null ? fmtScore(fixed) : '';
+            return toast('Bitte eine Höchstpunktzahl größer als 0 eingeben oder das Feld leeren.', 'error');
+          }
+          set(v);
+        },
+      }),
+      fixed !== null && fixed !== sum ? h('span', { class: 'chip max-hint', 'data-max-hint': key }, `festgelegt · Aufgaben ergeben ${fmtScore(sum)}`) : null,
+      fixed !== null ? h('button', { class: 'btn btn-sm btn-ghost', 'data-max-reset': key, title: 'Wieder die Summe der Aufgaben verwenden', onclick: () => set(null) }, 'aus Aufgaben') : null
+    );
+  }
+
   function tasksCard(course, db, a) {
     const t = a.test;
     const cat = NM.competencies.forCourse(db, course);
@@ -681,7 +721,15 @@
         'div',
         { class: 'card-head' },
         foldTitle(a, 'tasks', 'Aufgaben'),
-        h('span', { class: 'muted' }, `Höchstpunktzahl ${fmtScore(max)}`, bonusMax ? ` + ${fmtScore(bonusMax)} Bonus` : ''),
+        G.hasParts(t)
+          ? h(
+              'span',
+              { class: 'muted' },
+              `Höchstpunktzahl ${fmtScore(max)}`,
+              bonusMax ? ` + ${fmtScore(bonusMax)} Bonus` : '',
+              G.fixedMax(t.maxScore) !== null ? h('span', { class: 'small', 'data-max-parts-note': '' }, ' · bei Teilen gilt die Höchstpunktzahl je Teil (Karte „Teile“)') : null
+            )
+          : h('span', { class: 'muted inline' }, 'Höchstpunktzahl ', maxField(t, G.taskMaxSum(t.tasks), 'test', 'Höchstpunktzahl des Tests'), bonusMax ? ` + ${fmtScore(bonusMax)} Bonus` : ''),
         // 2.32: Summen je Aufgabe (1a, 1b … → Σ 1) in der Ergebnistabelle und im Ausdruck
         G.hasTaskSums(t)
           ? h(
@@ -719,7 +767,7 @@
         h(
           'div',
           { class: part ? 'task-group' : null },
-          part ? h('div', { class: 'task-group-head' }, h('strong', null, part.name), h('span', { class: 'muted small' }, ` · ${fmtScore(G.testMaxScore({ tasks }))} Punkte`)) : null,
+          part ? h('div', { class: 'task-group-head' }, h('strong', null, part.name), h('span', { class: 'muted small' }, ` · ${fmtScore(G.partMaxScore(t, part))} Punkte`)) : null,
           h('div', { class: 'tasks' }, tasks.map((task) => taskItem(t, task, cat)), add(part, false), add(part, true))
         )
       )

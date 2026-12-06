@@ -1063,6 +1063,15 @@ Ziel: Aus einem Test die anonyme Statistik exportieren, damit die Materialsammlu
   - **Teilaufgaben einklappen:** Knopf „Teilaufgaben einklappen“ bzw. „Teilaufgaben zeigen“ im Kopf der Karte „Ergebnisse“, nur wenn eine Aufgabe mindestens zwei Teilaufgaben hat (`G.hasTaskSums`). Eingeklappt fallen die Spalten 1a, 1b, 1c … weg, übrig bleibt „Σ 1“ (nur Anzeige, Eingabe erst nach dem Aufklappen); Aufgaben ohne Teilaufgaben bleiben Eingabespalten. Eingeklappt gelten die Summen als an, auch wenn „Summen je Aufgabe“ aus ist. Reine Ansicht, je Test und Gerät (`ui.foldedRuns[assessmentId]`), nichts in der Datei. Ausdruck und Beamer bleiben unverändert.
   - **Zeilen tönen:** Jede zweite Zeile der großen Tabellen mit Namen (`.grid-table`: Notenübersicht, Ergebnisse eines Tests, Mitarbeit/EPO, Anwesenheit, Kompetenzen) leicht getönt, auch in der festen Namensspalte; Überfahren mit der Maus und farbige Zellen bleiben sichtbar. Farbe aus den Variablen des Farbschemas (alle sechs Designs). Haken „Jede zweite Zeile tönen“ in Einstellungen → Darstellung, Standard an, je Gerät (`ui.zebraOff: true` = aus).
 
+## BB) Höchstpunktzahl von Hand, auch je Teil (Wunsch vom 06.12.2026, geklärt am 06.12.2026, grill-me Q1–Q6)
+
+- [x] **BB (2.37.0)** – erledigt 06.12.2026 (lokal committet).
+  - **Bedeutung:** Eine festgelegte Höchstpunktzahl ersetzt die Summe der Aufgaben ohne Bonus überall, wo die Gesamtpunktzahl zählt (Notenschlüssel, %, „möglich“, Ausdruck, Beamer, Nachübungs-Statistik). Aufgaben und Σ je Aufgabe bleiben. Punkte über der Zahl wirken wie Bonus (Kappung an der Bestnote), eine höhere Zahl bewertet strenger.
+  - **Bedienung:** Feld „Höchstpunktzahl“ im Kopf der Karte „Aufgaben“; leer = Summe (als Platzhalter). Festgelegt: gelb, Hinweis „festgelegt · Aufgaben ergeben …“, Knopf „aus Aufgaben“.
+  - **Teile:** je Teil ein eigenes Feld in der Karte „Teile“ (`parts[].maxScore`); die Höchstpunktzahl der Arbeit ist die Summe der Teile, `test.maxScore` gilt dann nicht (Hinweis im Kopf). „Summe“: ein Schlüssel über die Summe; „getrennt“: Schlüssel je Teil aus seiner Höchstpunktzahl.
+  - **Feste Zahl:** bleibt bei geänderten Aufgaben und Importen (Moodle, KA-Datei) unverändert.
+  - **Datenformat 6:** ältere Versionen würden mit der Summe rechnen und andere Noten zeigen, deshalb `SCHEMA` 5 → 6.
+
 ## C) Gamification des Pomodoro-Timers (zurückgestellt, erst auf Nachfrage des Nutzers)
 
 **Vor Beginn die offenen Fragen unten mit dem Nutzer klären.** C ergänzt nur Felder → kein neues `SCHEMA`; `migrate()` und `tools/entschluesseln.py` (CSV-Ausgabe) mitziehen.

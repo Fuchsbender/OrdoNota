@@ -467,6 +467,25 @@
     eq('Export: Aufgabe 1 mit Teilaufgaben und Verteilung', [ex.aufgaben[0].aufgabe, ex.aufgaben[0].teilaufgaben.map((t) => t.name), ex.aufgaben[0].teilaufgaben[0].verteilung, ex.reihenfolge], ['1', ['1a', '1b'], { '1': 1, '2': 1, '4': 1 }, ['2', '1']]);
   }
 
+  // ---------- Höchstpunktzahl von Hand (2.37, PLANUNG BB) ----------
+  {
+    const mk = (tasks, extra) => Object.assign({ limit: 50, precision: 1, custom: {}, tasks, results: { x: { scores: { a: 9, b: 7 } } } }, extra);
+    const t20 = mk([{ id: 'a', max: 10 }, { id: 'b', max: 10 }]);
+    const fix = mk([{ id: 'a', max: 12 }, { id: 'b', max: 12 }, { id: 'c', max: 3, bonus: true }], { maxScore: 20 });
+    eq('festgelegt: Höchstpunktzahl 20 statt 24, Summe der Aufgaben bleibt', [G.testMaxScore(fix), G.taskMaxSum(fix.tasks)], [20, 24]);
+    eq('festgelegt: gleicher Schlüssel und gleiche Note wie bei 20 Punkten', [JSON.stringify(G.keyForTest(fix, 'sek1')) === JSON.stringify(G.keyForTest(t20, 'sek1')), G.testResult(fix, 'x', 'sek1').p], [true, G.testResult(t20, 'x', 'sek1').p]);
+    eq('ungültige Werte zählen nicht', [0, -3, '20', NaN, Infinity, true, null].map((v) => G.testMaxScore(Object.assign({}, fix, { maxScore: v }))), [24, 24, 24, 24, 24, 24, 24]);
+    const parts = () => [{ id: 'T', name: 'Theorie', weight: 1 }, { id: 'P', name: 'Praxis', weight: 1 }];
+    const base = (mode) => ({ limit: 50, precision: 1, custom: {}, parts: parts(), partMode: mode, maxScore: 99, tasks: [{ id: 'a', max: 10, partId: 'T' }, { id: 'b', max: 10, partId: 'P' }], results: { x: { scores: { a: 9, b: 7 } } } });
+    const sum = base('sum');
+    sum.parts[0].maxScore = 8;
+    eq('Teile „sum“: Summe der Teile, test.maxScore gilt nicht', [G.testMaxScore(sum), G.partMaxScore(sum, sum.parts[0]), G.testResult(sum, 'x', 'sek1').parts.map((x) => x.max)], [18, 8, [8, 10]]);
+    const sep = base('separate');
+    sep.parts[0].maxScore = 20;
+    const t9of20 = { limit: 50, precision: 1, custom: {}, tasks: [{ id: 'a', max: 20 }], results: { x: { scores: { a: 9 } } } };
+    eq('Teile „separate“: Schlüssel des Teils aus seiner Höchstpunktzahl', [JSON.stringify(G.keyForPart(sep, sep.parts[0], 'sek1')) === JSON.stringify(G.keyForTest(t9of20, 'sek1')), G.testResult(sep, 'x', 'sek1').parts[0].p], [true, G.testResult(t9of20, 'x', 'sek1').p]);
+  }
+
   lines.unshift(fails === 0 ? 'ALLE TESTS BESTANDEN' : fails + ' FEHLGESCHLAGEN');
   
   document.getElementById('out').textContent = lines.join('\n');

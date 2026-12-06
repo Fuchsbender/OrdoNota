@@ -283,8 +283,30 @@
 
   // ---------- Tests ----------
 
+  /** Summe der Höchstpunkte der Aufgaben ohne Bonus. */
+  function taskMaxSum(tasks) {
+    return (tasks || []).reduce((s, t) => s + (t.bonus ? 0 : Number(t.max) || 0), 0);
+  }
+
+  /** Von Hand festgelegte Höchstpunktzahl (seit 2.37, PLANUNG.md BB): Zahl > 0, sonst null. */
+  function fixedMax(v) {
+    return typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : null;
+  }
+
+  /**
+   * Höchstpunktzahl eines Tests: festgelegt (test.maxScore) oder Summe der Aufgaben ohne Bonus.
+   * Mit Teilen: Summe der Teile, jeder Teil festgelegt (part.maxScore) oder aus seinen Aufgaben; test.maxScore gilt dann nicht.
+   */
   function testMaxScore(test) {
-    return (test.tasks || []).reduce((s, t) => s + (t.bonus ? 0 : Number(t.max) || 0), 0);
+    if (hasParts(test)) return test.parts.reduce((s, part) => s + partMaxScore(test, part), 0);
+    const fixed = fixedMax(test.maxScore);
+    return fixed !== null ? fixed : taskMaxSum(test.tasks);
+  }
+
+  /** Höchstpunktzahl eines Teils: festgelegt oder Summe seiner Aufgaben ohne Bonus. */
+  function partMaxScore(test, part) {
+    const fixed = fixedMax(part.maxScore);
+    return fixed !== null ? fixed : taskMaxSum(partTasks(test, part));
   }
 
   // ---------- Summen je Aufgabe (seit 2.32, PLANUNG.md AW) ----------
@@ -377,6 +399,7 @@
       custom: (own ? part.custom : test.custom) || {},
       wholeGrades: own ? !!part.wholeGrades : !!test.wholeGrades,
       tasks: partTasks(test, part),
+      maxScore: fixedMax(part.maxScore) ?? undefined,
       results,
     };
   }
@@ -1033,6 +1056,9 @@
     spreadKey,
     scoreToPoints,
     testMaxScore,
+    taskMaxSum,
+    fixedMax,
+    partMaxScore,
     testResult,
     testStats,
     hasParts,

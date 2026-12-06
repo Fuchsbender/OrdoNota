@@ -35,14 +35,14 @@
   {
     const db = M.migrate(fresh());
     const all = db.courses.flatMap((c) => c.students);
-    ok('Migration: Schema 5, Register angelegt', db.schema === 5 && Array.isArray(db.people));
+    ok('Migration: aktuelles Schema, Register angelegt', db.schema === M.SCHEMA && Array.isArray(db.people));
     ok('Migration: jeder Kurseintrag hat eine eigene Person (nichts zusammengeführt)', all.every((s) => s.personId) && new Set(all.map((s) => s.personId)).size === all.length && db.people.length === all.length);
     ok('Migration: Name aus dem Kurseintrag, Datum der Datenbank', db.people.find((p) => p.id === all[0].personId).last === 'Fischer' && db.people.every((p) => p.created === '2025-08-20'));
     ok('Migration: keine Person ohne Kurs', db.people.every((p) => !p.orphanSince));
     ok('Migration: check ohne Fehler', M.check(db).filter((x) => x.level === 'fehler').length === 0);
     const again = JSON.stringify(M.migrate(JSON.parse(JSON.stringify(db))).people);
     ok('Migration zweimal: Register unverändert', again === JSON.stringify(db.people));
-    ok('Neue Datenbank: leeres Register', Array.isArray(M.newDb().people) && M.newDb().people.length === 0 && M.newDb().schema === 5);
+    ok('Neue Datenbank: leeres Register', Array.isArray(M.newDb().people) && M.newDb().people.length === 0 && M.newDb().schema === M.SCHEMA);
     const demo = M.demoDb();
     ok('Demo: jede Person im Register', demo.courses.every((c) => c.students.every((s) => demo.people.some((p) => p.id === s.personId))));
   }

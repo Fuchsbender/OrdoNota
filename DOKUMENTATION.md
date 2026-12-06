@@ -406,6 +406,10 @@ Jede Aufgabe hat eine **Bezeichnung** (z. B. „A1“; neue Aufgaben werden auto
 
 **Bonus:** Ist der Haken „Bonus“ gesetzt, zählen die Punkte zur erreichten Summe, aber **nicht zur Höchstpunktzahl**. Mehr als die Bestnote ist nicht möglich: Das Ergebnis wird bei 1 bzw. 15 Punkten gekappt. Bonusaufgaben sind gelb markiert.
 
+**Höchstpunktzahl von Hand (seit 2.37):** Normalerweise ist die Höchstpunktzahl die Summe der Aufgaben ohne Bonus. Im Kopf der Karte „Aufgaben“ lässt sie sich überschreiben: Zahl ins Feld „Höchstpunktzahl“ eintragen (leer = Summe der Aufgaben, die als grauer Platzhalter im Feld steht). Die eigene Zahl gilt für Notenschlüssel, Prozent, Ausdruck, Beamer und Nachübung; die Aufgaben und ihre Summen je Aufgabe bleiben, wie sie sind. Ergeben die Aufgaben mehr Punkte als festgelegt, wirken die Punkte darüber wie Bonus (bis zur Bestnote); liegt die Zahl darüber, wird strenger bewertet. Ein festgelegter Wert ist gelb hinterlegt, daneben steht „festgelegt · Aufgaben ergeben …“ und der Knopf **„aus Aufgaben“** zum Zurücksetzen. Er bleibt fest, auch wenn sich Aufgaben ändern oder aus Moodle bzw. einer KA-Datei kommen. **Bei Arbeiten in Teilen** steht das Feld je Teil in der Karte „Teile“ (Spalte „Höchstpunkte“); die Höchstpunktzahl der Arbeit ist dann die Summe der Teile. Gemeinsam bepunktet gilt der Schlüssel über diese Summe, getrennt benotet hat jeder Teil seinen Schlüssel aus seiner eigenen Höchstpunktzahl.
+
+> Die Höchstpunktzahl von Hand braucht OrdoNota ab Version 2.37 auf allen Geräten (Datenformat 6, siehe 21.10).
+
 **Einklappen (seit 2.31):** Der Pfeil vor „Aufgaben“ bzw. „Kompetenzen“ klappt die Karte zu und wieder auf. Zugeklappt bleiben Höchstpunktzahl bzw. Katalog und die Knöpfe im Kopf sichtbar. OrdoNota merkt sich das je Test auf diesem Gerät; neue Tests sind aufgeklappt.
 
 ### 7.3 Ergebnisse eintragen
@@ -663,7 +667,7 @@ Nach einer Arbeit zeigt **„Nachübung …“** im Kopf der Karte „Ergebnisse
 
 ```json
 {
-  "format": "ordonota-statistik", "formatVersion": 1, "app": "2.36.0",
+  "format": "ordonota-statistik", "formatVersion": 1, "app": "2.37.0",
   "arbeit": { "name": "KA 1 – Terme", "datum": "2026-12-06", "bereich": "ka", "stufe": "sek1", "fach": "Mathematik" },
   "katalog": { "id": "mathe-sek1", "version": 2 },
   "teilnehmende": 11, "hoechstpunktzahl": 28,
@@ -1188,7 +1192,7 @@ Intern speichert die App **jede Note als Punktzahl 0–15**. Angezeigt wird je n
 
 ## 15. Notenschlüssel für Tests
 
-Bezeichnungen: **L** = LIMIT in %, **H** = Höchstpunktzahl des Tests (ohne Bonus).
+Bezeichnungen: **L** = LIMIT in %, **H** = Höchstpunktzahl des Tests (ohne Bonus; seit 2.37 auch von Hand festgelegt, bei Teilen die Summe der Teile).
 
 ### 15.1 MSS (identisch mit der bisherigen Excel-Vorlage)
 
@@ -1641,7 +1645,7 @@ Seit 2.0 teilt OrdoNota das Aussehen mit den anderen Ordo-Apps. Es sind weiterhi
   "kdf": "PBKDF2-SHA256",
   "savedAt": "2026-10-14T21:57:03.123Z",
   "device": "Laptop Schule",
-  "app": "2.36.0",
+  "app": "2.37.0",
   "pw":   { "salt": "<b64>", "iter": 600000, "iv": "<b64>", "ct": "<b64: eingepackter Datenschlüssel>" },
   "rec":  { "salt": "<b64>", "iter": 100000, "iv": "<b64>", "ct": "<b64: eingepackter Datenschlüssel>" },
   "data": { "iv": "<b64>", "ct": "<b64: verschlüsseltes JSON des Datenmodells>" }
@@ -1659,12 +1663,12 @@ Seit 2.0 teilt OrdoNota das Aussehen mit den anderen Ordo-Apps. Es sind weiterhi
 
 ## 24. Datenmodell
 
-Entschlüsselter Inhalt (`schema: 5`):
+Entschlüsselter Inhalt (`schema: 6`):
 
 ```js
 {
-  schema: 5,                             // Datenformat (siehe 26.2)
-  savedWith: "2.36.0",                    // App-Version beim letzten Speichern
+  schema: 6,                             // Datenformat (siehe 26.2)
+  savedWith: "2.37.0",                    // App-Version beim letzten Speichern
   created: "<ISO>", savedAt: "<ISO>",
   settings: { autoLockMin, limitSek1, limitMss, precision, testCat: "ka" | "other" /* seit 1.30 */, keepBackups, backupEveryMin, gradeColors,
               tabs: { "<Reiter>": false },   // seit 1.25: ausgeschaltete Reiter (Standard für alle Kurse)
@@ -1736,8 +1740,9 @@ Assessment = {
              tasks: [ { id, name, max, bonus?, moodleNr?, partId?, competencies? } ],   // moodleNr: Fragennummer in Moodle; partId: Teil; competencies (seit 2.9): [ Kennungen aus dem Kurskatalog ], fehlt = keine
              noTaskSums?,                                               // seit 2.32: true = keine Summen je Aufgabe (fehlt = an)
              followPct?,                                                // seit 2.35: Schwelle der Nachübung in % (fehlt = 60)
+             maxScore?,                                                 // seit 2.37: Höchstpunktzahl von Hand (Zahl > 0, fehlt = Summe der Aufgaben ohne Bonus; gilt nur ohne Teile)
              custom: { "<p>": Mindestpunktzahl },
-             parts?: [ { id, name, weight, limit?, precision?, custom?, wholeGrades?, moodle? } ],   // Arbeit in Teilen (seit 1.18)
+             parts?: [ { id, name, weight, limit?, precision?, custom?, wholeGrades?, moodle?, maxScore? } ],   // Arbeit in Teilen (seit 1.18); maxScore (seit 2.37): Höchstpunktzahl des Teils von Hand
              partMode?: "sum" | "separate",                       // gemeinsam bepunktet / getrennt benotet
              results: { "<sid>": { scores: { "<taskId>": Zahl }, status?, signed?, partStatus?, verbal?, showGrade?, ausgleich? } },   // signed: Datum „Unterschrift gesehen“; partStatus: { "<partId>": "fehlt" | "nachschreiben" }; verbal: Verbalbeurteilung (Text, seit 2.3.0, nur bei I-Status wirksam); showGrade: true = Note trotz Verbalbeurteilung auf dem Zettel; ausgleich: true = Nachteilsausgleich gewährt (seit 2.5.0, nur Vermerk)
              moodle?: { importedAt, totalMax,                                     // nur bei Moodle-Import
@@ -1801,7 +1806,7 @@ Für das Zurücklesen der QR-Codes startet das Skript `tests/qr_lesen.py` in ein
 | `tests/kiprompt.test.html` | Anleitung für eine KI (seit 2.29): Beispiele aller drei Vorlagen bestehen die eigene Prüfung und nutzen nur Kennungen des Katalogs, jede sichtbare Kompetenz steht in der Anleitung, „Darum geht es“, Teilkompetenzen, ausgeblendete fehlen, Bereichsregel nur bei mehreren Bereichen, ohne Katalog ohne Kompetenzen, Datenschutzsatz, JSON aus einer Antwort mit Text drumherum; seit 2.30 Regel „Teil statt Kompetenz darüber“ nur bei sichtbaren Teilen | im Browser öffnen |
 | `tests/competencies.test.html` | Kompetenzkataloge: Vorlage Mathe Sek I (12 Kompetenzen, freie id bei zweiter Kopie), Bereinigen (doppelte/ungültige Kennungen, Stufen, Bereich-ids), Fach → Katalog, Anlegen von Kompetenzen, Teilen und Bereichen mit vorgeschlagener Kennung, Kennung ändern nur unbenutzt, Löschen nur unbenutzt, Ausblenden, Katalog löschen nur ohne Kurs, `toggleTask`, Punkte je Kompetenz (Teile, Bonus), Export/Import (Formatprüfung, neu, Ersetzen nur ohne verlorene Kennungen), Migration und Prüfung, Nachschreibtermin; seit 2.11 Auswertung je Person (`evaluate`: Summen, Teil → Kompetenz, Bonus, Status fehlt/Täuschung/ungewertet, leere Aufgabe mit 0, Nachschreibtermin, Schuljahr, Teilstatus bei getrennten Teilen), Stufengrenzen, Kompetenztest; seit 2.12 Verlauf (`history`: Reihenfolge nach Datum, Prozent je Test, Stand = Zelle, „fehlt“ ohne Punkt, Nachschreibtermin mit eigenem Datum), Kurszeile (`dist`) und Register (`personHistory`: Kurs ohne Katalog fällt weg, Schuljahre alt → neu, Stand je Schuljahr); seit 2.21 Katalogangebot (`offerFor`/`takeOffer`: Vorlage, vorhandener Katalog zuerst, „Nicht jetzt“); seit 2.22 Vorlagen Mathe MSS und Chemie Sek I, Stufe am Katalog, Wahl nach Fach und Stufe, `fillTemplateStufe`; seit 2.13 Kompetenzbogen (`sheet`: sicher → „kann“, sonst „weiter“, Bereich), Kompetenzen eines Tests (`testCompetencies`: nur dieser Test, Nachschreibtermin mit eigenen Punkten, „fehlt“ leer) und Förderplan-Hinweis (`openGaps`: nur „noch nicht“ im Schuljahr). `run_tests.py` vergleicht außerdem `vorlagen/kompetenzen/mathe-sek1.json` mit der eingebauten Vorlage | im Browser öffnen; Erklärtexte (seit 2.24: Bereinigen, setzen/leeren, nicht für Teile, Export/Import, `sheet` mit Texten und Aufgaben aus dem letzten Test, `lastTasks`); Texte der Vorlagen (seit 2.25: vollständig, „Ich kann …“, Kopie mit Texten, `fillTemplateTexte` nur in leere Felder, eigene Kompetenzen und fremde Kataloge unberührt); Teile der Leitideen (seit 2.30: 22 Teile nur unter M-L1 bis M-L5, Kennungen ab .1, `fillTemplateTeile` nur fehlende Kennungen, eigene Teile vorn, Version mindestens die der Vorlage bzw. + 1, zweiter Lauf ändert nichts, `migrate`); Netz (seit 2.27: Reihen je Halbjahr wie `evaluate`, fehlende Werte leer, höchstens drei Halbjahre, ausgeblendete Kompetenzen nur mit Wert, Register über Schuljahre mit zwei Kursen im selben Halbjahr; seit 2.28 Netz für den Bogen: Halbjahr davor im Kurs und aus anderen Kursen der Person, Schuljahr davor summiert, ohne Punkte null) |
 | `tests/people.test.html` | Personenregister: Umstellung auf Schema 5 (je Kurseintrag eine eigene Person, nichts zusammengeführt, zweites Öffnen ändert nichts), `ensure` (neue Einträge, Name bei nur einem Kurs, doppelte oder unbekannte Person, „seit … in keinem Kurs“), gleiche Namen, Vorschläge zum Zusammenführen (Name, Mail-Adresse, nicht im selben Kurs), Zusammenführen (auch mehrere Paare nacheinander, `mergePairs`), Trennen, Löschen, `orphansIf`, Strukturprüfung; Nachteilsausgleich (Kürzel, Fächer ohne Groß-/Kleinschreibung, „alle Fächer“, abgelaufen, Anlegen/Ändern/Löschen, Zusammenführen, Migration); Notizverlauf (leer abgelehnt, Reihenfolge, Filter nach Kurs, Ändern, Löschen, Zusammenführen, Trennen nimmt Notizen des Kurses mit, Migration); Förderplan (Pflicht-Schwerpunkt, „Sonstiges“ mit Text, Zeitraum, geltende Fassung, Ändern, Löschen, Zusammenführen, Trennen, Migration) | im Browser öffnen |
-| `tests/model.test.html` | Migration älterer Datenbanken (SCHEMA 1 → 5, Bereich neuer Tests, Kriterienpool, Startbestand ergänzen, Vorlagen, Standardvorlagen), neue Präsentation, Ablehnung neuerer Datenformate, Erhalt unbekannter Felder, Reiterauswahl (`settings.tabs`, `course.tabs`), Reihenfolge der Reiter (`orderTabs`, `moveTab`), Werkzeuge je Kurs (`toolList`, `setTools`, Migration von `course.tools`), Namensliste, einzelne Noten abschalten (`toggleOff`: `a.off` bei eigenen Spalten und EPO, Status bei Tests, „fehlt“ bleibt, Migration von `off`) | im Browser öffnen |
+| `tests/model.test.html` | Migration älterer Datenbanken (SCHEMA 1 → 6, Bereich neuer Tests, Kriterienpool, Startbestand ergänzen, Vorlagen, Standardvorlagen), neue Präsentation, Ablehnung neuerer Datenformate, Erhalt unbekannter Felder, Reiterauswahl (`settings.tabs`, `course.tabs`), Reihenfolge der Reiter (`orderTabs`, `moveTab`), Werkzeuge je Kurs (`toolList`, `setTools`, Migration von `course.tools`), Namensliste, einzelne Noten abschalten (`toggleOff`: `a.off` bei eigenen Spalten und EPO, Status bei Tests, „fehlt“ bleibt, Migration von `off`) | im Browser öffnen |
 | `tests/update.test.html` | Datenbanken früherer Versionen (Prüfstücke 1.1–1.29 in `tests/altdaten/`, je Datenformat mindestens eins): öffnen, Strukturprüfung ohne Fehler, **gleiche Halbjahres- und Jahresnoten wie in der alten Version**, unbekannte Felder bleiben, zweites Öffnen ändert nichts; `NM.model.check` findet kaputte Halbjahre, Bereiche, fehlende Inhalte, doppelte Personen, fehlende Schuljahre und ändert nichts | im Browser öffnen |
 | `tests/moodle.test.html` | CSV-Zerlegung, Erkennen und Zusammenführen von Antworten-/Bewertungen-CSV, bester Versuch, Textvergleich ohne Bewertungen, Zuordnung (Name, gemerkte E-Mail), Übernahme als Test, Import in einen bestehenden Test (Aufgaben ersetzen/behalten, Bezeichnung und Datum übernehmen), „fehlt“, erneuter Import, skalierte Punkte, Import in einen Teil (auch mit Ersetzen), Dateien aus mehreren Ablagen sammeln, Begleitdatei mit roher Cloze-Lücke, nächste Frage bei „kein Treffer“ (seit 2.26.1) | im Browser öffnen |
 | `tests/qr.test.html` | QR-Code: Größe und Codewörter je Version 1–10, kleinste passende Version, Format- und Versions-Bits (Normtabellen), Reed-Solomon (Generatorpolynom, Beispiel „HELLO WORLD“, Nullstellen des Codeworts), Such-, Takt- und Ausrichtungsmuster, Format-Information in der Matrix, Masken, SVG; OrdoScripto: Test-ID laufend, Schüler-IDs (Format, eindeutig, bleiben gleich, neue Personen), je Test neue Pseudonyme, Nachschreibtermin übernimmt IDs, nur Nachschreibende, Import-CSV (Spalten, keine Namen, kein BOM), Einstufung (Standard undifferenziert, Abweichung je Person, Kurs für alle oder mit Abweichungen setzen, Spalte `kurs` = Einstufung je Person, Auswahl je Stufe, GK/LK aus der Kursart), Migration | im Browser öffnen |
@@ -1839,7 +1844,7 @@ In `js/model.js` stehen zwei Nummern:
 | Konstante | Bedeutung | Wann erhöhen |
 |---|---|---|
 | `APP_VERSION` (z. B. `1.29.0`) | Programmversion. Wird beim Speichern in der Datenbank vermerkt und unter Einstellungen angezeigt. Dieselbe Nummer steht als `?v=1.29.0` hinter jeder CSS-/JS-Datei in `index.html`, damit der Browser keine veraltete Fassung aus dem Zwischenspeicher lädt. | bei jeder veröffentlichten Änderung (beide Stellen) |
-| `SCHEMA` (z. B. `5`) | Version des Datenformats (2 seit 1.18: Arbeiten in Teilen; 3 seit 1.20: Präsentationen; 4 seit 1.23: Gruppenpräsentationen; 5 seit 2.4: Personenregister) | nur, wenn eine **ältere** App-Version die neuen Daten falsch verstehen würde (z. B. ein Feld ändert seine Bedeutung) |
+| `SCHEMA` (z. B. `6`) | Version des Datenformats (2 seit 1.18: Arbeiten in Teilen; 3 seit 1.20: Präsentationen; 4 seit 1.23: Gruppenpräsentationen; 5 seit 2.4: Personenregister; 6 seit 2.37: Höchstpunktzahl von Hand) | nur, wenn eine **ältere** App-Version die neuen Daten falsch verstehen würde (z. B. ein Feld ändert seine Bedeutung) |
 
 Öffnet eine App eine Datenbank mit höherem `SCHEMA`, verweigert sie das mit einer Meldung (siehe 21.10). Neue, nur *zusätzliche* Felder brauchen kein neues `SCHEMA`: Ältere Versionen lassen unbekannte Felder unverändert und speichern sie mit.
 
@@ -1873,6 +1878,7 @@ In `js/model.js` stehen zwei Nummern:
 - **Module und Vorlagen (seit 2.34, PLANUNG.md AY):** Logik rein in `js/model.js` (`OPTIONAL_TABS`, `MODULES`, `PRESETS`, `featureOn`, `setFeature`, `applyPreset`, `presetOf`; `settings.modules` in `newDb`/`migrate`). `NM.app.moduleOn(id)` für Einstiege (`js/app.js`), Schritt `renderModules` nach dem Anlegen (`renderCreate`). Auswahl `NM.ui.moduleChooser` mit `MODULE_GROUPS` (Erklärtexte) in `js/ui.js`, genutzt von `renderModules` und `tabsCard` (`js/view-settings.js`, `data-modules-card`). Einstiege: `moodleImport`- und `scriptoPrepare`-Knöpfe sowie `catalogOffer`/`noCatalogHint` in `js/view-tests.js`. Ein neues Modul ohne Reiter: in `MODULES`, `MODULE_GROUPS` und ggf. `PRESETS` eintragen, Einstiege über `moduleOn` prüfen. CSS `.preset-tile*`, `.module-*`, `.auth-card-wide`. E2E `run_modules_check`, Anlegen in `run_launcher_check`.
 - **Beamer eines Tests (seit 2.33, PLANUNG.md AX):** `beamerView` in `js/view-tests.js`: `rangeTable` mit „ab Pkt.“, `fit` verteilt die Balken spaltenweise auf 1–3 `.task-bars` in `.task-bars-wrap` und senkt danach `--dist-h` (Höhe des Notenspiegels), bis `overlay` nicht mehr scrollt; neu bei `resize`. Knopf `data-beamer-tasks`, Taste A, `ui.beamerTasksOff`. CSS `.beamer-bar`, `.task-bars-wrap(.dense)`, `.beamer .stats`. E2E `run_test_beamer_check`.
 - **Summen je Aufgabe (seit 2.32, PLANUNG.md AW):** Rechnung rein in `js/grades.js` (`taskNumber`, `numberRuns`, `hasTaskSums`, `showTaskSums`, `runScore`), nie gespeichert. Ansicht: `taskRuns`, `runEnd`, `runAverage` und Haken `data-task-sums` (`tasksCard`) in `js/view-tests.js`, Spalten `th.nr-sum[data-nr-sum]`, Strich `.nr-end`; Ausdruck `taskRuns`/`runEnd` in `js/print.js` (`taskTable`, Ergebnisliste), CSS `.nr-sum`, `.nr-end`, `.p-nr-sum`, `.p-nr-end`. Feld `test.noTaskSums` (nur `true`, bereinigt in `migrate()`; Anzeige-Schalter, deshalb nicht im Notfallwerkzeug). Tests: `tests/grades.test.html`, E2E `run_task_sums_check`.
+- **Höchstpunktzahl von Hand (seit 2.37, PLANUNG.md BB):** Rechnung rein in `js/grades.js` (`taskMaxSum`, `fixedMax`, `testMaxScore` mit Teilen als Summe von `partMaxScore`, `partAsTest` reicht `part.maxScore` weiter). Feld `maxField` in `js/view-tests.js` (`tasksCard` ohne Teile, `partsCard` je Teil; `data-max-score`, `data-max-hint`, `data-max-reset`, Hinweis `data-max-parts-note`), CSS `.max-field`, `.max-input`. Felder `test.maxScore`, `parts[].maxScore`, bereinigt in `migrate()`, `SCHEMA` 6. Notfallwerkzeug: „x von y Pkt.“. Tests: `tests/grades.test.html`, E2E `run_max_score_check`.
 - **Teilaufgaben einklappen und Zeilen tönen (seit 2.36, PLANUNG.md BA):** Einklappen in `resultsCard` (`js/view-tests.js`: `foldable`, `folded`, `cols`, `toggleFold`, Knopf `data-fold-runs`, `ui.foldedRuns[assessmentId]`); Ausdruck und Beamer unberührt. Tönen: Klasse `body.zebra-rows` in `renderShell` (`js/app.js`) aus `ui.zebraOff`, Haken `data-zebra` in `displayCard` (`js/view-settings.js`), CSS `--zebra` auf `.table.grid-table` (Hintergrund der Zeile, feste Namensspalte eigens). E2E `run_fold_zebra_check`.
 - **Karten einklappen (seit 2.31, PLANUNG.md AV):** `isFolded`/`foldTitle` in `js/view-tests.js` (Knopf `button.card-fold[data-card-fold="tasks"|"comp"]`), genutzt in `tasksCard` (`data-tasks-card`) und `competenciesCard`; Zustand `ui.foldedCards[assessmentId]` nur auf dem Gerät. CSS `.card-title`, `.card-fold`, `.card.folded`. E2E `run_card_fold_check`.
 - **Export „Für OrdoSortis“ (seit 2.15.0, Plan `PLANUNG.md` AK):** Logik rein in `js/sortis.js` (`NM.sortis.exportCsv`, eigene Maskierung ohne BOM und mit `\n`, nicht `NM.util.csv`), Knopf `sortisExport` in `js/view-people.js` (nur bei Kursauswahl, Hinweis „nicht verschlüsselt“). Das Format ändert sich nur nach Absprache mit `../OrdoSortis/docs/KONZEPT.md` 7.1. Tests: `tests/sortis.test.html`, E2E in `run_people_page_check`.
