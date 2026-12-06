@@ -1010,6 +1010,10 @@ Aus der Notiz zum ersten echten Moodle-Import mit Kompetenzen (02.12.2026) und e
 - **Gelbe Zeilen bei Zahllücken:** Der alte `textanfang` aus `moodle.py` (vor dem 02.12.2026) enthielt Zahl- und Textlücken roh (`{1:NUMERICAL:…}`), Moodle schreibt in der CSV `_____`. `parseCompanion` schneidet jetzt vor der ersten Cloze-Lücke ab, so passen auch die alten Begleitdateien. Bei Fragen ohne Treffer zeigt der Dialog die nächstliegende Frage und die Stelle, an der die Texte auseinandergehen.
 - **Startprogramm:** Das App-Fenster startet immer maximiert (`--start-maximized`). Entschieden am 03.12.2026: maximiertes Fenster, kein echtes Vollbild wie F11.
 
+## Bugfix vom 06.12.2026 (2.30.1)
+
+- **Fenster startete nicht maximiert:** Das Startprogramm gab neben `--start-maximized` noch `--window-size=1400,900` mit; Chromium (getestet mit Thorium 138 unter KDE Wayland und X11) nimmt dann die feste Größe. `--window-size` ist gestrichen, die Argumente stehen in `appWindowArgs` (Go-Test `browser_test.go`).
+
 ## C) Gamification des Pomodoro-Timers (zurückgestellt, erst auf Nachfrage des Nutzers)
 
 **Vor Beginn die offenen Fragen unten mit dem Nutzer klären.** C ergänzt nur Felder → kein neues `SCHEMA`; `migrate()` und `tools/entschluesseln.py` (CSV-Ausgabe) mitziehen.

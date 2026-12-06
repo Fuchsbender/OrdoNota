@@ -154,7 +154,7 @@ Statt `index.html` per Doppelklick zu öffnen, können Sie OrdoNota über das **
 | Windows | `OrdoNota.exe` | Doppelklick; Verknüpfung über Rechtsklick → *Senden an* → *Desktop*. Beim ersten Mal: „Weitere Informationen“ → „Trotzdem ausführen“. |
 | macOS | `OrdoNota.app` | in „Programme“ ziehen; beim ersten Mal Rechtsklick → *Öffnen* → *Öffnen*. |
 
-**Ablauf:** Das Programm startet einen kleinen Server, der nur auf diesem Rechner erreichbar ist (`127.0.0.1`, Port 47110), und öffnet Chrome, Edge, Chromium, Thorium oder Brave als App-Fenster mit eigenem Profil, seit 2.26.1 immer maximiert. Fehlt ein solcher Browser, öffnet es den Standardbrowser (auch Firefox/Safari). Beim ersten Start wählen Sie den Datenordner im Ordner-Dialog des Systems; gibt es keinen (z. B. Linux ohne `zenity`/`kdialog`), geben Sie den Pfad ein. Das Programm merkt sich den Ordner. Wird das Fenster geschlossen, beendet sich das Programm nach etwa 15 Sekunden und gibt den Hinweis „geöffnet auf …“ frei. Ein zweiter Start öffnet nur ein weiteres Fenster.
+**Ablauf:** Das Programm startet einen kleinen Server, der nur auf diesem Rechner erreichbar ist (`127.0.0.1`, Port 47110), und öffnet Chrome, Edge, Chromium, Thorium oder Brave als App-Fenster mit eigenem Profil, immer maximiert (seit 2.30.1 zuverlässig). Fehlt ein solcher Browser, öffnet es den Standardbrowser (auch Firefox/Safari). Beim ersten Start wählen Sie den Datenordner im Ordner-Dialog des Systems; gibt es keinen (z. B. Linux ohne `zenity`/`kdialog`), geben Sie den Pfad ein. Das Programm merkt sich den Ordner. Wird das Fenster geschlossen, beendet sich das Programm nach etwa 15 Sekunden und gibt den Hinweis „geöffnet auf …“ frei. Ein zweiter Start öffnet nur ein weiteres Fenster.
 
 **Einstellungen des Startprogramms** (nicht in der Datenbank) liegen in `~/.config/OrdoNota/` (Linux), `%AppData%\OrdoNota\` (Windows) bzw. `~/Library/Application Support/OrdoNota/` (macOS):
 
@@ -1539,7 +1539,7 @@ Das Startprogramm ist das einzige Teil mit Build-Schritt; die App selbst bleibt 
 | `server.go` | HTTP: `/start?t=…` setzt das Zugriffs-Cookie, statische Dateien nur aus `index.html`, `css/`, `js/`, `logo/`, `demo/`, `cards/`, `schrift/` (nie `ref/` o. Ä.), Schnittstelle `/api/…` |
 | `store.go` | Datenordner: nur `notenmanager.nmdb`, `notenmanager.lock.json`, `Sicherungen/notenmanager_*.nmdb`; Schreiben über Hilfsdatei und Umbenennen; Konfliktprüfung über die Änderungszeit |
 | `desktop_linux.go` | Startmenü-Eintrag `OrdoNota.desktop` (Name = Fensterklasse, sonst ordnet KWin das Fenster nicht zu), versteckte Einträge `<Präfix>-127.0.0.1__start-Default.desktop` für die Wayland-app_id (`waylandAppIDs`; hängt am Pfad `/start` der Start-Adresse), alten `ordonota.desktop` entfernen, Menü-Cache erneuern |
-| `config.go`, `browser.go`, `dialog.go` | Einstellungen und Kennwort, Browsersuche (`--app`, eigenes Profil), Ordner-Dialog und Fehlermeldungen mit Bordmitteln (zenity/kdialog, osascript, PowerShell) |
+| `config.go`, `browser.go`, `dialog.go` | Einstellungen und Kennwort, Browsersuche (`--app`, eigenes Profil, maximiert über `appWindowArgs`), Ordner-Dialog und Fehlermeldungen mit Bordmitteln (zenity/kdialog, osascript, PowerShell) |
 | `embed_on.go`, `build.sh` | eingebaute App-Dateien (`-tags embedapp`, `build.sh` kopiert sie nach `launcher/webapp/`) |
 
 **Schnittstelle** (alle Antworten JSON, außer Datenbank/Sicherung: Dateiinhalt):
@@ -1600,7 +1600,7 @@ Seit 2.0 teilt OrdoNota das Aussehen mit den anderen Ordo-Apps. Es sind weiterhi
   "kdf": "PBKDF2-SHA256",
   "savedAt": "2026-10-14T21:57:03.123Z",
   "device": "Laptop Schule",
-  "app": "2.30.0",
+  "app": "2.30.1",
   "pw":   { "salt": "<b64>", "iter": 600000, "iv": "<b64>", "ct": "<b64: eingepackter Datenschlüssel>" },
   "rec":  { "salt": "<b64>", "iter": 100000, "iv": "<b64>", "ct": "<b64: eingepackter Datenschlüssel>" },
   "data": { "iv": "<b64>", "ct": "<b64: verschlüsseltes JSON des Datenmodells>" }
@@ -1623,7 +1623,7 @@ Entschlüsselter Inhalt (`schema: 5`):
 ```js
 {
   schema: 5,                             // Datenformat (siehe 26.2)
-  savedWith: "2.30.0",                    // App-Version beim letzten Speichern
+  savedWith: "2.30.1",                    // App-Version beim letzten Speichern
   created: "<ISO>", savedAt: "<ISO>",
   settings: { autoLockMin, limitSek1, limitMss, precision, testCat: "ka" | "other" /* seit 1.30 */, keepBackups, backupEveryMin, gradeColors,
               tabs: { "<Reiter>": false },   // seit 1.25: ausgeschaltete Reiter (Standard für alle Kurse)
@@ -1856,5 +1856,5 @@ In `js/model.js` stehen zwei Nummern:
 - **Gemeinsames Design (seit 2.0):** nur im Design-Repo ändern und neu verteilen, siehe 22.2. Neue Knöpfe mit `NM.util.icon(name)`, leere Ansichten mit `NM.ui.emptyState`, Dateifelder mit `NM.ui.dropzone`. Farben nur über die Tokens, Maße in `rem`.
 - **Farben und Designs (seit 1.43):** Tokens oben in `css/app.css`: `:root, [data-theme='light']` hell, `[data-theme='dark']` dunkel (davor der `prefers-color-scheme`-Rückfall, bis das Skript läuft), darunter die weiteren Designs als `[data-theme][data-variant='…']`, die nur abweichende Tokens überschreiben. Die Liste steht in `NM.app.THEMES` (`js/app.js`); `applyTheme` löst „Wie das System“ selbst auf (der Modus-Schalter der Kopfzeile ruft `setThemeMode`) (`themeMode`, Listener auf `prefers-color-scheme`) und setzt immer `data-theme` und `data-variant`, `themeVariant` liefert das gewählte Design. Kacheln: `themeTiles` in `js/view-settings.js`; das Timer-Pop-up kopiert beide Attribute (`openTimerPopup`). Ein neues Design: Eintrag in `THEMES` und ein Token-Block in `css/app.css`; `run_theme_check` prüft den Kontrast automatisch.
 - **Änderungen am Datenmodell:** Standardwerte in `NM.model.migrate()` ergänzen, damit bestehende Datenbanken weiter funktionieren. Bei inkompatiblen Änderungen `SCHEMA` erhöhen.
-- **Startprogramm:** Quelltext in `launcher/` (Go, nur Standardbibliothek), Tests `launcher/server_test.go`, `icon_test.go`, `desktop_linux_test.go` (laufen in `run_tests.py` mit, E2E `run_launcher_check`). Neue Schnittstellen immer in `server.go` und `ServerStore` (`js/storage.js`) zugleich, mit derselben Bedeutung wie in `FolderStore`. Ordnerwechsel: `store.pickTarget()` → `{ name, hasDb, same }`, `store.moveTo(ziel, { backups })`, `Store.useTarget(ziel)` (ohne Kopieren); Oberfläche `changeFolder`, `restoreFromFile` in `js/view-settings.js`, `importFromFile`/`NM.app.switchStore` in `js/app.js`, Dateiauswahl `NM.util.pickFile`. Neue Ordner mit App-Dateien in `staticAllowed` (`server.go`) und in `build.sh` eintragen. Bauen: `launcher/build.sh`.
+- **Startprogramm:** Quelltext in `launcher/` (Go, nur Standardbibliothek), Tests `launcher/server_test.go`, `icon_test.go`, `desktop_linux_test.go`, `browser_test.go` (laufen in `run_tests.py` mit, E2E `run_launcher_check`). Neue Schnittstellen immer in `server.go` und `ServerStore` (`js/storage.js`) zugleich, mit derselben Bedeutung wie in `FolderStore`. Ordnerwechsel: `store.pickTarget()` → `{ name, hasDb, same }`, `store.moveTo(ziel, { backups })`, `Store.useTarget(ziel)` (ohne Kopieren); Oberfläche `changeFolder`, `restoreFromFile` in `js/view-settings.js`, `importFromFile`/`NM.app.switchStore` in `js/app.js`, Dateiauswahl `NM.util.pickFile`. Neue Ordner mit App-Dateien in `staticAllowed` (`server.go`) und in `build.sh` eintragen. Bauen: `launcher/build.sh`.
 - **Neue Version einspielen:** Programmordner (`index.html`, `css/`, `js/`) ersetzen; für das Startprogramm mit eingebauten Dateien vorher `launcher/build.sh` laufen lassen. Der Datenordner bleibt unberührt. Vorher eine Sicherung anlegen.

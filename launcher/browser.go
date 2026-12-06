@@ -63,17 +63,23 @@ func findBrowser(custom string) string {
 	return ""
 }
 
-// openAppWindow startet den Browser mit eigenem Profil. Der Prozess läuft, bis das Fenster zu ist.
-func openAppWindow(browser, profile, url string) (*exec.Cmd, error) {
-	cmd := exec.Command(browser,
-		"--app="+url,
-		"--user-data-dir="+profile,
+// appWindowArgs liefert die Startargumente für das App-Fenster.
+// Kein --window-size: Chromium nimmt dann die feste Größe statt des maximierten
+// Fensters, --start-maximized wirkt sonst nicht (2.30.1).
+func appWindowArgs(profile, url string) []string {
+	return []string{
+		"--app=" + url,
+		"--user-data-dir=" + profile,
 		"--no-first-run",
 		"--no-default-browser-check",
 		"--class=OrdoNota",
-		"--window-size=1400,900", // Größe nach dem Verkleinern
-		"--start-maximized",      // startet immer bildschirmfüllend (2.26.1)
-	)
+		"--start-maximized", // startet immer bildschirmfüllend
+	}
+}
+
+// openAppWindow startet den Browser mit eigenem Profil. Der Prozess läuft, bis das Fenster zu ist.
+func openAppWindow(browser, profile, url string) (*exec.Cmd, error) {
+	cmd := exec.Command(browser, appWindowArgs(profile, url)...)
 	hideConsole(cmd)
 	return cmd, cmd.Start()
 }
