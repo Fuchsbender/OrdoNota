@@ -649,6 +649,116 @@
     };
   }
 
+  // ---------- Nachübung: Empfehlung je Aufgabe und anonyme Statistik (seit 2.35, PLANUNG.md AZ) ----------
+
+  const FOLLOW_PCT = 60; // Standard: unter 60 % der Punkte einer Aufgabe → Übung
+  const WEAK_QUOTE = 0.5; // Lösungsquote darunter = „schwach“
+
+  /** Schwelle des Tests in Prozent (test.followPct, fehlt oder ungültig = 60). */
+  function followPct(test) {
+    const v = Number(test.followPct);
+    return v > 0 && v <= 100 ? v : FOLLOW_PCT;
+  }
+
+  /**
+   * Nachübung je Aufgabe (1, 2, 3 … über numberRuns, bei Teilen je Teil; reine Bonusaufgaben ohne Empfehlung).
+   * Ø und Quote nur aus gewerteten Personen mit Punkten (ohne Status, wie „Ø gelöst“); eine Empfehlung bekommt
+   * jede Person ohne Status oder mit „nicht gewertet“, die in der Aufgabe Punkte hat und unter der Grenze liegt.
+   * @returns { pct, n, units: [{ key, nr, name, part, tasks, max, limit, n, avg, quote, below, weak }], order: [key], persons: { sid: [key] } }
+   */
+  function followUp(test, studentIds, pct = followPct(test)) {
+    const res = test.results || {};
+    const active = studentIds.filter((id) => {
+      const st = (res[id] || {}).status;
+      return !st || st === 'ungewertet';
+    });
+    const counted = new Set(active.filter((id) => (res[id] || {}).status !== 'ungewertet'));
+    const units = [];
+    for (const g of taskGroups(test)) {
+      for (const run of numberRuns(g.tasks)) {
+        const max = testMaxScore({ tasks: run.tasks });
+        if (!max) continue;
+        units.push({ key: run.tasks[0].id, nr: run.nr, name: run.nr !== null ? 'Aufgabe ' + run.nr : run.tasks[0].name || 'Aufgabe', part: g.part ? g.part.name : null, tasks: run.tasks, max });
+      }
+    }
+    const persons = {};
+    const withScore = new Set();
+    for (const u of units) {
+      u.limit = round2((u.max * pct) / 100);
+      const vals = [];
+      u.below = 0;
+      for (const id of active) {
+        const v = runScore((res[id] || {}).scores, u.tasks);
+        if (v === null) continue;
+        if (counted.has(id)) {
+          vals.push(v);
+          withScore.add(id);
+        }
+        if (v < u.limit) {
+          (persons[id] = persons[id] || []).push(u.key);
+          if (counted.has(id)) u.below++;
+        }
+      }
+      u.n = vals.length;
+      u.avg = vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : null;
+      u.quote = u.avg === null ? null : u.avg / u.max;
+      u.weak = u.quote !== null && u.quote < WEAK_QUOTE;
+    }
+    const order = units
+      .slice()
+      .sort((a, b) => Number(b.weak) - Number(a.weak) || (a.quote === null ? 2 : a.quote) - (b.quote === null ? 2 : b.quote))
+      .map((u) => u.key);
+    return { pct, n: withScore.size, units, order, persons };
+  }
+
+  /**
+   * Anonyme Statistik für die Materialsammlung (Format „ordonota-statistik“ Version 1, DOKUMENTATION.md 7.14).
+   * Keine Namen, keine IDs von Personen. meta: { app, name, datum, bereich, stufe, fach, katalog: { id, version } | null }
+   */
+  function followUpExport(test, studentIds, level, meta) {
+    const fu = followUp(test, studentIds);
+    const res = test.results || {};
+    const counted = studentIds.filter((id) => !(res[id] || {}).status);
+    const pctOf = (avg, max) => (avg === null || !max ? null : Math.round((avg / max) * 1000) / 10);
+    const union = (tasks) => [...new Set(tasks.flatMap((t) => t.competencies || []))];
+    const st = testStats(test, studentIds, level);
+    const spiegel = {};
+    for (const [p, c] of Object.entries(st.counts)) spiegel[label(Number(p), level)] = c;
+    const aufgabe = (u) => ({
+      aufgabe: u.nr !== null ? u.nr : u.name,
+      teil: u.part,
+      punkte: u.max,
+      durchschnitt: u.avg === null ? null : round2(u.avg),
+      quoteProzent: pctOf(u.avg, u.max),
+      grenzePunkte: u.limit,
+      unterGrenze: u.below,
+      schwach: u.weak,
+      kompetenzen: union(u.tasks),
+      teilaufgaben: u.tasks.map((t) => {
+        const vals = counted.map((id) => ((res[id] || {}).scores || {})[t.id]).filter((v) => v !== null && v !== undefined && v !== '' && !Number.isNaN(Number(v))).map(Number);
+        const verteilung = {};
+        for (const v of vals.sort((a, b) => a - b)) verteilung[String(v)] = (verteilung[String(v)] || 0) + 1;
+        const avg = vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : null;
+        return { name: t.name || '', punkte: Number(t.max) || 0, bonus: !!t.bonus, durchschnitt: avg === null ? null : round2(avg), quoteProzent: pctOf(avg, Number(t.max)), verteilung, kompetenzen: t.competencies || [] };
+      }),
+    });
+    const byKey = new Map(fu.units.map((u) => [u.key, u]));
+    return {
+      format: 'ordonota-statistik',
+      formatVersion: 1,
+      app: meta.app,
+      arbeit: { name: meta.name, datum: meta.datum, bereich: meta.bereich, stufe: level, fach: meta.fach || '' },
+      katalog: meta.katalog || null,
+      teilnehmende: fu.n,
+      hoechstpunktzahl: testMaxScore(test),
+      notenspiegel: spiegel,
+      schwelleProzent: fu.pct,
+      schwachUnterProzent: WEAK_QUOTE * 100,
+      aufgaben: fu.units.map(aufgabe),
+      reihenfolge: fu.order.map((k) => aufgabe(byKey.get(k)).aufgabe),
+    };
+  }
+
   // ---------- EPO / Mitarbeit ----------
 
   const EPO_RATINGS = ['++', '+', '0', '-', '--'];
@@ -935,6 +1045,10 @@
     hasTaskSums,
     showTaskSums,
     runScore,
+    FOLLOW_PCT,
+    followPct,
+    followUp,
+    followUpExport,
     partAsTest,
     keyForPart,
     partStats,

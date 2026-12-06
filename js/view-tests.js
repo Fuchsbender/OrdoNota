@@ -352,6 +352,11 @@
   }
 
   /** Alle Ausdrucke eines Tests in einem Auswahlfenster. */
+  /** Gibt es mindestens eine Empfehlung für eine Nachübung? (Druckarten nur dann) */
+  function hasFollow(course, a) {
+    return Object.keys(G.followUp(a.test, M.activeStudents(course).map((s) => s.id)).persons).length > 0;
+  }
+
   function printButton(course, a) {
     const t = a.test;
     const ka = a.cat === 'ka';
@@ -361,6 +366,8 @@
       { id: 'key', icon: 'chart-bar', label: 'Notenschlüssel und Notenspiegel', group: 'teacher', tip: 'Punktschwellen je Note und Verteilung der Noten mit Statistik und Drittelparagraph – ohne Namen, z. B. für Klassenbuch oder Fachleitung.', run: () => NM.print.test(course, a, 'key') },
       { id: 'students', icon: 'scissors', label: 'Ergebniszettel zum Ausschneiden', group: 'students', tip: 'Je Person ein Abschnitt mit erreichten und möglichen Punkten je Aufgabe, Prozent und Note – mehrere pro Blatt. Bei I-Status mit Verbalbeurteilung steht der Text statt Prozent und Note.', run: () => NM.print.test(course, a, 'students') },
       NM.scripto.dataOf(course, a) ? { id: 'scripto', icon: 'bookmark', label: 'Trennblätter für OrdoScripto', group: 'teacher', tip: 'Je Person eine A4-Seite mit Name, Klasse und QR-Code (Test- und Schüler-ID) – vor die Arbeit legen und mit einscannen; wahlweise nur für die Nachschreibenden.', run: () => scriptoPrint(course, a) } : null,
+      hasFollow(course, a) ? { id: 'follow-list', icon: 'list-check', label: 'Nachübung – Liste', group: 'teacher', tip: 'Je Person die Aufgaben, bei denen sie unter der Schwelle aus „Nachübung …“ liegt (mit erreichten Punkten) – zum Zuweisen der Moodle-Übungen.', run: () => NM.print.followUp(course, a, 'list') } : null,
+      hasFollow(course, a) ? { id: 'follow-slips', icon: 'scissors', label: 'Nachübung – Zettel', group: 'students', tip: 'Je Person ein Abschnitt mit den empfohlenen Übungen zu den Aufgaben, erreichten und möglichen Punkten – mehrere pro Blatt. Nur Personen mit Empfehlung.', run: () => NM.print.followUp(course, a, 'slips') } : null,
       NM.moodle.hasData(t) ? { id: 'moodle', icon: 'message', label: 'Moodle-Rückmeldung je Person', group: 'students', tip: 'Je Person eine Seite mit Frage, gegebener Antwort, Lösung und Punkten; Note wahlweise, Felder für Datum und Unterschrift.', run: () => moodlePrint(course, a) } : null,
     ]);
   }
@@ -1131,6 +1138,10 @@
                 { class: 'btn btn-sm', 'data-makeup-all': '', 'aria-pressed': String(showAll), title: showAll ? `Nur Personen zeigen, die in „${orig.name}“ fehlen oder nachschreiben` : 'Alle Personen des Kurses zeigen', onclick: toggleAll },
                 showAll ? 'Nur Nachschreibende' : `Alle zeigen (${everyone.length})`
               )
+            : null,
+          // 2.35: Nachübung – Empfehlung je Aufgabe und anonyme Statistik für die Materialsammlung
+          max && everyone.some((s) => G.hasTestEntry(t, s.id))
+            ? h('button', { class: 'btn btn-sm', 'data-follow-up': '', title: 'Welche Aufgaben liefen schlecht, wer sollte eine Moodle-Übung dazu machen? Mit anonymer Statistik zum Speichern', onclick: () => followDialog(course, a) }, icon('chart-bar'), ' Nachübung …')
             : null
         ),
         h('span', { class: 'muted small' }, 'Enter/↓ springt zur nächsten Person, Tab zur nächsten Aufgabe')
@@ -1552,6 +1563,92 @@
   }
 
   /** Durchschnittlich erreichte Punkte einer Aufgabe (nur eingetragene, gewertete Werte); null = keine. */
+  // ---------- Nachübung (seit 2.35, PLANUNG.md AZ) ----------
+
+  /** Meta-Angaben für den anonymen Export (ohne Namen). */
+  function followMeta(course, a) {
+    const db = NM.app.db();
+    const cat = NM.competencies.forCourse(db, course);
+    return { app: M.APP_VERSION, name: a.name || 'Test', datum: a.date || '', bereich: a.cat === 'ka' ? 'ka' : 'sonstige', fach: course.fach || '', katalog: cat ? { id: cat.id, version: cat.version || 1 } : null };
+  }
+
+  /** Dialog „Nachübung“: Schwelle, Vorschau je Aufgabe, Statistik speichern; Ausdrucke über „Drucken …“. */
+  async function followDialog(course, a) {
+    const t = a.test;
+    const level = G.courseLevel(course);
+    const box = h('div', { 'data-follow-box': '' });
+    const pctIn = h('input', { type: 'number', class: 'input input-sm', min: 5, max: 100, step: 5, value: G.followPct(t), 'data-follow-pct': '', 'aria-label': 'Schwelle in Prozent' });
+    const draw = () => {
+      const fu = G.followUp(t, M.statStudents(course).map((s) => s.id));
+      const all = G.followUp(t, M.activeStudents(course).map((s) => s.id));
+      const byKey = new Map(fu.units.map((u) => [u.key, u]));
+      const nPers = Object.keys(all.persons).length;
+      box.replaceChildren(
+        fu.units.length
+          ? h(
+              'div',
+              { class: 'table-wrap short' },
+              h(
+                'table',
+                { class: 'table compact' },
+                h('thead', null, h('tr', null, h('th', null, 'Aufgabe'), h('th', { class: 'num' }, 'Pkt.'), h('th', { class: 'num' }, 'Ø'), h('th', { class: 'num' }, 'gelöst'), h('th', { class: 'num' }, 'Übung unter'), h('th', { class: 'num' }, 'Anzahl'), h('th', null, ''))),
+                h(
+                  'tbody',
+                  null,
+                  fu.order.map((k) => {
+                    const u = byKey.get(k);
+                    return h(
+                      'tr',
+                      { 'data-follow-unit': u.nr !== null ? u.nr : u.name, class: u.weak ? 'follow-weak' : null },
+                      h('td', null, h('strong', null, u.name), u.part ? h('span', { class: 'muted small' }, ' · ' + u.part) : null, h('span', { class: 'muted small' }, ' ' + u.tasks.map((x) => x.name).join(', '))),
+                      h('td', { class: 'num' }, fmtScore(u.max)),
+                      h('td', { class: 'num' }, u.avg === null ? '–' : fmtNum(u.avg, 1)),
+                      h('td', { class: 'num' }, u.quote === null ? '–' : fmtNum(u.quote * 100, 0) + ' %'),
+                      h('td', { class: 'num' }, fmtScore(u.limit) + ' P.'),
+                      h('td', { class: 'num strong' }, u.below || ''),
+                      h('td', null, u.weak ? h('span', { class: 'tag follow-tag' }, 'schwach') : null)
+                    );
+                  })
+                )
+              )
+            )
+          : h('p', { class: 'muted' }, 'Noch keine Aufgaben mit Punkten.'),
+        h('p', { class: 'small' }, nPers ? `${nPers} ${nPers === 1 ? 'Person bekommt' : 'Personen bekommen'} mindestens eine Übung empfohlen. Liste und Zettel stehen unter „Drucken …“.` : 'Niemand liegt unter der Schwelle.'),
+        h('p', { class: 'muted small' }, `„schwach“: im Schnitt weniger als die Hälfte gelöst. Oben stehen die schwachen Aufgaben, dann nach Lösungsquote. Teilaufgaben wie 1a, 1b … zählen zusammen als Aufgabe 1. Ø und „gelöst“ ohne Personen mit I-Status, „nicht gewertet“ oder einem Status.`)
+      );
+    };
+    pctIn.addEventListener('change', () => {
+      const v = Math.round(Number(String(pctIn.value).replace(',', '.')));
+      if (v >= 5 && v <= 100 && v !== G.FOLLOW_PCT) t.followPct = v;
+      else delete t.followPct;
+      pctIn.value = G.followPct(t);
+      NM.app.commit({ render: false });
+      draw();
+    });
+    draw();
+    const save = () => {
+      const data = G.followUpExport(t, M.statStudents(course).map((s) => s.id), level, followMeta(course, a));
+      NM.util.download(`${(a.name || 'Test').replace(/[\\/:*?"<>|]+/g, '-')} (Statistik).json`, JSON.stringify(data, null, 2), 'application/json;charset=utf-8');
+      toast('Statistik gespeichert – ohne Namen. Für die Materialsammlung: Nachübung mit Moodle bauen.', 'info', 5000);
+    };
+    await modal({
+      title: 'Nachübung: ' + (a.name || 'Test'),
+      wide: true,
+      body: h(
+        'div',
+        null,
+        h('p', { class: 'small' }, 'Wer bei einer Aufgabe unter der Schwelle bleibt, bekommt eine Übung zu dieser Aufgabe empfohlen, z. B. einen Moodle-Test mit unbegrenzten Versuchen und Lösungshinweisen.'),
+        h('label', { class: 'inline follow-pct' }, 'Übung empfehlen unter', pctIn, '% der Punkte einer Aufgabe'),
+        box,
+        h('p', { class: 'muted small' }, '„Statistik speichern“ schreibt eine anonyme Datei (ohne Namen): je Aufgabe Punkte, Schnitt, Lösungsquote, Punkteverteilung, Kompetenzen und die Empfehlung. Daraus baut die Materialsammlung passende Moodle-Aufgaben.')
+      ),
+      buttons: [
+        { label: 'Statistik speichern', value: 'save', validate: () => (save(), false) },
+        { label: 'Schließen', value: true, kind: 'primary' },
+      ],
+    });
+  }
+
   /** „Ø gelöst“ einer Aufgabe mit Teilaufgaben in Prozent (2.32); wie taskAverage nur Personen mit Punkten. */
   function runAverage(t, students, tasks) {
     const max = G.testMaxScore({ tasks });

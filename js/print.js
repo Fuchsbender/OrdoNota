@@ -1151,5 +1151,69 @@
     );
   }
 
-  NM.print = { test, moodle, competencySheet, scripto, pres, presGuide, groups, epo, epoSlips, seating, attendance, course, studentsDialog };
+  /**
+   * Nachübung (seit 2.35, PLANUNG.md AZ): Empfehlung je Aufgabe nach der Schwelle des Tests.
+   * mode 'list' = Liste für die Lehrkraft, 'slips' = Zettel zum Austeilen; nur Personen mit Empfehlung.
+   */
+  function followUp(course, a, mode) {
+    const t = a.test;
+    const students = M.activeStudents(course);
+    const fu = G.followUp(t, students.map((s) => s.id));
+    const byKey = new Map(fu.units.map((u) => [u.key, u]));
+    const rank = new Map(fu.order.map((k, i) => [k, i]));
+    const who = students.filter((s) => fu.persons[s.id]);
+    const unitsOf = (s) => fu.persons[s.id].slice().sort((x, y) => rank.get(x) - rank.get(y)).map((k) => byKey.get(k));
+    const got = (s, u) => G.runScore((t.results[s.id] || {}).scores, u.tasks);
+    const label = (u) => u.name + (u.part ? ' (' + u.part + ')' : '');
+    const rule = `Übung empfohlen unter ${fmtNum(fu.pct, 0)} % der Punkte einer Aufgabe`;
+    if (mode === 'list') {
+      const weak = fu.order.map((k) => byKey.get(k)).filter((u) => u.weak);
+      return doPrint(
+        `${a.name} – Nachübung`,
+        h(
+          'div',
+          { class: 'p-page' },
+          header(course, a.name + ' – Nachübung', rule, { half: a.half, date: a.date, dateLabel: 'Testdatum' }),
+          weak.length ? h('p', null, h('strong', null, 'Schwach (im Schnitt weniger als die Hälfte gelöst): '), weak.map((u) => `${label(u)} ${fmtNum(u.quote * 100, 0)} %`).join(' · ')) : null,
+          h(
+            'table',
+            { class: 'p-table p-full p-follow' },
+            h('thead', null, h('tr', null, h('th', null, 'Nr.'), h('th', null, 'Name'), h('th', null, 'Übung zu'), h('th', null, 'Erledigt'))),
+            h(
+              'tbody',
+              null,
+              who.map((s, i) =>
+                h(
+                  'tr',
+                  null,
+                  h('td', { class: 'n' }, i + 1),
+                  h('td', null, pname(s)),
+                  h('td', null, unitsOf(s).map((u) => `${label(u)}: ${fmtScore(got(s, u))}/${fmtScore(u.max)}`).join(' · ')),
+                  h('td', null, '')
+                )
+              )
+            )
+          ),
+          h('p', { class: 'p-note' }, `${who.length} von ${students.length} Personen mit Empfehlung.`)
+        )
+      );
+    }
+    const slips = who.map((s) =>
+      h(
+        'div',
+        { class: 'p-slip' },
+        header(course, a.name + ' – Nachübung', null, { compact: true, person: M.studentName(s), date: a.date }),
+        h('p', null, 'Bitte übe diese Aufgaben noch einmal, z. B. mit der Moodle-Übung dazu:'),
+        h(
+          'table',
+          { class: 'p-table p-slip-table' },
+          h('tr', null, h('th', null, 'Aufgabe'), h('th', null, 'erreicht'), h('th', null, 'möglich')),
+          unitsOf(s).map((u) => h('tr', null, h('td', null, label(u) + (u.nr !== null && u.tasks.length > 1 ? ' (' + u.tasks.map((x) => x.name).join(', ') + ')' : '')), h('td', { class: 'n' }, fmtScore(got(s, u))), h('td', { class: 'n' }, fmtScore(u.max))))
+        )
+      )
+    );
+    return doPrint(`${a.name} – Nachübung (Zettel)`, h('div', { class: 'p-slips' }, slips));
+  }
+
+  NM.print = { test, followUp, moodle, competencySheet, scripto, pres, presGuide, groups, epo, epoSlips, seating, attendance, course, studentsDialog };
 })((globalThis.NM = globalThis.NM || {}));

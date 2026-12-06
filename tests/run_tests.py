@@ -1546,6 +1546,66 @@ def run_modules_check(br, base):
     report("Module: keine Browserfehler", not br.errors, "; ".join(br.errors)[:300])
 
 
+def run_follow_up_check(br, base):
+    print("Nachübung (2.35): Dialog, Schwelle, anonymer Export, Liste und Zettel:")
+    br.call("Emulation.setDeviceMetricsOverride", width=1440, height=1000, deviceScaleFactor=1, mobile=False)
+    br.open(f"{base}/index.html?demo")
+    br.wait(APP_READY, 30)
+    br.errors = []
+    res = br.eval("""(async () => {
+        const wait = (ms = 250) => new Promise((r) => setTimeout(r, ms));
+        const db = NM.app.db(), out = {};
+        const c = db.courses[0];
+        const a = c.assessments.find((x) => x.kind === 'test' && !x.makeupOf && !x.ungraded && !NM.grades.hasParts(x.test));
+        const t = a.test;
+        const names = ['1a', '1b', '2', '3a', '3b'];
+        t.tasks.forEach((x, i) => { x.name = names[i] || 'Bonus'; });
+        NM.app.state.ui.testId[c.id] = a.id;
+        NM.app.select({ courseId: c.id, tab: 'tests' }); await wait();
+        // Download abfangen
+        let file = null; const dl = NM.util.download; NM.util.download = (name, text) => { file = { name, text }; };
+        document.querySelector('[data-follow-up]').click(); await wait();
+        const dlg = () => document.querySelector('dialog.modal');
+        const rows = () => [...dlg().querySelectorAll('[data-follow-unit]')].map((tr) => tr.dataset.followUnit);
+        out.rows = rows().length >= 3 && rows().includes('1') && rows().includes('2');
+        const fu = NM.grades.followUp(t, NM.model.statStudents(c).map((s) => s.id));
+        out.order = rows().join() === fu.order.map((k) => fu.units.find((u) => u.key === k)).map((u) => u.nr !== null ? u.nr : u.name).join();
+        const pct = dlg().querySelector('[data-follow-pct]');
+        pct.value = '80'; pct.dispatchEvent(new Event('change')); await wait();
+        out.pct = t.followPct === 80;
+        [...dlg().querySelectorAll('.modal-actions .btn')].find((b) => b.textContent === 'Statistik speichern').click(); await wait();
+        const data = file && JSON.parse(file.text);
+        const names2 = NM.model.activeStudents(c).flatMap((s) => [s.last || s.lastName || '', s.first || s.firstName || '']).filter((x) => x && x.length > 2);
+        out.export = !!data && data.format === 'ordonota-statistik' && data.schwelleProzent === 80 && file.name.endsWith('(Statistik).json') && data.aufgaben.length === fu.units.length && !names2.some((n) => file.text.includes(n)) && !NM.model.activeStudents(c).some((s) => file.text.includes(s.id) || (s.personId && file.text.includes(s.personId)));
+        out.stillOpen = !!dlg();
+        [...dlg().querySelectorAll('.modal-actions .btn')].find((b) => b.textContent === 'Schließen').click(); await wait();
+        NM.util.download = dl;
+        // Druckarten
+        document.querySelector('[data-print-menu]').click(); await wait();
+        out.menu = !!document.querySelector('dialog .print-option[data-print="follow-list"]') && !!document.querySelector('dialog .print-option[data-print="follow-slips"]');
+        document.querySelector('dialog .modal-actions .btn').click(); await wait();
+        const origPrint = window.print; window.print = () => {};
+        try {
+          const all = NM.grades.followUp(t, NM.model.activeStudents(c).map((s) => s.id));
+          const n = Object.keys(all.persons).length;
+          NM.print.followUp(c, a, 'list');
+          const pr = document.getElementById('print-root');
+          out.list = pr.querySelectorAll('.p-follow tbody tr').length === n && pr.textContent.includes('80 %');
+          NM.print.followUp(c, a, 'slips');
+          out.slips = document.getElementById('print-root').querySelectorAll('.p-slip').length === n;
+          document.body.classList.remove('printing');
+        } finally { window.print = origPrint; }
+        // Schwelle zurück auf Standard: Feld weg
+        delete t.followPct; NM.model.migrate(db);
+        out.migrate = !('followPct' in t);
+        return out; })()""")
+    for k, v in (res or {}).items():
+        report(f"Nachübung: {k}", v is True, str(v))
+    if not res:
+        report("Nachübung: Ablauf", False, "; ".join(br.errors))
+    report("Nachübung: keine Browserfehler", not br.errors, "; ".join(br.errors)[:300])
+
+
 def run_tests_view_check(br, base):
     print("Tests-Reiter (Breite, Unterschrift bei Klassenarbeiten):")
     br.call("Emulation.setDeviceMetricsOverride", width=2560, height=1300, deviceScaleFactor=1, mobile=False)
@@ -4976,7 +5036,7 @@ def main():
         run_epo_material_check, run_epo_presets_check, run_epo_show_check, run_attendance_check, run_epo_tiles_check, run_print_head_check,
         run_draw_check, run_draw_pools_check, run_random_check, run_timer_check, run_tools_layout_check,
         run_tools_menu_check, run_terms_tool_check, run_pomodoro_check, run_transition_check, run_sidebar_check,
-        run_tests_view_check, run_competency_check, run_card_fold_check, run_task_sums_check, run_test_beamer_check, run_modules_check, run_task_add_click_check, run_makeup_check, run_verbal_check, run_ausgleich_check, run_notes_check, run_foerder_check, run_people_check, run_people_page_check, run_unreachable_check,
+        run_tests_view_check, run_competency_check, run_card_fold_check, run_task_sums_check, run_test_beamer_check, run_modules_check, run_follow_up_check, run_task_add_click_check, run_makeup_check, run_verbal_check, run_ausgleich_check, run_notes_check, run_foerder_check, run_people_check, run_people_page_check, run_unreachable_check,
         run_tabs_check, run_tab_order_check, run_overview_fold_check, run_overview_off_check, run_settings_layout_check,
         run_theme_check, run_demo_link_check, run_sleep_lock_check, run_old_db_check, run_parts_check, run_print_menu_check,
         run_pres_check, run_group_check, run_groups_tab_check, run_moodle_check, run_moodle_comp_check, run_ai_prompt_check, run_competency_tab_check, run_comp_offer_check, run_ka_import_check, run_competency_history_check, run_competency_heat_check, run_competency_net_check, run_competency_print_check, run_comp_sheet_net_check, run_comp_texts_check, run_scripto_check,

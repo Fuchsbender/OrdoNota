@@ -437,6 +437,36 @@
     eq('Teile: Gruppen nur innerhalb eines Teils', G.hasTaskSums(parts), false);
   }
 
+  // ---------- Nachübung (2.35, PLANUNG AZ) ----------
+  {
+    const T = (id, name, max, bonus) => ({ id, name, max, bonus });
+    const test = {
+      tasks: [T('a', '1a', 4), T('b', '1b', 6), T('c', '2', 10), T('d', 'Bonus', 2, true)],
+      results: {
+        p1: { scores: { a: 4, b: 6, c: 9, d: 2 } },
+        p2: { scores: { a: 1, b: 2, c: 8 } },
+        p3: { scores: { a: 2, b: 1, c: 2 } },
+        p4: { scores: { a: 0 }, status: 'fehlt' },
+        p5: { scores: { a: 1, b: 1, c: 10 }, status: 'ungewertet' },
+        p6: { scores: {} },
+      },
+    };
+    const ids = ['p1', 'p2', 'p3', 'p4', 'p5', 'p6'];
+    eq('Schwelle: Standard 60, eigener Wert, ungültig = 60', [G.followPct({}), G.followPct({ followPct: 75 }), G.followPct({ followPct: 0 }), G.followPct({ followPct: 'x' })], [60, 75, 60, 60]);
+    const fu = G.followUp(test, ids);
+    eq('Einheiten: Aufgabe 1 und 2, reine Bonusaufgabe ohne Empfehlung', fu.units.map((u) => [u.name, u.max, u.limit]), [['Aufgabe 1', 10, 6], ['Aufgabe 2', 10, 6]]);
+    eq('Ø und Quote nur gewertete mit Punkten (p1–p3), unter der Grenze gezählt', fu.units.map((u) => [u.n, Math.round(u.avg * 100) / 100, u.below, u.weak]), [[3, 5.33, 2, false], [3, 6.33, 1, false]]);
+    eq('Empfehlung je Person: auch „nicht gewertet“, nicht „fehlt“, nicht ohne Punkte', fu.persons, { p2: ['a'], p3: ['a', 'c'], p5: ['a'] });
+    eq('Teilnehmende = gewertete mit Punkten', fu.n, 3);
+    test.results.p1.scores.c = 0; test.results.p2.scores.c = 1;
+    const fu2 = G.followUp(test, ids, 50);
+    eq('schwache Aufgabe zuerst, Schwelle 50 %', [fu2.order, fu2.units[1].weak, fu2.units[1].limit], [['c', 'a'], true, 5]);
+    const ex = G.followUpExport(test, ids, 'sek1', { app: '9.9.9', name: 'KA 1', datum: '2026-12-01', bereich: 'ka', fach: 'Mathematik', katalog: null });
+    const txt = JSON.stringify(ex);
+    eq('Export: Format, keine Personen-IDs', [ex.format, ex.formatVersion, /p[1-6]/.test(txt)], ['ordonota-statistik', 1, false]);
+    eq('Export: Aufgabe 1 mit Teilaufgaben und Verteilung', [ex.aufgaben[0].aufgabe, ex.aufgaben[0].teilaufgaben.map((t) => t.name), ex.aufgaben[0].teilaufgaben[0].verteilung, ex.reihenfolge], ['1', ['1a', '1b'], { '1': 1, '2': 1, '4': 1 }, ['2', '1']]);
+  }
+
   lines.unshift(fails === 0 ? 'ALLE TESTS BESTANDEN' : fails + ' FEHLGESCHLAGEN');
   
   document.getElementById('out').textContent = lines.join('\n');

@@ -1045,6 +1045,18 @@ Ziel: Wer nicht den vollen Umfang braucht, soll nicht abgeschreckt werden. Alles
   - **Ablauf:** Nach Passwort und Wiederherstellungsschlüssel ein Schritt „Was möchten Sie nutzen?“: Vorlagen als Kacheln (vorausgewählt „Alles“, also wie bisher), darunter Haken je Modul mit einem Satz Erklärung, gruppiert (Noten · Unterricht · Anbindungen), Knopf „Los geht’s“. Der Hinweis „Alles lässt sich später in den Einstellungen ändern“ steht dabei.
   - **Einstellungen:** Die Karte „Reiter“ wird „Module und Reiter“ mit denselben Vorlagen und Haken; Reihenfolge und Hinweis auf Abweichungen je Kurs bleiben.
 
+## AZ) Nachübung: anonyme Punktestatistik für Moodle-Übungen (Wunsch vom 06.12.2026, geklärt am 06.12.2026)
+
+Ziel: Aus einem Test die anonyme Statistik exportieren, damit die Materialsammlung passende Moodle-Übungen (Test mit unbegrenzten Versuchen und Lösungshinweisen) zu den schwachen Aufgaben baut, und je Person empfehlen, welche Übung sie machen soll.
+- [x] **AZ (2.35.0)** – erledigt 06.12.2026 (lokal committet). Übergabedatei: `UEBERGABE Nachübung aus OrdoNota-Statistik.md` im Wurzelordner der Materialsammlung.
+  - **Einheit:** Aufgabe 1, 2, 3 über die Nummer im Namen (`G.numberRuns`, AW), bei Teilen je Teil; Aufgaben ohne Nummer einzeln. Höchstpunkte ohne Bonus; eine reine Bonusaufgabe bekommt keine Empfehlung.
+  - **Schwelle:** „unter x % der Punkte einer Aufgabe → Übung zu dieser Aufgabe“, Standard 60 %, je Test einstellbar (`test.followPct`, fehlt = 60). Grenze in Punkten = x % der Höchstpunkte. **Schwach** = Lösungsquote unter 50 %; schwache Aufgaben zuerst, dann nach Quote aufsteigend.
+  - **Wer zählt:** Personen mit Punkten, ohne Status „fehlt“/„Nachschreiben“; „nicht gewertet“ zählt nicht in Ø und Quote (wie „Ø gelöst“), bekommt aber eine Empfehlung.
+  - **Rechnung** rein in `js/grades.js` (`followUp(test, students, pct)` → Aufgaben mit Ø, Quote, Grenze, Anzahl darunter, schwach, Reihenfolge; je Person die empfohlenen Aufgaben), nie gespeichert.
+  - **Dialog „Nachübung …“** (Knopf im Kopf der Karte „Ergebnisse“): Schwelle, Vorschau-Tabelle je Aufgabe, Knopf **„Statistik speichern“** → `<Test> (Statistik).json`, ohne Namen und IDs.
+  - **Druckauswahl:** „Nachübung – Liste“ (Lehrkraft: Name → Aufgaben) und „Nachübung – Zettel“ (zum Austeilen: je Person die Aufgaben mit erreichten/möglichen Punkten). Nur Personen mit mindestens einer Empfehlung.
+  - **Format** `ordonota-statistik` Version 1, beschrieben in DOKUMENTATION.md 7.14; Übergabedatei an die Skill-Sitzung der Materialsammlung (außerhalb des Repos) mit Format, Regel und Moodle-Einstellungen.
+
 ## C) Gamification des Pomodoro-Timers (zurückgestellt, erst auf Nachfrage des Nutzers)
 
 **Vor Beginn die offenen Fragen unten mit dem Nutzer klären.** C ergänzt nur Felder → kein neues `SCHEMA`; `migrate()` und `tools/entschluesseln.py` (CSV-Ausgabe) mitziehen.
