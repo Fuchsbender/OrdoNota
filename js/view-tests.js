@@ -1576,7 +1576,6 @@
   function beamerView(course, a, level) {
     const t = a.test;
     const max = G.testMaxScore(t);
-    const step = Number(t.precision) || 1;
     const students = M.statStudents(course);
     const st = G.testStats(t, students.map((s) => s.id), level);
     const taskRows = G.orderedTasks(t).map((task) => {
@@ -1591,25 +1590,25 @@
         h('span', { class: 'task-bar-pct muted' }, pct === null ? '' : fmtNum(pct, 0) + ' %')
       );
     });
-    // Bereich je Stufe: von der eigenen Schwelle bis knapp unter die nächsthöhere
-    const rangeTable = (key, maxScore, step, counts) => {
-      const ordered = key.slice().sort((x, y) => y.p - x.p);
-      const rows = ordered.map((k, i) => {
-        const upper = i === 0 ? maxScore : ordered[i - 1].min - step;
-        const range = upper < k.min ? '–' : upper === k.min ? fmtScore(k.min) : `${fmtScore(k.min)} – ${fmtScore(upper)}`;
-        return h(
-          'tr',
-          null,
-          h('td', null, UI.gradeBadge(k.p, level)),
-          level === 'mss' ? h('td', { class: 'muted' }, G.wholeGrade(k.p) + G.tendency(k.p)) : null,
-          h('td', { class: 'num' }, range),
-          h('td', { class: 'num strong' }, counts[k.p] || '')
+    // Schwelle je Stufe „ab Pkt.“ wie im Notenschlüssel (seit 2.33, PLANUNG.md AX)
+    const rangeTable = (key, counts) => {
+      const rows = key
+        .slice()
+        .sort((x, y) => y.p - x.p)
+        .map((k) =>
+          h(
+            'tr',
+            null,
+            h('td', null, UI.gradeBadge(k.p, level)),
+            level === 'mss' ? h('td', { class: 'muted' }, G.wholeGrade(k.p) + G.tendency(k.p)) : null,
+            h('td', { class: 'num' }, fmtScore(k.min)),
+            h('td', { class: 'num strong' }, counts[k.p] || '')
+          )
         );
-      });
       return h(
         'table',
         { class: 'table compact' },
-        h('thead', null, h('tr', null, h('th', null, level === 'mss' ? 'Punkte' : 'Note'), level === 'mss' ? h('th', null, 'Note') : null, h('th', { class: 'num' }, 'Rohpunkte'), h('th', { class: 'num' }, 'Anzahl'))),
+        h('thead', null, h('tr', null, h('th', null, level === 'mss' ? 'Punkte' : 'Note'), level === 'mss' ? h('th', null, 'Note') : null, h('th', { class: 'num' }, 'ab Pkt.'), h('th', { class: 'num' }, 'Anzahl'))),
         h('tbody', null, rows)
       );
     };
@@ -1618,21 +1617,52 @@
     const distTables = G.separateParts(t)
       ? t.parts.map((part) => {
           const pt = G.partAsTest(t, part);
-          return [h('h2', null, 'Punkteverteilung ' + part.name), rangeTable(G.keyForPart(t, part, level), G.testMaxScore(pt), Number(pt.precision) || 1, G.partStats(t, part, ids, level).counts)];
+          return [h('h2', null, 'Punkteverteilung ' + part.name), rangeTable(G.keyForPart(t, part, level), G.partStats(t, part, ids, level).counts)];
         })
-      : [h('h2', null, 'Punkteverteilung'), rangeTable(G.keyForTest(t, level), max, step, st.counts)];
+      : [h('h2', null, 'Punkteverteilung'), rangeTable(G.keyForTest(t, level), st.counts)];
+    // Aufgabenbalken (2.33): ausblendbar (pro Gerät), Spalten so, dass alles ohne Scrollen passt
+    const ui = NM.app.state.ui;
+    const barsBox = h('div', { class: 'task-bars-wrap' });
+    const tasksHead = h('h2', { class: 'beamer-sub' }, 'Ø erreicht je Aufgabe');
+    const tasksBtn = h('button', { class: 'btn', 'data-beamer-tasks': '', title: 'Balken „Ø erreicht je Aufgabe“ zeigen oder ausblenden (Taste A)', onclick: () => toggleTasks() });
+    const fit = () => {
+      const off = !!ui.beamerTasksOff || !taskRows.length;
+      tasksHead.hidden = barsBox.hidden = off;
+      tasksBtn.hidden = !taskRows.length;
+      tasksBtn.replaceChildren(icon(off ? 'eye' : 'eye-off'), off ? ' Aufgaben zeigen' : ' Aufgaben ausblenden');
+      overlay.style.removeProperty('--dist-h');
+      if (off) return;
+      // erst mehr Spalten, dann ein flacherer Notenspiegel
+      const tries = [[1, 32], [2, 32], [3, 32], [3, 26], [3, 20], [3, 15]];
+      for (const [cols, distH] of tries) {
+        const per = Math.ceil(taskRows.length / cols);
+        barsBox.className = 'task-bars-wrap' + (cols === 3 ? ' dense' : '');
+        barsBox.style.setProperty('--cols', cols);
+        barsBox.replaceChildren(...Array.from({ length: cols }, (_, i) => h('div', { class: 'task-bars' }, taskRows.slice(i * per, (i + 1) * per))).filter((c) => c.childNodes.length));
+        overlay.style.setProperty('--dist-h', distH + 'vh');
+        if (overlay.scrollHeight <= overlay.clientHeight) break;
+      }
+    };
+    const toggleTasks = () => {
+      if (ui.beamerTasksOff) delete ui.beamerTasksOff;
+      else ui.beamerTasksOff = true;
+      NM.app.saveUi();
+      fit();
+    };
     const close = () => {
       document.removeEventListener('keydown', onKey);
+      window.removeEventListener('resize', fit);
       if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
       overlay.remove();
     };
     const onKey = (e) => {
       if (e.key === 'Escape') close();
+      else if ((e.key === 'a' || e.key === 'A') && !e.ctrlKey && !e.metaKey && !e.altKey && taskRows.length) toggleTasks();
     };
     const overlay = h(
       'div',
       { class: 'beamer', role: 'dialog', 'aria-label': 'Beamer-Ansicht' },
-      h('button', { class: 'btn beamer-close', onclick: close, title: 'Schließen (Esc)' }, icon('x'), ' Schließen'),
+      h('div', { class: 'beamer-bar' }, tasksBtn, h('button', { class: 'btn', 'data-beamer-close': '', onclick: close, title: 'Schließen (Esc)' }, icon('x'), ' Schließen')),
       h('h1', null, a.name || 'Test', h('span', { class: 'muted' }, ' · ' + fmtDate(a.date))),
       h(
         'div',
@@ -1652,14 +1682,16 @@
             weakTile(st),
             h('div', null, h('span', { class: 'muted' }, 'Höchstpunktzahl'), h('strong', null, fmtScore(max)))
           ),
-          taskRows.length ? h('h2', { class: 'beamer-sub' }, 'Ø erreicht je Aufgabe') : null,
-          taskRows.length ? h('div', { class: 'task-bars' }, taskRows) : null
+          tasksHead,
+          barsBox
         ),
         h('section', null, distTables)
       )
     );
     document.body.appendChild(overlay);
+    fit();
     document.addEventListener('keydown', onKey);
+    window.addEventListener('resize', fit);
     if (overlay.requestFullscreen) overlay.requestFullscreen().catch(() => {});
     // Vollbild per Esc verlassen schließt auch die Ansicht
     overlay.addEventListener('fullscreenchange', () => {

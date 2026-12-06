@@ -1451,6 +1451,52 @@ def run_task_sums_check(br, base):
     report("Summen je Aufgabe: keine Browserfehler", not br.errors, "; ".join(br.errors)[:300])
 
 
+def run_test_beamer_check(br, base):
+    print("Beamer eines Tests: ab Pkt., Aufgaben ohne Scrollen, ausblenden (2.33):")
+    br.errors = []
+    out = {}
+    for (w, hgt) in ((1920, 1080), (1280, 720)):
+        br.call("Emulation.setDeviceMetricsOverride", width=w, height=hgt, deviceScaleFactor=1, mobile=False)
+        br.open(f"{base}/index.html?demo")
+        br.wait(APP_READY, 30)
+        res = br.eval("""(async () => {
+            const wait = (ms = 300) => new Promise((r) => setTimeout(r, ms));
+            const db = NM.app.db(), out = {};
+            const c = db.courses[0];
+            const a = c.assessments.find((x) => x.kind === 'test' && !x.makeupOf && !x.ungraded && !NM.grades.hasParts(x.test));
+            const t = a.test;
+            // 24 Aufgaben wie in einer Kursarbeit
+            const base = t.tasks.filter((x) => !x.bonus);
+            t.tasks = Array.from({ length: 24 }, (_, i) => ({ id: 'bt' + i, name: (1 + Math.floor(i / 5)) + 'abcde'[i % 5], max: 2 + (i % 3) }));
+            for (const s of NM.model.activeStudents(c)) { const r = (t.results[s.id] = t.results[s.id] || {}); r.scores = Object.fromEntries(t.tasks.map((x, i) => [x.id, (i + s.id.length) % (x.max + 1)])); }
+            delete NM.app.state.ui.beamerTasksOff;
+            NM.app.state.ui.testId[c.id] = a.id;
+            NM.app.select({ courseId: c.id, tab: 'tests' }); await wait();
+            [...document.querySelectorAll('.btn')].find((b) => b.textContent.trim() === 'Beamer').click(); await wait();
+            const bm = document.querySelector('.beamer');
+            const ths = [...bm.querySelectorAll('.table th')].map((th) => th.textContent);
+            const key = NM.grades.keyForTest(t, NM.grades.courseLevel(c)).slice().sort((x, y) => y.p - x.p);
+            const firstVal = bm.querySelector('.table tbody tr td.num').textContent;
+            out.abPkt = ths.includes('ab Pkt.') && !ths.includes('Rohpunkte') && firstVal === NM.util.fmtScore(key[0].min);
+            out.bars = bm.querySelectorAll('.task-bar').length === 24;
+            out.noScroll = bm.scrollHeight <= bm.clientHeight;
+            out.cols = Number(bm.querySelector('.task-bars-wrap').style.getPropertyValue('--cols')) >= 2;
+            bm.querySelector('[data-beamer-tasks]').click(); await wait();
+            out.hidden = bm.querySelector('.task-bars-wrap').hidden && NM.app.state.ui.beamerTasksOff === true && bm.querySelector('[data-beamer-tasks]').textContent.includes('zeigen');
+            document.dispatchEvent(new KeyboardEvent('keydown', { key: 'a' })); await wait();
+            out.keyA = !bm.querySelector('.task-bars-wrap').hidden && !NM.app.state.ui.beamerTasksOff;
+            bm.querySelector('[data-beamer-close]').click(); await wait();
+            out.closed = !document.querySelector('.beamer');
+            return out; })()""")
+        for k, v in (res or {}).items():
+            out[f"{w}×{hgt} {k}"] = v
+        if not res:
+            report(f"Beamer {w}×{hgt}: Ablauf", False, "; ".join(br.errors))
+    for k, v in out.items():
+        report(f"Beamer: {k}", v is True, str(v))
+    report("Beamer: keine Browserfehler", not br.errors, "; ".join(br.errors)[:300])
+
+
 def run_tests_view_check(br, base):
     print("Tests-Reiter (Breite, Unterschrift bei Klassenarbeiten):")
     br.call("Emulation.setDeviceMetricsOverride", width=2560, height=1300, deviceScaleFactor=1, mobile=False)
@@ -3727,7 +3773,7 @@ def run_parts_check(br, base):
         document.querySelector('dialog .modal-actions .btn').click(); await wait();
         [...document.querySelectorAll('.btn')].find((b) => b.textContent.trim() === 'Beamer').click(); await wait();
         out.beamer = document.querySelectorAll('.beamer h2').length;
-        document.querySelector('.beamer-close').click(); await wait();
+        document.querySelector('.beamer [data-beamer-close]').click(); await wait();
         // Teile aufheben: Aufgaben bleiben, Teilfelder weg
         const nTasks = t.tasks.length;
         const box2 = document.querySelector('[data-focus-key="test-parts"]');
@@ -4870,7 +4916,7 @@ def main():
         run_epo_material_check, run_epo_presets_check, run_epo_show_check, run_attendance_check, run_epo_tiles_check, run_print_head_check,
         run_draw_check, run_draw_pools_check, run_random_check, run_timer_check, run_tools_layout_check,
         run_tools_menu_check, run_terms_tool_check, run_pomodoro_check, run_transition_check, run_sidebar_check,
-        run_tests_view_check, run_competency_check, run_card_fold_check, run_task_sums_check, run_task_add_click_check, run_makeup_check, run_verbal_check, run_ausgleich_check, run_notes_check, run_foerder_check, run_people_check, run_people_page_check, run_unreachable_check,
+        run_tests_view_check, run_competency_check, run_card_fold_check, run_task_sums_check, run_test_beamer_check, run_task_add_click_check, run_makeup_check, run_verbal_check, run_ausgleich_check, run_notes_check, run_foerder_check, run_people_check, run_people_page_check, run_unreachable_check,
         run_tabs_check, run_tab_order_check, run_overview_fold_check, run_overview_off_check, run_settings_layout_check,
         run_theme_check, run_demo_link_check, run_sleep_lock_check, run_old_db_check, run_parts_check, run_print_menu_check,
         run_pres_check, run_group_check, run_groups_tab_check, run_moodle_check, run_moodle_comp_check, run_ai_prompt_check, run_competency_tab_check, run_comp_offer_check, run_ka_import_check, run_competency_history_check, run_competency_heat_check, run_competency_net_check, run_competency_print_check, run_comp_sheet_net_check, run_comp_texts_check, run_scripto_check,

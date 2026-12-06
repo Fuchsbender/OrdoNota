@@ -1028,6 +1028,13 @@ Die Gesamtpunkte von Aufgabe 1, 2, 3 … werden auf die Kursarbeit geschrieben.
   - **Ausdruck:** Ergebnisliste und Ergebniszettel bekommen dieselben Spalten und Striche.
 - Versionsnummern von AU-2 bis AU-4 verschieben sich entsprechend.
 
+## AX) Beameransicht eines Tests (Wunsch vom 06.12.2026, geklärt am 06.12.2026)
+
+- [x] **AX (2.33.0)** – erledigt 06.12.2026 (lokal committet). Reicht die Spaltenzahl nicht, wird zusätzlich der Notenspiegel flacher (32 → 15 % der Bildhöhe); die Kennzahlen stehen in einer Zeile.
+  - Punkteverteilung wie der Notenschlüssel: Note · „ab Pkt.“ · Anzahl (ohne „ab %“), statt der Spanne „Rohpunkte von – bis“.
+  - Balken „Ø erreicht je Aufgabe“ ohne Scrollen: automatisch 1–3 Spalten (spaltenweise gefüllt), bei 3 Spalten enger; neu berechnet bei Größenänderung.
+  - Knopf „Aufgaben ausblenden/zeigen“ neben „Schließen“, auch Taste A; pro Gerät für alle Tests gemerkt (`ui.beamerTasksOff`).
+
 ## C) Gamification des Pomodoro-Timers (zurückgestellt, erst auf Nachfrage des Nutzers)
 
 **Vor Beginn die offenen Fragen unten mit dem Nutzer klären.** C ergänzt nur Felder → kein neues `SCHEMA`; `migrate()` und `tools/entschluesseln.py` (CSV-Ausgabe) mitziehen.
