@@ -825,6 +825,7 @@
   function renderShell() {
     const r = clear(root());
     document.body.classList.toggle('no-grade-colors', !state.db.settings.gradeColors);
+    document.body.classList.toggle('zebra-rows', !state.ui.zebraOff);
     const yearSel = h(
       'select',
       {

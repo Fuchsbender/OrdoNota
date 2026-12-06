@@ -976,7 +976,19 @@
     const na = naMap.size > 0;
     const score = (s, task) => ((t.results[s.id] || {}).scores || {})[task.id];
     // Summen je Aufgabe (2.32): Σ-Spalte hinter „1a … 1e“, Trennstrich hinter jeder Aufgabe
-    const sums = G.showTaskSums(t);
+    // 2.36: Teilaufgaben einklappen – nur Σ je Aufgabe (reine Ansicht, je Test und Gerät)
+    const foldable = G.hasTaskSums(t);
+    const folded = foldable && !!((ui.foldedRuns || {})[a.id]);
+    const sums = G.showTaskSums(t) || folded;
+    const cols = (run) => (folded && run.sum ? [] : run.tasks);
+    const toggleFold = () => {
+      ui.foldedRuns = Object.assign({}, ui.foldedRuns);
+      if (folded) delete ui.foldedRuns[a.id];
+      else ui.foldedRuns[a.id] = true;
+      if (!Object.keys(ui.foldedRuns).length) delete ui.foldedRuns;
+      NM.app.saveUi();
+      NM.app.rerender();
+    };
     const sumRuns = sums ? groups.flatMap((g) => taskRuns(g, true).filter((r) => r.sum)) : [];
     const sort = UI.sorter('test', {
       ...Object.fromEntries(t.tasks.map((task) => ['task:' + task.id, { get: (s) => score(s, task), first: 'desc' }])),
@@ -1005,7 +1017,7 @@
       sort.nameHeads(),
       groups.map((g) => [
         taskRuns(g, sums).map((run) => [
-          run.tasks.map((task, i) => h('th', { class: 'center task-col' + (task.bonus ? ' bonus' : '') + runEnd(sums, run, i) }, sort.head('task:' + task.id, colHead(task.name || '–', fmtScore(task.max) + (task.bonus ? ' B' : ''))))),
+          cols(run).map((task, i) => h('th', { class: 'center task-col' + (task.bonus ? ' bonus' : '') + runEnd(sums, run, i) }, sort.head('task:' + task.id, colHead(task.name || '–', fmtScore(task.max) + (task.bonus ? ' B' : ''))))),
           run.sum ? h('th', { class: 'num nr-sum nr-end', title: runTitle(run), 'data-nr-sum': run.nr }, sort.head(runKey(run), colHead('Σ ' + run.nr, fmtScore(G.testMaxScore({ tasks: run.tasks }))))) : null,
         ]),
         g.part ? h('th', { class: 'num part-col' }, sort.head('part:' + g.part.id, colHead('Σ', g.part.name))) : null,
@@ -1030,7 +1042,7 @@
         UI.nameCells(s, null, { course }),
         groups.map((g, gi) => [
           taskRuns(g, sums).map((run) => [
-            run.tasks.map((task, i) =>
+            cols(run).map((task, i) =>
               h(
                 'td',
                 { class: 'center task-col' + runEnd(sums, run, i) },
@@ -1095,7 +1107,7 @@
       h('td', { class: 'sticky-col', colspan: 2 }, 'Ø gelöst'),
       groups.map((g) => [
         taskRuns(g, sums).map((run) => [
-          run.tasks.map((task, i) => {
+          cols(run).map((task, i) => {
             const avg = taskAverage(t, M.statStudents(course), task);
             return h('td', { class: 'center muted small' + runEnd(sums, run, i) }, avg === null || !task.max ? '' : fmtNum((avg / task.max) * 100, 0) + ' %');
           }),
@@ -1130,6 +1142,20 @@
                   },
                   icon(hidden.has(part.id) ? 'chevron-right' : 'chevron-down'), ' ' + part.name
                 )
+              )
+            : null,
+          foldable
+            ? h(
+                'button',
+                {
+                  class: 'btn btn-sm',
+                  'data-fold-runs': '',
+                  'data-focus-key': 'fold-runs',
+                  'aria-pressed': String(folded),
+                  title: folded ? 'Spalten der Teilaufgaben wieder zeigen, um Punkte einzutragen' : 'Nur die Summe je Aufgabe zeigen (Σ 1, Σ 2 …), die Spalten 1a, 1b … ausblenden. Nur Ansicht, der Ausdruck bleibt gleich.',
+                  onclick: toggleFold,
+                },
+                icon(folded ? 'chevron-right' : 'chevron-down'), folded ? ' Teilaufgaben zeigen' : ' Teilaufgaben einklappen'
               )
             : null,
           orig

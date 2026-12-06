@@ -1043,6 +1043,23 @@
         }),
         ' Noten farbig hinterlegen (grün → rot)'
       ),
+      // 2.36: Zeilen abwechselnd tönen, nur auf diesem Gerät
+      h(
+        'label',
+        { class: 'check', title: 'In Notenübersicht, Ergebnissen, Mitarbeit, Anwesenheit und Kompetenzen jede zweite Zeile leicht tönen. Gilt nur auf diesem Gerät.' },
+        h('input', {
+          type: 'checkbox',
+          checked: !ui.zebraOff,
+          'data-zebra': '',
+          onchange: (e) => {
+            if (e.target.checked) delete ui.zebraOff;
+            else ui.zebraOff = true;
+            NM.app.saveUi();
+            document.body.classList.toggle('zebra-rows', !ui.zebraOff);
+          },
+        }),
+        ' Jede zweite Zeile tönen'
+      ),
       h(
         'label',
         { class: 'field' },

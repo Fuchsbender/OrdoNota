@@ -1057,6 +1057,12 @@ Ziel: Aus einem Test die anonyme Statistik exportieren, damit die Materialsammlu
   - **Druckauswahl:** „Nachübung – Liste“ (Lehrkraft: Name → Aufgaben) und „Nachübung – Zettel“ (zum Austeilen: je Person die Aufgaben mit erreichten/möglichen Punkten). Nur Personen mit mindestens einer Empfehlung.
   - **Format** `ordonota-statistik` Version 1, beschrieben in DOKUMENTATION.md 7.14; Übergabedatei an die Skill-Sitzung der Materialsammlung (außerhalb des Repos) mit Format, Regel und Moodle-Einstellungen.
 
+## BA) Teilaufgaben einklappen und Zeilen abwechselnd tönen (Wunsch vom 06.12.2026, geklärt am 06.12.2026, grill-me Q1–Q6)
+
+- [x] **BA (2.36.0)** – erledigt 06.12.2026 (lokal committet).
+  - **Teilaufgaben einklappen:** Knopf „Teilaufgaben einklappen“ bzw. „Teilaufgaben zeigen“ im Kopf der Karte „Ergebnisse“, nur wenn eine Aufgabe mindestens zwei Teilaufgaben hat (`G.hasTaskSums`). Eingeklappt fallen die Spalten 1a, 1b, 1c … weg, übrig bleibt „Σ 1“ (nur Anzeige, Eingabe erst nach dem Aufklappen); Aufgaben ohne Teilaufgaben bleiben Eingabespalten. Eingeklappt gelten die Summen als an, auch wenn „Summen je Aufgabe“ aus ist. Reine Ansicht, je Test und Gerät (`ui.foldedRuns[assessmentId]`), nichts in der Datei. Ausdruck und Beamer bleiben unverändert.
+  - **Zeilen tönen:** Jede zweite Zeile der großen Tabellen mit Namen (`.grid-table`: Notenübersicht, Ergebnisse eines Tests, Mitarbeit/EPO, Anwesenheit, Kompetenzen) leicht getönt, auch in der festen Namensspalte; Überfahren mit der Maus und farbige Zellen bleiben sichtbar. Farbe aus den Variablen des Farbschemas (alle sechs Designs). Haken „Jede zweite Zeile tönen“ in Einstellungen → Darstellung, Standard an, je Gerät (`ui.zebraOff: true` = aus).
+
 ## C) Gamification des Pomodoro-Timers (zurückgestellt, erst auf Nachfrage des Nutzers)
 
 **Vor Beginn die offenen Fragen unten mit dem Nutzer klären.** C ergänzt nur Felder → kein neues `SCHEMA`; `migrate()` und `tools/entschluesseln.py` (CSV-Ausgabe) mitziehen.

@@ -1451,6 +1451,68 @@ def run_task_sums_check(br, base):
     report("Summen je Aufgabe: keine Browserfehler", not br.errors, "; ".join(br.errors)[:300])
 
 
+def run_fold_zebra_check(br, base):
+    print("Teilaufgaben einklappen und Zeilen tönen (2.36):")
+    br.call("Emulation.setDeviceMetricsOverride", width=1440, height=1000, deviceScaleFactor=1, mobile=False)
+    br.open(f"{base}/index.html?demo")
+    br.wait(APP_READY, 30)
+    br.errors = []
+    res = br.eval("""(async () => {
+        const wait = (ms = 250) => new Promise((r) => setTimeout(r, ms));
+        const db = NM.app.db(), out = {}, ui = NM.app.state.ui;
+        const c = db.courses[0];
+        const a = c.assessments.find((x) => x.kind === 'test' && !x.makeupOf && !x.ungraded && !NM.grades.hasParts(x.test));
+        const t = a.test;
+        const names = ['1a', '1b', '2', '3a', '3b'];
+        t.tasks.forEach((x, i) => { x.name = names[i] || 'Bonus'; });
+        const sid = NM.model.activeStudents(c).find((s) => !(t.results[s.id] || {}).status).id;
+        t.noTaskSums = true;
+        NM.app.state.ui.testId[c.id] = a.id;
+        NM.app.select({ courseId: c.id, tab: 'tests' }); await wait();
+        const btn = () => document.querySelector('[data-fold-runs]');
+        const input = (task) => document.querySelector(`[data-focus-key="ts-${sid}-${task.id}"]`);
+        out.shown = !!btn() && btn().getAttribute('aria-pressed') === 'false' && !document.querySelector('th.nr-sum');
+        btn().click(); await wait();
+        // eingeklappt: 1a, 1b, 3a, 3b weg, 2 bleibt Eingabe, Σ 1 und Σ 3 trotz „Summen aus“
+        out.folded = ui.foldedRuns[a.id] === true && !input(t.tasks[0]) && !input(t.tasks[1]) && !input(t.tasks[3]) && !!input(t.tasks[2]);
+        out.sums = [...document.querySelectorAll('th.nr-sum')].map((th) => th.dataset.nrSum).join() === '1,3';
+        const span = (tr) => [...tr.children].reduce((n, td) => n + td.colSpan, 0);
+        const foot = document.querySelector('.grid-table tr.foot');
+        out.avgRow = span(foot) === span(foot.closest('table').querySelector('thead tr'));
+        out.notSaved = t.noTaskSums === true && !('foldedRuns' in t);
+        out.label = btn().textContent.includes('zeigen') && btn().getAttribute('aria-pressed') === 'true';
+        // Ausdruck bleibt mit Teilaufgaben
+        const origPrint = window.print; window.print = () => {};
+        try {
+          NM.print.test(c, a, 'list');
+          out.print = document.getElementById('print-root').textContent.includes('1a');
+          document.body.classList.remove('printing');
+        } finally { window.print = origPrint; }
+        btn().click(); await wait();
+        out.unfold = !ui.foldedRuns && !!input(t.tasks[0]) && !document.querySelector('th.nr-sum');
+        // ohne Teilaufgaben kein Knopf
+        t.tasks.forEach((x, i) => { x.name = 'A' + (i + 1); }); NM.app.rerender(); await wait();
+        out.noButton = !btn();
+        // Zeilen tönen: Standard an, gerade Zeilen getönt, Haken in den Einstellungen schaltet aus
+        const tr = document.querySelectorAll('.grid-table tbody tr');
+        const bg = (el) => getComputedStyle(el).backgroundColor;
+        out.zebraOn = document.body.classList.contains('zebra-rows') && bg(tr[1]) !== bg(tr[0]) && bg(tr[1].querySelector('td.sticky-col')) === bg(tr[1]);
+        NM.app.select({ tab: 'settings' }); await wait();
+        const box = document.querySelector('[data-zebra]');
+        out.box = !!box && box.checked;
+        box.checked = false; box.dispatchEvent(new Event('change')); await wait();
+        out.zebraOff = ui.zebraOff === true && !document.body.classList.contains('zebra-rows') && !('zebraOff' in db.settings);
+        box.checked = true; box.dispatchEvent(new Event('change')); await wait();
+        out.zebraBack = !('zebraOff' in ui) && document.body.classList.contains('zebra-rows');
+        delete t.noTaskSums;
+        return out; })()""")
+    for k, v in (res or {}).items():
+        report(f"Einklappen/Tönen: {k}", v is True, str(v))
+    if not res:
+        report("Einklappen/Tönen: Ablauf", False, "; ".join(br.errors))
+    report("Einklappen/Tönen: keine Browserfehler", not br.errors, "; ".join(br.errors)[:300])
+
+
 def run_test_beamer_check(br, base):
     print("Beamer eines Tests: ab Pkt., Aufgaben ohne Scrollen, ausblenden (2.33):")
     br.errors = []
@@ -5036,7 +5098,7 @@ def main():
         run_epo_material_check, run_epo_presets_check, run_epo_show_check, run_attendance_check, run_epo_tiles_check, run_print_head_check,
         run_draw_check, run_draw_pools_check, run_random_check, run_timer_check, run_tools_layout_check,
         run_tools_menu_check, run_terms_tool_check, run_pomodoro_check, run_transition_check, run_sidebar_check,
-        run_tests_view_check, run_competency_check, run_card_fold_check, run_task_sums_check, run_test_beamer_check, run_modules_check, run_follow_up_check, run_task_add_click_check, run_makeup_check, run_verbal_check, run_ausgleich_check, run_notes_check, run_foerder_check, run_people_check, run_people_page_check, run_unreachable_check,
+        run_tests_view_check, run_competency_check, run_card_fold_check, run_task_sums_check, run_fold_zebra_check, run_test_beamer_check, run_modules_check, run_follow_up_check, run_task_add_click_check, run_makeup_check, run_verbal_check, run_ausgleich_check, run_notes_check, run_foerder_check, run_people_check, run_people_page_check, run_unreachable_check,
         run_tabs_check, run_tab_order_check, run_overview_fold_check, run_overview_off_check, run_settings_layout_check,
         run_theme_check, run_demo_link_check, run_sleep_lock_check, run_old_db_check, run_parts_check, run_print_menu_check,
         run_pres_check, run_group_check, run_groups_tab_check, run_moodle_check, run_moodle_comp_check, run_ai_prompt_check, run_competency_tab_check, run_comp_offer_check, run_ka_import_check, run_competency_history_check, run_competency_heat_check, run_competency_net_check, run_competency_print_check, run_comp_sheet_net_check, run_comp_texts_check, run_scripto_check,
