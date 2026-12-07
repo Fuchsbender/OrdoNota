@@ -14,7 +14,7 @@
   // 6 (2.37): Höchstpunktzahl von Hand (test.maxScore, parts[].maxScore) – ältere Versionen würden mit der Summe
   //    der Aufgaben rechnen und andere Noten zeigen.
   const SCHEMA = 6;
-  const APP_VERSION = '2.37.1';
+  const APP_VERSION = '2.38.0';
 
   class NewerSchemaError extends Error {}
 
@@ -883,9 +883,10 @@
     kt.date = '2026-09-03';
     kt.ungraded = true;
     kt.test.tasks = [
-      { id: 'k1', name: 'K1', max: 2, competencies: ['M-L1'] },
-      { id: 'k2', name: 'K2', max: 4, competencies: ['M-L1', 'M-K5'] },
-      { id: 'k3', name: 'K3', max: 4, competencies: ['M-K2', 'M-L3'] },
+      // 2.38: Teile der Leitideen (L1.1 mit zwei Aufgaben, L3.1 mit einer → „wenig Daten“)
+      { id: 'k1', name: 'K1', max: 2, competencies: ['M-L1.1'] },
+      { id: 'k2', name: 'K2', max: 4, competencies: ['M-L1.1', 'M-K5'] },
+      { id: 'k3', name: 'K3', max: 4, competencies: ['M-K2', 'M-L3.1'] },
       { id: 'k4', name: 'K4', max: 2, competencies: ['M-K1'] },
     ];
     c8.students.forEach((s, i) => {

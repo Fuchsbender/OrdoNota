@@ -690,7 +690,7 @@ Mit dem Nutzer am 27.11.2026 geklärt (grill-me Q1–Q10, alle Empfehlungen ange
 - [x] **AR** Erklärtexte für den Kompetenzbogen – geklärt am 27.11.2026 (grill-me Q1–Q10), AR-1 und AR-2 erledigt in 2.24.0–2.25.0 (lokal committet)
 - [x] **AT** Kompetenzverlauf als Heatmap und Netzdiagramm – geklärt am 27.11.2026 (grill-me Q1–Q8), AT-1 erledigt in 2.26.0, AT-2 in 2.27.0, AT-3 in 2.28.0 (Abschnitt AT)
 - [x] **AS** Anleitung für eine andere KI – geklärt am 03.12.2026, erledigt in 2.29.0 (Abschnitt AS)
-- [ ] **AU** Teilbereiche der Leitideen in Kompetenztests – geklärt am 03.12.2026 (grill-me Q1–Q15), Plan AU-1 bis AU-4 (2.30.0–2.33.0) im Abschnitt AU
+- [ ] **AU** Teilbereiche der Leitideen in Kompetenztests – geklärt am 03.12.2026 (grill-me Q1–Q15), Plan AU-1 bis AU-4 im Abschnitt AU (AU-1 in 2.30.0, AU-2 bis AU-4 als 2.38.0–2.40.0, weil 2.31.0–2.37.0 an AV–BB gingen)
 
 ### AL) Sperre bei Standby
 
@@ -997,11 +997,18 @@ Idee des Nutzers: Bisher wertet OrdoNota Kompetenzen nur als Ganzes aus, z. B. �
 12. **Vorhandene Kurztests (Q12):** Die Übergabe bittet darum, die 7 Kurztests vom 27.11.2026 auf Teile umzustellen (z. B. Bruchrechnung `M-L1.2`, Dreisatz `M-L3.3`). Bereits importierte Ergebnisse bleiben auf Ebene der Leitidee, „Kompetenzen zuordnen“ kann sie nachträglich ändern.
 13. **Kompetenzbogen (Q13):** Unter „Daran arbeitest du weiter“ stehen bei der Leitidee ihre Teile mit „noch nicht“ oder „teilweise“, höchstens 3 je Leitidee, mit Erklärtext. Teile mit wenig Daten und sichere Teile erscheinen nicht.
 14. **Raster (Q14):** Ein Klick auf den Kopf einer Leitidee klappt ihre Teile als weitere Spalten auf. Gezeigt werden nur Teile mit Daten im gewählten Zeitraum. Den Aufbau vor dem Bau mit `/impeccable shape` planen.
-15. **Schritte (Q15)**, Release erst nach AU-4:
+15. **Schritte (Q15)**, Release erst nach AU-4 (Versionen am 07.12.2026 angepasst: 2.31.0–2.37.0 sind an AV–BB vergeben):
    - [x] **AU-1 (2.30.0)** – erledigt 03.12.2026 (lokal committet). Dazu, mit dem Nutzer geklärt: In der Karte „Kompetenzen“ eines Tests sind die Teile zugeklappt, ein Knopf im Kopf der Leitidee klappt sie auf, benutzte Teile bleiben sichtbar, Zustand nur bis zum Neuladen. Die KI-Anleitung (AS) sagt „Teil statt Kompetenz darüber“. Übergabedatei: `UEBERGABE kompetenztest – Teile der Leitideen für OrdoNota.md` in der Materialsammlung. Plan war: Teile in der Vorlage `mathe-sek1`, Nachtragen in alte Kopien (`migrate`), `vorlagen/kompetenzen/mathe-sek1.json`, Übergabedatei an die Skill-Sitzung der Materialsammlung (außerhalb des Repos: Kennungen, Regeln, Umstellung der Kurztests).
-   - [ ] **AU-2 (2.31.0)** Auswertung auf Teilebene in `js/competencies.js` (neben `toKomp` eine Zuordnung zum Teil, eigene Schwelle „wenig Daten“), Raster im Reiter „Kompetenzen“ aufklappbar.
-   - [ ] **AU-3 (2.32.0)** Heatmap im Dialog „Verlauf“ mit aufklappbaren Zeilen je Leitidee.
-   - [ ] **AU-4 (2.33.0)** Teile auf dem Kompetenzbogen, Erklärtexte der Teile in der Vorlage (nachgetragen wie bei AR).
+   - [x] **AU-2 (2.38.0)** – erledigt 07.12.2026 (lokal committet). Auswertung auf Teilebene in `js/competencies.js` (neben `toKomp` eine Zuordnung zum Teil, eigene Schwelle „wenig Daten“), Raster im Reiter „Kompetenzen“ aufklappbar.
+     **Oberfläche (`/impeccable shape` am 07.12.2026, mit dem Nutzer geklärt):**
+     - Auswertung: `evaluate` liefert neben den Kompetenzen die Teile mit Aufgaben im Zeitraum (`teile` je Kompetenz) und `cell(sid, teilId)`. Eine Aufgabe zählt nur für den Teil, dessen Kennung sie trägt (Q7). Ein Teil hat „wenig Daten“ bei weniger als 2 Aufgaben oder unter 3 möglichen Punkten der Person im Zeitraum (Q6). Die Werte der Kompetenzen ändern sich nicht.
+     - Im Kopf einer Leitidee mit Teilen mit Daten steht neben der sortierbaren Kennung ein eigener kleiner Knopf wie in der Testkarte (AU-1): Pfeil und Anzahl der Teile mit Daten, `aria-expanded`. Ohne solche Teile gibt es keinen Knopf.
+     - Aufgeklappt stehen die Teile **rechts neben der Leitidee**, die Spalte der Leitidee bleibt. Köpfe kursiv mit Kurzform (z. B. „L1.2“), Name im Titel. Die Gruppe Leitidee + Teile schließt ein Strich ab, die Bereichszeile darüber umfasst auch die Teile.
+     - Teile verhalten sich wie Kompetenzen: Zellen mit Zeichen und Prozent, Punkt „wenig Daten“, Verteilung in der Zeile „Kurs“, Sortieren per Klick auf den Kopf.
+     - Der Zustand gilt nur bis zum Neuladen (wie AU-1), je Katalog und Leitidee. Zu Beginn ist alles zu.
+     - Die Legende sagt: „wenig Daten (unter 3 möglichen Punkten, bei Teilen auch unter 2 Aufgaben)“. „Noch in keinem Test“ nennt weiter nur Kompetenzen.
+   - [ ] **AU-3 (2.39.0)** Heatmap im Dialog „Verlauf“ mit aufklappbaren Zeilen je Leitidee.
+   - [ ] **AU-4 (2.40.0)** Teile auf dem Kompetenzbogen, Erklärtexte der Teile in der Vorlage (nachgetragen wie bei AR).
 
 ## Bugfixes vom 03.12.2026 (2.26.1)
 

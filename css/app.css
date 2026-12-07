@@ -809,12 +809,12 @@ body.grp-dragging, body.grp-dragging * { cursor: grabbing !important; }
 .comp-table th.comp-col, .comp-table td.comp-col { text-align: center; padding-left: 0.25rem; padding-right: 0.25rem; min-width: 2.25rem; }
 .comp-table .comp-first { border-left: 1px solid var(--border); }
 .comp-table th.comp-teil { font-weight: 400; font-style: italic; }
-.comp-table .comp-expand { display: inline-flex; align-items: center; gap: 0.125rem; padding: 0.125rem 0.25rem; border: 1px solid var(--border); border-radius: var(--radius-s); background: var(--bg-raised); color: inherit; font: inherit; font-weight: 600; cursor: pointer; white-space: nowrap; }
-.comp-table .comp-expand:hover { border-color: var(--accent); }
-.comp-table .comp-expand:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-.comp-table .comp-expand[aria-expanded="true"] { background: var(--accent-soft); border-color: var(--accent); }
-.comp-table .comp-expand svg { width: 0.875rem; height: 0.875rem; }
-.comp-table .comp-expand-n { font-size: 0.75rem; font-weight: 400; color: var(--text-dim); }
+:is(.comp-table, .comp-grid) .comp-expand { display: inline-flex; align-items: center; gap: 0.125rem; padding: 0.125rem 0.25rem; border: 1px solid var(--border); border-radius: var(--radius-s); background: var(--bg-raised); color: inherit; font: inherit; font-weight: 600; cursor: pointer; white-space: nowrap; }
+:is(.comp-table, .comp-grid) .comp-expand:hover { border-color: var(--accent); }
+:is(.comp-table, .comp-grid) .comp-expand:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+:is(.comp-table, .comp-grid) .comp-expand[aria-expanded="true"] { background: var(--accent-soft); border-color: var(--accent); }
+:is(.comp-table, .comp-grid) .comp-expand svg { width: 0.875rem; height: 0.875rem; }
+:is(.comp-table, .comp-grid) .comp-expand-n { font-size: 0.75rem; font-weight: 400; color: var(--text-dim); }
 .comp-table .comp-hidden { opacity: 0.55; }
 .comp-table .comp-task-name { font-weight: 600; color: var(--text); }
 .comp-table tr.comp-bonus .comp-task-name { color: var(--gold); }
@@ -1600,6 +1600,14 @@ body.tmr-popup .tmr-over { font-size: min(5vh, 6vw); }
 .comp-grid th.comp-col, .comp-grid td.comp-col { text-align: center; padding-left: 0.375rem; padding-right: 0.375rem; min-width: 3.75rem; }
 .comp-grid .comp-first { border-left: 1px solid var(--border); }
 .comp-grid th.comp-hidden { opacity: 0.6; }
+.comp-grid .comp-head-pair { display: inline-flex; align-items: center; gap: 0.25rem; }
+.comp-grid .comp-expand { font-weight: 400; }
+.comp-grid th.comp-teil { font-weight: 400; font-style: italic; color: var(--text-dim); }
+/* 2.38: aufgeklappte Kompetenz mit ihren Teilen eingefasst, ohne doppelten Strich */
+.comp-grid .comp-open { border-left: 1px solid var(--border); }
+.comp-grid .comp-teil-last { border-right: 1px solid var(--border); }
+.comp-grid .comp-teil-last + :is(.comp-first, .comp-open) { border-left: 0; }
+.comp-legend-item svg { width: 0.875rem; height: 0.875rem; }
 .comp-grid td.comp-cell.st-sicher { background: var(--ok-soft); }
 .comp-grid td.comp-cell.st-teilweise { background: var(--gold-soft); }
 .comp-grid td.comp-cell.st-noch { background: var(--bad-soft); }

@@ -296,6 +296,35 @@
       ok('Auswertung: Teilstatus fehlt nur für den Teil', pc.got === 3 && pc.max === 4);
     }
 
+    // ---------- Auswertung je Teil (2.38, PLANUNG AU-2) ----------
+    {
+      const db = M.newDb();
+      const cat = C.addFromTemplate(db, 'mathe-sek1');
+      // L1.1: zwei Aufgaben (4 + 2 P.), L1.2: eine Aufgabe (4 P.), nur L1: eine Aufgabe (2 P.), L2.2: zwei Aufgaben (1 + 1 P.)
+      const c = withCourse(db, [task('a', 4, { competencies: ['M-L1.1'] }), task('b', 2, { competencies: ['M-L1.1', 'M-K2'] }), task('c', 4, { competencies: ['M-L1.2'] }), task('d', 2, { competencies: ['M-L1'] }), task('e', 1, { competencies: ['M-L2.2'] }), task('f', 1, { competencies: ['M-L2.2'] })], 'mathe-sek1');
+      c.assessments[0].test.results = { s1: { scores: { a: 4, b: 1, c: 1, d: 2, e: 1, f: 0 } }, s2: { scores: { a: 1, b: 0, c: 4, d: 0 } }, s3: { status: 'fehlt' } };
+      const ev = C.evaluate(cat, c, ['HJ1'], ['s1', 's2', 's3']);
+      ok('Teile: Spalten bleiben Kompetenzen', ev.cols.map((e) => e.id).join() === 'M-K2,M-L1,M-L2');
+      ok('Teile: Teile mit Aufgaben je Kompetenz', [...ev.teile.keys()].join() === 'M-L1,M-L2' && ev.teile.get('M-L1').map((e) => e.id).join() === 'M-L1.1,M-L1.2' && ev.teile.get('M-L2').map((e) => e.id).join() === 'M-L2.2');
+      const l1 = ev.cell('s1', 'M-L1');
+      ok('Teile: Leitidee rechnet alle Aufgaben ein (Q7)', l1.got === 8 && l1.max === 12);
+      const t11 = ev.cell('s1', 'M-L1.1');
+      ok('Teile: Teil zählt nur Aufgaben mit seiner Kennung', t11.got === 5 && t11.max === 6 && t11.pct === 83 && t11.stufe === 'sicher' && !t11.few && t11.tests === 1);
+      const t12 = ev.cell('s1', 'M-L1.2');
+      ok('Teile: eine Aufgabe → wenig Daten trotz 4 Punkten', t12.max === 4 && t12.pct === 25 && t12.few);
+      const t22 = ev.cell('s1', 'M-L2.2');
+      ok('Teile: zwei Aufgaben, unter 3 Punkten → wenig Daten', t22.max === 2 && t22.few);
+      ok('Teile: Kompetenz ohne Teilregel bei 4 Punkten nicht wenig', !ev.cell('s1', 'M-L1').few);
+      ok('Teile: leere Aufgaben zählen mit 0, fehlt zählt nicht', ev.cell('s2', 'M-L2.2').got === 0 && ev.cell('s2', 'M-L2.2').max === 2 && !ev.cell('s3', 'M-L1.1') && !ev.cell('s9', 'M-L1.1') && ev.cell('s2', 'M-L1.2').pct === 100);
+      const d = ev.dist('M-L1.1');
+      ok('Teile: Kurszeile je Teil', d.n === 2 && d.sicher === 1 && d.noch === 1);
+      // zweiter Test: Aufgaben je Teil summieren sich über Tests
+      c.assessments.push({ id: 't2', kind: 'test', half: 'HJ1', cat: 'other', name: 'KT 2', weight: 1, ungraded: true, test: { tasks: [task('g', 3, { competencies: ['M-L1.2'] })], results: { s1: { scores: { g: 3 } } } } });
+      const t12b = C.evaluate(cat, c, ['HJ1'], ['s1']).cell('s1', 'M-L1.2');
+      ok('Teile: Aufgaben aus zwei Tests zählen zusammen', t12b.got === 4 && t12b.max === 7 && !t12b.few && t12b.tests === 2);
+      ok('Teile: ohne Teilkennungen leer', C.evaluate(cat, withCourse(M.newDb(), [task('z', 4, { competencies: ['M-L1'] })]), ['HJ1'], ['s1']).teile.size === 0);
+    }
+
     // ---------- Verlauf, Kurszeile, Register (2.12) ----------
     {
       const db = M.newDb();

@@ -1,4 +1,5 @@
-/* OrdoNota – Reiter „Kompetenzen“ (seit 2.11, PLANUNG.md AI 8–11): Person × Kompetenz aus allen Tests mit Kompetenzen,
+/* OrdoNota – Reiter „Kompetenzen“ (seit 2.11, PLANUNG.md AI 8–11): Person × Kompetenz aus allen Tests mit Kompetenzen
+ * (seit 2.38 mit aufklappbaren Teilen, PLANUNG AU-2),
  * Kurszeile (Verteilung je Kompetenz) und Verlauf je Person im Dialog (seit 2.12).
  * Nur Anzeige; die Rechnung steht rein in NM.competencies.evaluate, gespeichert wird nichts. */
 (function (NM) {
@@ -86,13 +87,60 @@
     NM.print.competencySheet(course, cat, halves, { sid: who.value || null, half: period === 'Jahr' ? null : period, texts: texts.checked, net: net.checked });
   }
 
+  /** Aufgeklappte Kompetenzen im Raster (Katalog|Kennung), nur bis zum Neuladen (seit 2.38, PLANUNG AU-2). */
+  const teilOpen = new Set();
+
   function gridCard(course, cat, ev, students, period) {
-    const cols = ev.cols;
+    const openKey = (kid) => `${cat.id}|${kid}`;
+    const teileOf = (e) => ev.teile.get(e.id) || [];
+    const isOpen = (e) => teileOf(e).length > 0 && teilOpen.has(openKey(e.id));
+    // Spalten: jede Kompetenz, aufgeklappt mit ihren Teilen rechts daneben (nur Teile mit Aufgaben im Zeitraum)
+    const cols = ev.cols.flatMap((e) => (isOpen(e) ? [e, ...teileOf(e)] : [e]));
     const bereiche = cat.bereiche.map((b) => ({ b, cols: cols.filter((e) => e.bereich === b.id) })).filter((x) => x.cols.length);
-    const sort = UI.sorter('comp', Object.fromEntries(cols.map((e) => ['k:' + e.id, { get: (s) => (ev.cell(s.id, e.id) || {}).pct, first: 'asc' }])));
+    // Sortieren auch nach zugeklappten Teilen, damit die Wahl beim Zuklappen nicht verloren geht
+    const sortable = ev.cols.flatMap((e) => [e, ...teileOf(e)]);
+    const sort = UI.sorter('comp', Object.fromEntries(sortable.map((e) => ['k:' + e.id, { get: (s) => (ev.cell(s.id, e.id) || {}).pct, first: 'asc' }])));
     const rows = sort.rows(students);
     const first = new Set(bereiche.map((x) => x.cols[0].id));
-    const colClass = (e) => 'comp-col' + (first.has(e.id) ? ' comp-first' : '') + (e.hidden ? ' comp-hidden' : '');
+    const lastTeil = new Set(ev.cols.filter(isOpen).map((e) => teileOf(e).at(-1).id));
+    const colClass = (e) =>
+      'comp-col' +
+      (first.has(e.id) ? ' comp-first' : '') +
+      (e.hidden ? ' comp-hidden' : '') +
+      (e.level === 'teil' ? ' comp-teil' : '') +
+      (lastTeil.has(e.id) ? ' comp-teil-last' : '') +
+      (e.level === 'komp' && isOpen(e) ? ' comp-open' : '');
+    const label = (e) => `${e.id} ${e.name}${e.level === 'teil' ? ' (Teil von ' + e.parent + ')' : ''}`;
+    const fewText = (e) => (e.level === 'teil' ? 'wenig Daten (unter 2 Aufgaben oder unter 3 möglichen Punkten)' : 'wenig Daten (unter 3 möglichen Punkten)');
+
+    /** Knopf zum Auf- und Zuklappen der Teile (wie in der Testkarte, AU-1). */
+    const expandBtn = (e) => {
+      const n = teileOf(e).length;
+      const open = isOpen(e);
+      return h(
+        'button',
+        {
+          type: 'button',
+          class: 'comp-expand',
+          'aria-expanded': String(open),
+          'aria-label': `${e.id} ${e.name}: ${n} ${n === 1 ? 'Teil' : 'Teile'} ${open ? 'zuklappen' : 'aufklappen'}`,
+          title: `${n === 1 ? 'Teil' : 'Teile'} ${open ? 'zuklappen' : 'zeigen'}`,
+          'data-comp-expand': e.id,
+          'data-focus-key': `comp-grid-expand-${e.id}`,
+          onclick: () => {
+            if (open) teilOpen.delete(openKey(e.id));
+            else teilOpen.add(openKey(e.id));
+            NM.app.rerender();
+          },
+        },
+        icon(open ? 'chevron-down' : 'chevron-right'),
+        h('span', { class: 'comp-expand-n' }, String(n))
+      );
+    };
+    const headOf = (e) => {
+      const btn = sort.head('k:' + e.id, C.short(e.id), `${label(e)} – sortieren`);
+      return teileOf(e).length ? h('span', { class: 'comp-head-pair' }, btn, expandBtn(e)) : btn;
+    };
 
     const head1 = h(
       'tr',
@@ -103,13 +151,13 @@
     const head2 = h(
       'tr',
       null,
-      cols.map((e) => h('th', { class: colClass(e), scope: 'col', title: `${e.id} ${e.name}${e.hidden ? ' (ausgeblendet)' : ''}`, 'data-comp-col': e.id }, sort.head('k:' + e.id, C.short(e.id), `${e.id} ${e.name} – sortieren`)))
+      cols.map((e) => h('th', { class: colClass(e), scope: 'col', title: `${label(e)}${e.hidden ? ' (ausgeblendet)' : ''}`, 'data-comp-col': e.id }, headOf(e)))
     );
 
     const cell = (s, e) => {
       const c = ev.cell(s.id, e.id);
       if (!c) return h('td', { class: colClass(e) + ' comp-cell comp-empty', title: `${e.id}: keine Punkte im Zeitraum`, 'data-comp-cell': e.id }, h('span', { class: 'muted' }, '–'));
-      const tip = `${e.id} ${e.name}: ${fmtScore(c.got)} von ${fmtScore(c.max)} Punkten aus ${testsWord(c.tests)} · ${UI.STUFE_LABEL[c.stufe]}` + (c.few ? ' · wenig Daten (unter 3 möglichen Punkten)' : '');
+      const tip = `${label(e)}: ${fmtScore(c.got)} von ${fmtScore(c.max)} Punkten aus ${testsWord(c.tests)} · ${UI.STUFE_LABEL[c.stufe]}` + (c.few ? ' · ' + fewText(e) : '');
       return h(
         'td',
         { class: colClass(e) + ' comp-cell st-' + c.stufe + (c.few ? ' comp-few-data' : ''), title: tip, 'data-comp-cell': e.id, 'data-stufe': c.stufe },
@@ -164,9 +212,10 @@
         legendItem('sicher', `sicher ab ${st.sicher} %`),
         legendItem('teilweise', `teilweise ab ${st.teilweise} %`),
         legendItem('noch', `noch nicht unter ${st.teilweise} %`),
-        h('span', { class: 'comp-legend-item' }, h('span', { class: 'comp-few-dot', 'aria-hidden': 'true' }), ' wenig Daten (unter 3 möglichen Punkten)'),
+        h('span', { class: 'comp-legend-item' }, h('span', { class: 'comp-few-dot', 'aria-hidden': 'true' }), ev.teile.size ? ' wenig Daten (unter 3 möglichen Punkten, bei Teilen auch unter 2 Aufgaben)' : ' wenig Daten (unter 3 möglichen Punkten)'),
         h('span', { class: 'comp-legend-item muted' }, '– keine Punkte im Zeitraum'),
-        h('span', { class: 'comp-legend-item muted' }, 'Name anklicken: Verlauf')
+        h('span', { class: 'comp-legend-item muted' }, 'Name anklicken: Verlauf'),
+        ev.teile.size ? h('span', { class: 'comp-legend-item muted' }, icon('chevron-right'), ' Teile einer Kompetenz zeigen') : null
       ),
       ev.missing.length
         ? h('p', { class: 'muted small', 'data-comp-missing': '' }, 'Noch in keinem Test: ', ev.missing.map((e, i) => [i ? ', ' : '', h('abbr', { title: e.name }, e.id)]))

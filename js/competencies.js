@@ -18,6 +18,7 @@
   const TEXT_MAX = 300;
   const STUFE_IDS = ['sek1', 'mss']; // Kursstufe eines Katalogs (seit 2.22, fehlt = beide)
   const FEW_POINTS = 3; // weniger mögliche Punkte → Hinweis „wenig Daten“
+  const FEW_TASKS_TEIL = 2; // Teile (seit 2.38, PLANUNG AU Q6): auch weniger Aufgaben → „wenig Daten“
 
   // Bildungsstandards Mathematik ESA/MSA (KMK, 23.06.2022). Das Dokument nummeriert nicht;
   // die Kennungen folgen der Reihenfolge dort. Jede Vorlage muss mit vorlagen/kompetenzen/<key>.json übereinstimmen (Test).
@@ -999,37 +1000,49 @@
    *   cols: Einträge (Ebene Kompetenz) mit Aufgaben im Zeitraum, in Katalogreihenfolge,
    *   missing: sichtbare Kompetenzen ohne Aufgabe im Zeitraum,
    *   tests: Anzahl Tests mit Kompetenzen,
-   *   cell(sid, id) → { got, max, pct, stufe, few, tests } | null }
+   *   teile: Map Kompetenz-Kennung → Teile mit Aufgaben im Zeitraum (seit 2.38, PLANUNG AU), in Katalogreihenfolge,
+   *   cell(sid, id) → { got, max, pct, stufe, few, tests } | null (id: Kompetenz oder Teil) }
    * Regeln: Punkte je Kompetenz summiert (erreicht ÷ möglich), eine Aufgabe zählt bei jeder ihrer
    * Kompetenzen voll, Bonusaufgaben zählen mit. Ein Nachschreibtermin zählt mit seinen eigenen Punkten
    * (G.countingFor). „fehlt“, „nachschreiben“ und „Täuschung“ zählen nicht (bei getrennt bewerteten Teilen
    * je Teil); „nicht gewertet“ zählt. Hat die Person im Test (Teil) gar keine Punkte, zählt er nicht;
    * sonst zählt eine leere Aufgabe mit 0 Punkten.
+   * Teile (seit 2.38, PLANUNG AU Q6/Q7): Eine Aufgabe zählt nur für den Teil, dessen Kennung sie trägt; die Kompetenz
+   * darüber rechnet wie bisher alle ihre Aufgaben ein. „Wenig Daten“ bei einem Teil auch unter 2 Aufgaben.
    */
   function evaluate(cat, course, halves, sids) {
-    const { all, toKomp, tests } = prepare(cat, course, halves);
+    const { all, toKomp, toTeil, tests } = prepare(cat, course, halves);
     const G = NM.grades;
-    // Spalten: Kompetenzen, die im Zeitraum an einer Aufgabe hängen (Original oder Nachschreibtermin)
+    // Spalten: Kompetenzen und Teile, die im Zeitraum an einer Aufgabe hängen (Original oder Nachschreibtermin)
     const withTasks = new Set();
     for (const a of tests) {
-      for (const x of [a, ...G.makeupsOf(course, a)]) for (const t of x.test.tasks || []) for (const id of taskKomps(t, toKomp)) withTasks.add(id);
+      for (const x of [a, ...G.makeupsOf(course, a)])
+        for (const t of x.test.tasks || []) {
+          for (const id of taskKomps(t, toKomp)) withTasks.add(id);
+          for (const id of taskKomps(t, toTeil)) withTasks.add(id);
+        }
     }
     const komps = all.filter((e) => e.level === 'komp');
     const cols = komps.filter((e) => withTasks.has(e.id));
     const missing = komps.filter((e) => !e.hidden && !withTasks.has(e.id));
+    const teile = new Map();
+    for (const e of all) if (e.level === 'teil' && withTasks.has(e.id)) teile.set(e.parent, [...(teile.get(e.parent) || []), e]);
     const data = new Map();
+    const add = (per, it) => {
+      const c = per.get(it.komp) || { got: 0, max: 0, n: 0, tests: new Set() };
+      c.got += it.got;
+      c.max += it.max;
+      c.n += it.n;
+      c.tests.add(it.testId);
+      per.set(it.komp, c);
+    };
     for (const sid of sids) {
       const per = new Map();
-      for (const it of items(course, tests, toKomp, sid)) {
-        const c = per.get(it.komp) || { got: 0, max: 0, tests: new Set() };
-        c.got += it.got;
-        c.max += it.max;
-        c.tests.add(it.testId);
-        per.set(it.komp, c);
-      }
+      for (const it of items(course, tests, toKomp, sid)) add(per, it);
+      if (teile.size) for (const it of items(course, tests, toTeil, sid)) add(per, it);
       data.set(sid, per);
     }
-    const cell = (sid, id) => sumCell(cat, (data.get(sid) || new Map()).get(id));
+    const cell = (sid, id) => sumCell(cat, (data.get(sid) || new Map()).get(id), toTeil.has(id) ? FEW_TASKS_TEIL : 0);
     /** Kurszeile: wie viele Personen mit Punkten in der Kompetenz sicher / teilweise / noch nicht sind. */
     function dist(id) {
       const out = { sicher: 0, teilweise: 0, noch: 0, n: 0 };
@@ -1041,23 +1054,25 @@
       }
       return out;
     }
-    return { cols, missing, tests: tests.length, cell, dist };
+    return { cols, missing, tests: tests.length, teile, cell, dist };
   }
 
-  /** Katalog flach, Teil → Kompetenz und die Tests (ohne Nachschreibtermine) mit Kompetenzen im Zeitraum. */
+  /** Katalog flach, Teil → Kompetenz, Teil → Teil (nur Teile) und die Tests (ohne Nachschreibtermine) mit Kompetenzen im Zeitraum. */
   function prepare(cat, course, halves) {
     const G = NM.grades;
     const all = entries(cat);
     const toKomp = new Map(all.map((e) => [e.id, e.level === 'teil' ? e.parent : e.id]));
+    const toTeil = new Map(all.filter((e) => e.level === 'teil').map((e) => [e.id, e.id]));
     const tests = ((course && course.assessments) || []).filter((a) => a.kind === 'test' && a.test && halves.includes(a.half) && !G.isMakeup(course, a) && testHasCompetencies(a));
-    return { all, toKomp, tests };
+    return { all, toKomp, toTeil, tests };
   }
 
   const entered = (v) => v !== null && v !== undefined && v !== '';
 
   /**
-   * Punkte einer Person je Test und Kompetenz: [{ testId, src (gezählter Termin), komp, got, max }],
-   * ein Eintrag je Test und Kompetenz. Regeln siehe evaluate.
+   * Punkte einer Person je Test und Kompetenz: [{ testId, src (gezählter Termin), komp, got, max, n (Aufgaben) }],
+   * ein Eintrag je Test und Kompetenz. Regeln siehe evaluate. toKomp ordnet jede Kennung der Aufgabe einem Schlüssel
+   * zu (Kompetenz) oder fehlt für sie (z. B. toTeil: nur Teile).
    * @param own true: genau diese Tests (ohne Nachschreibtermin an ihrer Stelle), z. B. für die Moodle-Rückmeldung
    */
   function items(course, tests, toKomp, sid, own = false) {
@@ -1082,9 +1097,10 @@
           const got = entered(scores[t.id]) ? Number(scores[t.id]) || 0 : 0;
           const max = Number(t.max) || 0;
           for (const id of ids) {
-            const c = per.get(id) || { testId: a.id, src, komp: id, got: 0, max: 0 };
+            const c = per.get(id) || { testId: a.id, src, komp: id, got: 0, max: 0, n: 0 };
             c.got += got;
             c.max += max;
+            c.n++;
             per.set(id, c);
           }
         }
@@ -1094,12 +1110,15 @@
     return out;
   }
 
-  /** Summe { got, max, tests? } → Zelle { got, max, pct, stufe, few, tests } oder null ohne mögliche Punkte. */
-  function sumCell(cat, c) {
+  /**
+   * Summe { got, max, n?, tests? } → Zelle { got, max, pct, stufe, few, tests } oder null ohne mögliche Punkte.
+   * @param minTasks bei Teilen FEW_TASKS_TEIL: unter so vielen Aufgaben auch „wenig Daten“
+   */
+  function sumCell(cat, c, minTasks = 0) {
     if (!c || c.max <= 0) return null;
     const pct = Math.round((c.got / c.max) * 100);
     const tests = c.tests instanceof Set ? c.tests.size : c.tests || 0;
-    return { got: Math.round(c.got * 100) / 100, max: Math.round(c.max * 100) / 100, pct, stufe: stufeOf(cat, pct), few: c.max < FEW_POINTS, tests };
+    return { got: Math.round(c.got * 100) / 100, max: Math.round(c.max * 100) / 100, pct, stufe: stufeOf(cat, pct), few: c.max < FEW_POINTS || (minTasks > 0 && (c.n || 0) < minTasks), tests };
   }
 
   const byDate = (x, y) => String(x.date || '9999').localeCompare(String(y.date || '9999')) || String(x.name).localeCompare(String(y.name), 'de');
@@ -1400,6 +1419,7 @@
     TEXT_MAX,
     STUFE_IDS,
     FEW_POINTS,
+    FEW_TASKS_TEIL,
     TEMPLATES,
     ID_RE,
     clean,

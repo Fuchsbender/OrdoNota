@@ -1355,6 +1355,72 @@ def run_competency_check(br, base):
     report("Kompetenzen: keine Browserfehler", not br.errors, "; ".join(br.errors)[:300])
 
 
+def run_competency_teile_check(br, base):
+    print("Kompetenzen: Teile der Leitideen im Raster aufklappen (2.38):")
+    br.call("Emulation.setDeviceMetricsOverride", width=1440, height=1000, deviceScaleFactor=1, mobile=False)
+    js = """(async () => {
+        const wait = (ms = 250) => new Promise((r) => setTimeout(r, ms));
+        const db = NM.app.db(), out = {};
+        const c = db.courses.find((x) => x.klasse === '8b');
+        NM.app.state.ui.half[c.id] = 'HJ1';
+        NM.app.select({ courseId: c.id, tab: 'competencies' }); await wait();
+        const g = '[data-comp-grid] ';
+        const cols = () => [...document.querySelectorAll(g + 'thead th[data-comp-col]')].map((th) => th.dataset.compCol).join();
+        const btn = (id) => document.querySelector(g + `[data-comp-expand="${id}"]`);
+        if (FIRST_ONLY) return { closed: cols(), btn: !!btn('M-L1') && btn('M-L1').getAttribute('aria-expanded') };
+        out.closed = cols();
+        out.btns = [...document.querySelectorAll(g + '[data-comp-expand]')].map((b) => b.dataset.compExpand + ':' + b.getAttribute('aria-expanded') + ':' + b.querySelector('.comp-expand-n').textContent).join();
+        btn('M-L1').focus(); btn('M-L1').click(); await wait();
+        out.open = [cols(), btn('M-L1').getAttribute('aria-expanded'), document.activeElement === btn('M-L1'), document.querySelector(g + 'th[data-comp-col="M-L1.1"]').classList.contains('comp-teil'), document.querySelector(g + 'th[data-comp-col="M-L1.1"]').classList.contains('comp-teil-last'), document.querySelector(g + 'th[data-comp-col="M-L1"]').classList.contains('comp-open')];
+        // Zelle wie evaluate, Kurszeile je Teil
+        const cat = NM.competencies.forCourse(db, c), s0 = c.students[0];
+        const ev = NM.competencies.evaluate(cat, c, ['HJ1'], c.students.map((s) => s.id));
+        const td = document.querySelector(g + `tr[data-student="${s0.id}"] td[data-comp-cell="M-L1.1"]`);
+        const e0 = ev.cell(s0.id, 'M-L1.1');
+        out.cell = [td.dataset.stufe === e0.stufe, td.querySelector('.comp-pct').textContent === String(e0.pct), e0.max === 6, !td.classList.contains('comp-few-data'), td.title.includes('Teil von M-L1')];
+        out.dist = !!document.querySelector(g + '[data-comp-dist="M-L1.1"] .comp-dist-bar');
+        // L3.1 hat nur eine Aufgabe: wenig Daten
+        btn('M-L3').click(); await wait();
+        const td3 = document.querySelector(g + `tr[data-student="${s0.id}"] td[data-comp-cell="M-L3.1"]`);
+        out.few = [cols(), td3.classList.contains('comp-few-data'), td3.title.includes('unter 2 Aufgaben'), document.querySelector('.comp-legend').textContent.includes('bei Teilen auch unter 2 Aufgaben')];
+        // Sortieren nach einem Teil, Wahl bleibt beim Zuklappen
+        document.querySelector(g + 'th[data-comp-col="M-L1.1"] .sort-btn').click(); await wait();
+        const pcts = [...document.querySelectorAll(g + 'td[data-comp-cell="M-L1.1"] .comp-pct')].map((x) => Number(x.textContent));
+        out.sort = [pcts.length > 2, pcts.every((v, i) => !i || pcts[i - 1] <= v)];
+        btn('M-L1').click(); await wait();
+        out.shut = [cols(), btn('M-L1').getAttribute('aria-expanded'), NM.app.state.ui.sort.comp.key === 'k:M-L1.1'];
+        delete NM.app.state.ui.sort.comp;
+        // Schuljahr: Zustand bleibt (gilt je Katalog und Leitidee)
+        NM.app.setHalf(c, 'Jahr'); await wait();
+        out.year = !!btn('M-L3') && cols().includes('M-L3.1');
+        NM.app.setHalf(c, 'HJ1'); await wait();
+        return out; })()"""
+    br.open(f"{base}/index.html?demo")
+    br.wait(APP_READY, 30)
+    br.errors = []
+    try:
+        res = br.eval(js.replace("FIRST_ONLY", "false"))
+        base_cols = "M-K1,M-K2,M-K3,M-K4,M-K5,M-K6,M-L1,M-L3"
+        checks = {
+            "zu Beginn zu, Knopf mit Anzahl": res["closed"] == base_cols and res["btns"] == "M-L1:false:1,M-L3:false:1",
+            "aufgeklappt rechts neben der Leitidee, Fokus bleibt": res["open"] == ["M-K1,M-K2,M-K3,M-K4,M-K5,M-K6,M-L1,M-L1.1,M-L3", "true", True, True, True, True],
+            "Zelle wie evaluate, Kurszeile je Teil": all(res["cell"]) and res["dist"],
+            "wenig Daten bei einer Aufgabe, Legende": res["few"] == ["M-K1,M-K2,M-K3,M-K4,M-K5,M-K6,M-L1,M-L1.1,M-L3,M-L3.1", True, True, True],
+            "nach Teil sortieren, Wahl bleibt beim Zuklappen": res["sort"] == [True, True] and res["shut"] == ["M-K1,M-K2,M-K3,M-K4,M-K5,M-K6,M-L1,M-L3,M-L3.1", "false", True],
+            "Schuljahr behält den Zustand": res["year"],
+        }
+        # Neuladen: alles wieder zu
+        br.open(f"{base}/index.html?demo")
+        br.wait(APP_READY, 30)
+        again = br.eval(js.replace("FIRST_ONLY", "true"))
+        checks["nach dem Neuladen wieder zu"] = again == {"closed": base_cols, "btn": "false"}
+        for k, v in checks.items():
+            report(f"Teile im Raster: {k}", v is True, str(res))
+    except Exception as e:
+        report("Teile im Raster: Ablauf", False, str(e)[:300] + "; ".join(br.errors))
+    report("Teile im Raster: keine Browserfehler", not br.errors, "; ".join(br.errors)[:300])
+
+
 def run_card_fold_check(br, base):
     print("Karten „Aufgaben“ und „Kompetenzen“ einklappen (2.31):")
     br.call("Emulation.setDeviceMetricsOverride", width=1440, height=1000, deviceScaleFactor=1, mobile=False)
@@ -5161,7 +5227,7 @@ def main():
         run_tests_view_check, run_competency_check, run_card_fold_check, run_task_sums_check, run_fold_zebra_check, run_max_score_check, run_test_beamer_check, run_modules_check, run_follow_up_check, run_task_add_click_check, run_makeup_check, run_verbal_check, run_ausgleich_check, run_notes_check, run_foerder_check, run_people_check, run_people_page_check, run_unreachable_check,
         run_tabs_check, run_tab_order_check, run_overview_fold_check, run_overview_off_check, run_settings_layout_check,
         run_theme_check, run_demo_link_check, run_sleep_lock_check, run_old_db_check, run_parts_check, run_print_menu_check,
-        run_pres_check, run_group_check, run_groups_tab_check, run_moodle_check, run_moodle_comp_check, run_ai_prompt_check, run_competency_tab_check, run_comp_offer_check, run_ka_import_check, run_competency_history_check, run_competency_heat_check, run_competency_net_check, run_competency_print_check, run_comp_sheet_net_check, run_comp_texts_check, run_scripto_check,
+        run_pres_check, run_group_check, run_groups_tab_check, run_moodle_check, run_moodle_comp_check, run_ai_prompt_check, run_competency_tab_check, run_competency_teile_check, run_comp_offer_check, run_ka_import_check, run_competency_history_check, run_competency_heat_check, run_competency_net_check, run_competency_print_check, run_comp_sheet_net_check, run_comp_texts_check, run_scripto_check,
         run_decrypt_tool, run_launcher_check,
     ]
     srv, base = serve()
