@@ -299,7 +299,9 @@
    * Moodle-Fragen den Fragen der Begleitdatei zuordnen: Der CSV-Text muss mit `textanfang` beginnen (nach dem Zusammenfassen
    * des Leerraums; ohne Treffer ohne Groß-/Kleinschreibung). Bei mehreren Treffern gilt der längste, gleich lange → nicht eindeutig.
    * Ergebnis je Frage: { nr, text, frage (Index oder null), status: 'ok' | 'ambig' | 'none' | 'random' | 'notext' }.
-   *   random = in derselben Nummer stehen verschiedene Texte (Zufallsfragen), notext = keine Antworten-CSV.
+   *   random = in derselben Nummer stehen verschiedene Texte, die nicht alle zur selben Frage passen (Zufallsfragen),
+   *   notext = keine Antworten-CSV. Passen alle Texte einer Nummer zur selben Frage (Multiple Choice mit gemischten
+   *   Antworten, seit 2.37.1), ist die Zeile 'ok' mit variants = Zahl der Texte.
    */
   function matchCompanion(parsed, companion) {
     const fragen = companion ? companion.fragen : [];
@@ -318,9 +320,18 @@
     return parsed.questions.map(({ nr }) => {
       const texts = parsed.texts[nr] || [];
       if (!texts.length) return { nr, text: '', frage: null, status: 'notext' };
-      if (texts.length > 1) return { nr, text: texts[0], frage: null, status: 'random' };
-      let hit = find(texts[0], false);
-      if (!hit.length) hit = find(texts[0], true);
+      const hits = (t) => {
+        const h = find(t, false);
+        return h.length ? h : find(t, true);
+      };
+      if (texts.length > 1) {
+        // Multiple Choice mit gemischten Antworten: Moodle hängt die Antworten in der gesehenen Reihenfolge an den Text,
+        // die Texte unterscheiden sich also je Versuch. Passen alle zur selben Frage der Begleitdatei, ist es keine Zufallsfrage.
+        const all = texts.map(hits);
+        const one = all[0].length === 1 && all.every((h) => h.length === 1 && h[0] === all[0][0]);
+        return one ? { nr, text: texts[0], frage: all[0][0], status: 'ok', variants: texts.length } : { nr, text: texts[0], frage: null, status: 'random' };
+      }
+      const hit = hits(texts[0]);
       const row = { nr, text: texts[0], frage: hit.length === 1 ? hit[0] : null, status: hit.length === 1 ? 'ok' : hit.length ? 'ambig' : 'none' };
       if (row.status === 'none') row.near = nearest(texts[0], fragen);
       return row;

@@ -1072,6 +1072,10 @@ Ziel: Aus einem Test die anonyme Statistik exportieren, damit die Materialsammlu
   - **Feste Zahl:** bleibt bei geänderten Aufgaben und Importen (Moodle, KA-Datei) unverändert.
   - **Datenformat 6:** ältere Versionen würden mit der Summe rechnen und andere Noten zeigen, deshalb `SCHEMA` 5 → 6.
 
+## Bugfix vom 09.12.2026 (2.37.1)
+
+- [x] **Moodle-Import: Multiple Choice mit gemischten Antworten galt als Zufallsfrage.** Beim Kompetenztest „Ableitungsfunktionen bilden“ blieben die drei MC-Fragen ohne Zuordnung („verschiedene Texte (Zufallsfrage?)“, 4 von 7 zugeordnet). Ursache: Moodle hängt in der Antworten-CSV die Antworten in der gesehenen Reihenfolge an den Fragetext, bei `shuffleanswers` unterscheiden sich die Texte also je Versuch. Jetzt prüft `matchCompanion` jeden Text: Passen alle zur selben Frage der Begleitdatei, ist die Zeile `ok` (Feld `variants`, im Dialog „… Fassungen, Antworten gemischt“); sonst bleibt `random`. Tests in `tests/moodle.test.html`.
+
 ## C) Gamification des Pomodoro-Timers (zurückgestellt, erst auf Nachfrage des Nutzers)
 
 **Vor Beginn die offenen Fragen unten mit dem Nutzer klären.** C ergänzt nur Felder → kein neues `SCHEMA`; `migrate()` und `tools/entschluesseln.py` (CSV-Ausgabe) mitziehen.

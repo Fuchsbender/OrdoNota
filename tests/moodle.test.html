@@ -174,7 +174,7 @@
     const ans = [
       H + ',' + q.map((_, i) => `Frage ${i + 1},Antwort ${i + 1},Richtige Antwort ${i + 1}`).join(','),
       'Muster,Max,max@example.org,Beendet,24. November 2026  12:21,x,x,"Bisher nicht bewertet",' + cells(q),
-      'Probe,Pia,pia@example.org,Beendet,24. November 2026  12:21,x,x,"5,00",' + cells(q.slice(0, 4).concat(['Eine andere Zufallsfrage?'])),
+      'Probe,Pia,pia@example.org,Beendet,24. November 2026  12:21,x,x,"5,00",' + cells([q[0], 'Gegeben sind Zahlen: Welche davon sind Primzahlen?: 11; 4; 9; 7', q[2], q[3], 'Eine andere Zufallsfrage?']),
     ].join('\n');
     const gr = [
       H + ',"F 1 /1,00","F 2 /1,00","F 3 /1,00","F 4 /1,00","F 5 /2,00"',
@@ -201,6 +201,11 @@
     ok('Abgleich: Lücke, „: “ im Text, Tabelle, andere Reihenfolge', rowsK[0].frage === 1 && rowsK[1].frage === 2 && rowsK[3].frage === 0 && rowsK.slice(0, 4).every((r) => r.status === 'ok'));
     ok('Abgleich: ohne Treffer ohne Groß-/Kleinschreibung', rowsK[2].frage === 3);
     ok('Abgleich: verschiedene Texte in einer Nummer → keine Zuordnung', rowsK[4].frage === null && rowsK[4].status === 'random');
+    ok('Abgleich: gemischte Antworten (verschiedene Texte, alle zur selben Frage) → zugeordnet', rowsK[1].frage === 2 && rowsK[1].status === 'ok' && rowsK[1].variants === 2 && rowsK[0].variants === undefined);
+    const mix = { questions: [{ nr: 1 }], texts: { 1: ['Löse die Gleichung. Gib nur die Zahl an. x = _____', 'Gegeben sind Zahlen: Welche davon sind Primzahlen?: 4'] } };
+    ok('Abgleich: verschiedene Texte zu verschiedenen Fragen → Zufallsfrage', MO.matchCompanion(mix, pk.companion)[0].status === 'random');
+    mix.texts[1][1] = 'Ganz anderer Text';
+    ok('Abgleich: ein Text ohne Treffer → Zufallsfrage', MO.matchCompanion(mix, pk.companion)[0].status === 'random');
     // Mehrdeutig und längster Treffer
     const amb = { fragen: [{ textanfang: 'Löse die Gleichung.', kompetenzen: [] }, { textanfang: 'Löse die Gleichung.', kompetenzen: [] }, { textanfang: 'Löse', kompetenzen: [] }] };
     ok('Abgleich: gleich lange Treffer → nicht eindeutig', MO.matchCompanion(pk, amb)[0].status === 'ambig');

@@ -2021,6 +2021,7 @@
               opts(r)
             ),
             statusText[r.status] && r.frage === null ? h('div', { class: 'comp-status small' }, statusText[r.status]) : null,
+            r.status === 'ok' && r.variants ? h('div', { class: 'muted small', 'data-comp-variants': r.nr }, `${r.variants} Fassungen, Antworten gemischt`) : null,
             r.frage === null && r.near
               ? h(
                   'div',
