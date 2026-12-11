@@ -206,6 +206,19 @@
     ok('Abgleich: verschiedene Texte zu verschiedenen Fragen → Zufallsfrage', MO.matchCompanion(mix, pk.companion)[0].status === 'random');
     mix.texts[1][1] = 'Ganz anderer Text';
     ok('Abgleich: ein Text ohne Treffer → Zufallsfrage', MO.matchCompanion(mix, pk.companion)[0].status === 'random');
+    // 2.40: Zufallsfragen (mehrere Texte unter einer Nummer) mit gleichen Kompetenzen
+    const zf = (texts) => ({ questions: [{ nr: 1 }], texts: { 1: texts } });
+    const zc = (a, b, c) => ({ fragen: [{ name: 'GW10-07a1', textanfang: 'Berechne die Fläche A.', kompetenzen: a }, { name: 'GW10-07a2', textanfang: 'Berechne die Fläche B.', kompetenzen: b }, { name: 'GW10-07b', textanfang: 'Berechne den Umfang.', kompetenzen: c }] });
+    const rs = MO.matchCompanion(zf(['Berechne die Fläche A. Rechteck', 'Berechne die Fläche B. Kreis']), zc(['M-L3.4', 'M-K1'], ['M-K1', 'M-L3.4'], []))[0];
+    ok('Zufallsfrage: gleiche Kompetenzmenge (Reihenfolge egal) → random-same mit Varianten', rs.status === 'random-same' && rs.frage === 0 && rs.varianten.join() === '0,1' && MO.companionCompetencies(zc(['M-L3.4', 'M-K1'], ['M-K1', 'M-L3.4'], []), [rs])[1].join() === 'M-L3.4,M-K1');
+    const rd = MO.matchCompanion(zf(['Berechne die Fläche A.', 'Berechne die Fläche B.']), zc(['M-L3.4'], ['M-L3.5'], []))[0];
+    ok('Zufallsfrage: verschiedene Kompetenzen → random ohne Zuordnung', rd.status === 'random' && rd.frage === null && !rd.varianten);
+    const rn = MO.matchCompanion(zf(['Berechne die Fläche A.', 'Ganz andere Frage']), zc(['M-L3.4'], ['M-L3.4'], []))[0];
+    ok('Zufallsfrage: Variante ohne Treffer → random', rn.status === 'random' && rn.frage === null);
+    const re = MO.matchCompanion(zf(['Berechne die Fläche A.', 'Berechne die Fläche B.']), zc([], [], []))[0];
+    ok('Zufallsfrage: gleiche, aber leere Kompetenzmenge → random', re.status === 'random');
+    const ro = MO.matchCompanion(zf(['Berechne die Fläche A. x', 'Berechne die Fläche A. y']), zc(['M-L3.4'], ['M-K1'], []))[0];
+    ok('Zufallsfrage: alle Texte zur selben Frage → ok', ro.status === 'ok' && ro.frage === 0);
     // Mehrdeutig und längster Treffer
     const amb = { fragen: [{ textanfang: 'Löse die Gleichung.', kompetenzen: [] }, { textanfang: 'Löse die Gleichung.', kompetenzen: [] }, { textanfang: 'Löse', kompetenzen: [] }] };
     ok('Abgleich: gleich lange Treffer → nicht eindeutig', MO.matchCompanion(pk, amb)[0].status === 'ambig');

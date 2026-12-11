@@ -1160,6 +1160,24 @@ def komp_companion(first):
                    {"name": "KT-02 Primzahlen", "textanfang": "Gegeben sind Zahlen: Welche davon sind Primzahlen?", "kompetenzen": first}]}, ensure_ascii=False)
 
 
+# 2.40: Zufallsfragen (erfunden): F1 mit zwei Varianten (gleiche Kompetenzen), F2 mit zwei Varianten (verschiedene Kompetenzen)
+KOMP_Z_ANSWERS = "\n".join([
+    KOMP_HEAD + ",Frage 1,Antwort 1,Richtige Antwort 1,Frage 2,Antwort 2,Richtige Antwort 2",
+    'Muster,Max,max@example.org,Beendet,24. November 2026  12:21,x,x,"3,00","Berechne die Fläche A. Rechteck",1,1,"Löse Aufgabe C. Eins",1,1',
+    'Probe,Pia,pia@example.org,Beendet,24. November 2026  12:21,x,x,"3,00","Berechne die Fläche B. Kreis",1,1,"Löse Aufgabe D. Zwei",1,1',
+])
+KOMP_Z_GRADES = "\n".join([
+    KOMP_HEAD + ',"F 1 /1,00","F 2 /2,00"',
+    'Muster,Max,max@example.org,Beendet,24. November 2026  12:21,x,x,"3,00",1,2',
+    'Probe,Pia,pia@example.org,Beendet,24. November 2026  12:21,x,x,"3,00",1,2',
+])
+KOMP_Z_COMP = json.dumps({"format": "ordonota-moodle-kompetenzen", "formatVersion": 1, "katalog": {"id": "mathe-sek1", "version": 1}, "test": "Zufall",
+    "fragen": [{"name": "GW10-07a1", "textanfang": "Berechne die Fläche A.", "kompetenzen": ["M-L3", "M-K1"]},
+               {"name": "GW10-07a2", "textanfang": "Berechne die Fläche B.", "kompetenzen": ["M-K1", "M-L3"]},
+               {"name": "GW10-08a1", "textanfang": "Löse Aufgabe C.", "kompetenzen": ["M-L1"]},
+               {"name": "GW10-08a2", "textanfang": "Löse Aufgabe D.", "kompetenzen": ["M-K2"]}]}, ensure_ascii=False)
+
+
 def run_pomodoro_check(br, base):
     print("Pomodoro-Timer (Einstellung, Kopfzeile, Phasen):")
     br.open(f"{base}/index.html?demo")
@@ -4765,7 +4783,7 @@ def run_moodle_comp_check(br, base):
     br.open(f"{base}/index.html?demo")
     br.wait(APP_READY, 30)
     br.errors = []
-    res = br.eval("""(async (answers, grades, comp1, comp2) => {
+    res = br.eval("""(async (answers, grades, comp1, comp2, zAnswers, zGrades, zComp) => {
         const wait = (ms = 200) => new Promise((r) => setTimeout(r, ms));
         const click = (t, root = document) => [...root.querySelectorAll('button')].find((b) => b.textContent.includes(t)).click();
         const pick = async (files) => {
@@ -4809,12 +4827,24 @@ def run_moodle_comp_check(br, base):
         out.useCat = !!(q('[data-comp-use-cat]') || {}).checked;
         q('.btn-primary').click(); await wait();
         out.c0 = [c0.catalogId, c0.assessments[c0.assessments.length - 1].test.tasks[1].competencies.join('+')];
-        return out; })(%s, %s, %s, %s)""" % (json.dumps(KOMP_ANSWERS), json.dumps(KOMP_GRADES), json.dumps(komp_companion(["M-L1", "M-K2.1"])), json.dumps(komp_companion(["M-K1"]))))
+        // 2.40: Zufallsfrage – F1 mit zwei Texten (Varianten a1/a2 mit gleichen Kompetenzen), F2 mit Varianten ohne gleiche Kompetenzen
+        click('+ Neuer Test'); await wait();
+        click('Moodle-CSV'); await wait();
+        await pick([['Z-Antworten.csv', zAnswers], ['Z-Bewertungen.csv', zGrades], ['Moodle-Test – Zufall (Kompetenzen).json', zComp]]);
+        const row = (n) => q(`[data-comp-row="${n}"]`);
+        out.random = [!!q('[data-comp-random="1"]') && q('[data-comp-random="1"]').textContent, q('[data-comp-frage="1"]').value, row(1).classList.contains('comp-unmatched'),
+            row(1).querySelector('.comp-chips').textContent, !!q('[data-comp-random="2"]'), q('[data-comp-frage="2"]').value, row(2).querySelector('.comp-status').textContent];
+        q('.btn-primary').click(); await wait();
+        out.randomApplied = c0.assessments[c0.assessments.length - 1].test.tasks.map((t) => (t.competencies || []).join('+')).join('|');
+        return out; })(%s, %s, %s, %s, %s, %s, %s)""" % (json.dumps(KOMP_ANSWERS), json.dumps(KOMP_GRADES), json.dumps(komp_companion(["M-L1", "M-K2.1"])), json.dumps(komp_companion(["M-K1"])),
+        json.dumps(KOMP_Z_ANSWERS), json.dumps(KOMP_Z_GRADES), json.dumps(KOMP_Z_COMP)))
     ok = bool(res) and res["dialog"][:5] == [2, "1", "0", "M-K2.1", True] and "F2 bei 1 Person" in res["dialog"][5] \
         and res["applied"] == ["M-L1+M-K2.1|M-K1", True, "answers,grades,komp"] \
         and "ersetzt: M-L1, M-K2.1" in res["replaced"] and res["after"] == ["M-K1", 1, 3] \
-        and res["useCat"] is True and res["c0"] == ["mathe-sek1", "M-K1"] and res["twoSteps"] == [2, True, True]
-    report("Moodle mit Begleitdatei: Abgleich, unbekannte Kennung aufnehmen, „Bewertung notwendig“, nachträglich zuordnen, Katalog übernehmen, Dateien in zwei Zügen", ok and not br.errors, str(res) + "; ".join(br.errors))
+        and res["useCat"] is True and res["c0"] == ["mathe-sek1", "M-K1"] and res["twoSteps"] == [2, True, True] \
+        and res["random"] == ["Zufallsfrage (2 Varianten), gleiche Kompetenzen: GW10-07a1, GW10-07a2", "0", False, "M-L3M-K1", False, "", "verschiedene Texte (Zufallsfrage?)"] \
+        and res["randomApplied"] == "M-L3+M-K1|" 
+    report("Moodle mit Begleitdatei: Abgleich, unbekannte Kennung aufnehmen, „Bewertung notwendig“, nachträglich zuordnen, Katalog übernehmen, Dateien in zwei Zügen, Zufallsfrage mit gleichen Kompetenzen", ok and not br.errors, str(res) + "; ".join(br.errors))
 
 
 def run_ai_prompt_check(br, base):

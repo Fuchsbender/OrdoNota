@@ -2015,6 +2015,7 @@
                 onchange: (e) => {
                   r.frage = e.target.value === '' ? null : Number(e.target.value);
                   r.status = r.frage === null ? 'none' : 'hand';
+                  delete r.varianten;
                   draw();
                 },
               },
@@ -2022,6 +2023,13 @@
             ),
             statusText[r.status] && r.frage === null ? h('div', { class: 'comp-status small' }, statusText[r.status]) : null,
             r.status === 'ok' && r.variants ? h('div', { class: 'muted small', 'data-comp-variants': r.nr }, `${r.variants} Fassungen, Antworten gemischt`) : null,
+            r.status === 'random-same' && r.varianten
+              ? h(
+                  'div',
+                  { class: 'comp-status small', 'data-comp-random': r.nr },
+                  `Zufallsfrage (${r.varianten.length} Varianten), gleiche Kompetenzen: ${r.varianten.map((k) => comp.fragen[k].name || 'Frage ' + (k + 1)).join(', ')}`
+                )
+              : null,
             r.frage === null && r.near
               ? h(
                   'div',

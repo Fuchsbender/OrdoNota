@@ -690,7 +690,7 @@ Mit dem Nutzer am 27.11.2026 geklärt (grill-me Q1–Q10, alle Empfehlungen ange
 - [x] **AR** Erklärtexte für den Kompetenzbogen – geklärt am 27.11.2026 (grill-me Q1–Q10), AR-1 und AR-2 erledigt in 2.24.0–2.25.0 (lokal committet)
 - [x] **AT** Kompetenzverlauf als Heatmap und Netzdiagramm – geklärt am 27.11.2026 (grill-me Q1–Q8), AT-1 erledigt in 2.26.0, AT-2 in 2.27.0, AT-3 in 2.28.0 (Abschnitt AT)
 - [x] **AS** Anleitung für eine andere KI – geklärt am 03.12.2026, erledigt in 2.29.0 (Abschnitt AS)
-- [ ] **AU** Teilbereiche der Leitideen in Kompetenztests – geklärt am 03.12.2026 (grill-me Q1–Q15), Plan AU-1 bis AU-4 im Abschnitt AU (AU-1 in 2.30.0, AU-2 bis AU-4 als 2.38.0–2.40.0, weil 2.31.0–2.37.0 an AV–BB gingen)
+- [ ] **AU** Teilbereiche der Leitideen in Kompetenztests – geklärt am 03.12.2026 (grill-me Q1–Q15), Plan AU-1 bis AU-4 im Abschnitt AU (AU-1 in 2.30.0, AU-2 bis AU-4 als 2.38.0–2.41.0, weil 2.31.0–2.37.0 an AV–BB gingen und 2.40.0 an die Zufallsfragen (BC); AU-4 ist von 2.40.0 auf 2.41.0 verschoben)
 
 ### AL) Sperre bei Standby
 
@@ -1017,7 +1017,7 @@ Idee des Nutzers: Bisher wertet OrdoNota Kompetenzen nur als Ganzes aus, z. B. �
      - **Zustand:** derselbe wie im Raster (`teilOpen`, Schlüssel Katalog|Kennung). Wer im Raster L1 aufgeklappt hat, sieht im Verlauf die Teile von L1 schon offen, und umgekehrt; ebenso im Register. Bleibt beim Blättern mit ‹ › und beim Wechsel der Ansicht, gilt bis zum Neuladen. Zu Beginn ist alles zu.
      - **Grenzen:** keine neuen Farben, keine Änderung an Linien, Netz, Raster und Kompetenzbogen. 390 px: Einrückung kleiner, Tabelle scrollt weiter nur in `.table-wrap`.
      - **Tests:** `tests/competencies.test.html` für `teile` in `history`/`personHistory` (nur eigene Kennung, Schwelle, nur mit Punkten); E2E: Knopf und Anzahl, Aufklappen im Dialog und im Register, Zustand gemeinsam mit dem Raster und beim Blättern, Zellen gleich den Daten, keine Fehler, kein „null“.
-   - [ ] **AU-4 (2.40.0)** Teile auf dem Kompetenzbogen, Erklärtexte der Teile in der Vorlage (nachgetragen wie bei AR).
+   - [ ] **AU-4 (2.41.0)** (verschoben, weil 2.40.0 an die Zufallsfragen ging) Teile auf dem Kompetenzbogen, Erklärtexte der Teile in der Vorlage (nachgetragen wie bei AR).
 
 ## Bugfixes vom 03.12.2026 (2.26.1)
 
@@ -1091,6 +1091,10 @@ Ziel: Aus einem Test die anonyme Statistik exportieren, damit die Materialsammlu
 ## Bugfix vom 09.12.2026 (2.37.1)
 
 - [x] **Moodle-Import: Multiple Choice mit gemischten Antworten galt als Zufallsfrage.** Beim Kompetenztest „Ableitungsfunktionen bilden“ blieben die drei MC-Fragen ohne Zuordnung („verschiedene Texte (Zufallsfrage?)“, 4 von 7 zugeordnet). Ursache: Moodle hängt in der Antworten-CSV die Antworten in der gesehenen Reihenfolge an den Fragetext, bei `shuffleanswers` unterscheiden sich die Texte also je Versuch. Jetzt prüft `matchCompanion` jeden Text: Passen alle zur selben Frage der Begleitdatei, ist die Zeile `ok` (Feld `variants`, im Dialog „… Fassungen, Antworten gemischt“); sonst bleibt `random`. Tests in `tests/moodle.test.html`.
+
+## BC) Moodle-Import: Zufallsfragen mit gleichen Kompetenzen (Wunsch vom 11.12.2026)
+
+- [x] **BC (2.40.0)** – erledigt 11.12.2026 (lokal committet). Stehen unter einer Moodle-Nummer mehrere Texte (Zufallsfrage) und trifft jeder Text genau eine Frage der Begleitdatei, haben diese Fragen aber dieselbe, nicht leere Menge an Kompetenzen (Reihenfolge egal), bekommt die Nummer diese Kompetenzen. Neuer Status `random-same` in `NM.moodle.matchCompanion` (`frage` = erste Variante, `varianten` = alle Indizes); der Dialog zeigt „Zufallsfrage (n Varianten), gleiche Kompetenzen: …“ ohne Warnfarbe. Verschiedene Mengen oder eine Variante ohne eindeutigen Treffer bleiben `random` ohne Zuordnung. Passen alle Texte zur selben Frage, ist es `ok`. Punkte und der übrige Import unverändert. Keine Datenänderung, kein neues `SCHEMA`. Tests: `tests/moodle.test.html`, E2E `run_moodle_comp_check`.
 
 ## C) Gamification des Pomodoro-Timers (zurückgestellt, erst auf Nachfrage des Nutzers)
 
