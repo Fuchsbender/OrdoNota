@@ -318,6 +318,16 @@
       ok('Teile: leere Aufgaben zählen mit 0, fehlt zählt nicht', ev.cell('s2', 'M-L2.2').got === 0 && ev.cell('s2', 'M-L2.2').max === 2 && !ev.cell('s3', 'M-L1.1') && !ev.cell('s9', 'M-L1.1') && ev.cell('s2', 'M-L1.2').pct === 100);
       const d = ev.dist('M-L1.1');
       ok('Teile: Kurszeile je Teil', d.n === 2 && d.sicher === 1 && d.noch === 1);
+      // Verlauf mit Teilen (2.39, PLANUNG AU-3)
+      const hh = C.history(cat, c, ['HJ1'], 's1');
+      const hl1 = hh.find((r) => r.entry.id === 'M-L1');
+      ok('Verlauf Teile: je Leitidee nur Teile mit Punkten, Katalogreihenfolge', hl1.teile.map((r) => r.entry.id).join() === 'M-L1.1,M-L1.2' && hh.find((r) => r.entry.id === 'M-L2').teile.map((r) => r.entry.id).join() === 'M-L2.2' && hh.find((r) => r.entry.id === 'M-K2').teile.length === 0);
+      const ht11 = hl1.teile[0];
+      ok('Verlauf Teile: nur Aufgaben mit eigener Kennung', ht11.total.got === 5 && ht11.total.max === 6 && !ht11.total.few && ht11.points.length === 1 && ht11.points[0].max === 6 && ht11.points[0].pct === 83);
+      ok('Verlauf Teile: Schwelle für Teile, Leitidee unverändert', hl1.teile[1].total.few && hl1.teile[1].total.max === 4 && !hl1.total.few && hl1.total.got === 8 && hl1.total.max === 12);
+      ok('Verlauf Teile: Teil ohne Punkte der Person fehlt', C.history(cat, c, ['HJ1'], 's2').find((r) => r.entry.id === 'M-L2').teile.length === 1 && !C.history(cat, c, ['HJ1'], 's1').some((r) => r.entry.id === 'M-L1' && r.teile.some((t) => t.entry.id === 'M-L3.1')));
+      const pht = C.personHistory(db, [{ course: c, student: { id: 's1' } }])[0].rows.find((r) => r.entry.id === 'M-L1');
+      ok('Register Teile: je Schuljahr mit Teil-Schwelle', pht.teile.map((r) => r.entry.id).join() === 'M-L1.1,M-L1.2' && pht.teile[1].perYear[c.yearId].few && !pht.teile[0].perYear[c.yearId].few && pht.teile[0].perYear[c.yearId].got === 5 && !pht.perYear[c.yearId].few);
       // zweiter Test: Aufgaben je Teil summieren sich über Tests
       c.assessments.push({ id: 't2', kind: 'test', half: 'HJ1', cat: 'other', name: 'KT 2', weight: 1, ungraded: true, test: { tasks: [task('g', 3, { competencies: ['M-L1.2'] })], results: { s1: { scores: { g: 3 } } } } });
       const t12b = C.evaluate(cat, c, ['HJ1'], ['s1']).cell('s1', 'M-L1.2');

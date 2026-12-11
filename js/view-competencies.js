@@ -90,6 +90,25 @@
   /** Aufgeklappte Kompetenzen im Raster (Katalog|Kennung), nur bis zum Neuladen (seit 2.38, PLANUNG AU-2). */
   const teilOpen = new Set();
 
+  /**
+   * Zustand „Teile aufgeklappt“ für Heatmap im Verlauf und im Personenregister (seit 2.39, PLANUNG AU-3), geteilt mit dem
+   * Raster. toggle(entry, btn) schaltet um, ruft rerender und setzt den Fokus auf den neu gezeichneten Knopf.
+   */
+  function teilState(cat, rerender) {
+    const key = (e) => `${cat.id}|${e.id}`;
+    return {
+      isOpen: (e) => teilOpen.has(key(e)),
+      toggle: (e, btn) => {
+        if (teilOpen.has(key(e))) teilOpen.delete(key(e));
+        else teilOpen.add(key(e));
+        const root = (btn && btn.closest('dialog, [data-people-comp-cat]')) || document;
+        rerender();
+        const again = root.querySelector(`[data-hist-expand="${e.id}"]`) || document.querySelector(`[data-hist-expand="${e.id}"]`);
+        if (again) again.focus();
+      },
+    };
+  }
+
   function gridCard(course, cat, ev, students, period) {
     const openKey = (kid) => `${cat.id}|${kid}`;
     const teileOf = (e) => ev.teile.get(e.id) || [];
@@ -254,10 +273,10 @@
    * Tabelle „Kompetenz | Verlauf | Stand“ (auch im Personenregister, dort mit stand = Zellen je Schuljahr).
    * Alle Zeilen teilen eine Zeitachse; die Daten stehen einmal im Kopf. view „heat“: Heatmap (UI.compHeat).
    */
-  function historyTable(cat, rows, standHeads, { courseLabel = null, stand = null, yearOrder = null, view = 'line' } = {}) {
+  function historyTable(cat, rows, standHeads, { courseLabel = null, stand = null, yearOrder = null, view = 'line', onTeile = null } = {}) {
     const slots = UI.compSlots(rows, yearOrder);
     const standOf = (r) => (stand ? stand(r) : standCell(r.total, 'data-hist-total'));
-    if (view === 'heat') return UI.compHeat(cat, rows, { slots, standHeads, stand: standOf, courseLabel });
+    if (view === 'heat') return UI.compHeat(cat, rows, { slots, standHeads, stand: standOf, courseLabel, teile: onTeile ? teilState(cat, onTeile) : null });
     const body = rows.map((r) =>
       h(
         'tr',
@@ -298,7 +317,7 @@
     return all.slice(0, k < 0 ? all.length : k + 1);
   }
 
-  function historyBody(course, cat, period, s) {
+  function historyBody(course, cat, period, s, onTeile = null) {
     if (histView() === 'net') {
       const data = C.radarSeries(cat, course, s.id, halvesUpTo(course, period));
       if (!data.series.length) return h('p', { class: 'muted', 'data-hist-empty': '' }, 'Noch keine Punkte im ' + periodLabel(period) + '.');
@@ -307,7 +326,7 @@
     const halves = period === 'Jahr' ? G.halvesFor(course) : [period];
     const rows = C.history(cat, course, halves, s.id);
     if (!rows.length) return h('p', { class: 'muted', 'data-hist-empty': '' }, 'Noch keine Punkte im ' + periodLabel(period) + '.');
-    return historyTable(cat, rows, h('th', { scope: 'col' }, 'Stand ' + periodLabel(period)), { view: histView() });
+    return historyTable(cat, rows, h('th', { scope: 'col' }, 'Stand ' + periodLabel(period)), { view: histView(), onTeile });
   }
 
   /** Dialog „Verlauf: Name“ mit ‹ › (und Pfeiltasten) durch die Personen in der Reihenfolge der Tabelle. */
@@ -327,7 +346,7 @@
       pos.textContent = `${i + 1} / ${students.length}`;
       prev.disabled = i === 0;
       next.disabled = i === students.length - 1;
-      content.replaceChildren(historyBody(course, cat, period, s));
+      content.replaceChildren(historyBody(course, cat, period, s, show));
       if (dlgEl) dlgEl.classList.toggle('comp-hist-heat', histView() === 'heat');
     };
     const go = (d) => {
@@ -339,7 +358,8 @@
     prev.onclick = () => go(-1);
     next.onclick = () => go(1);
     show();
-    return modal({
+    const before = teilOpen.size + [...teilOpen].join();
+    const res = modal({
       title: 'Verlauf: ' + M.studentName(students[i]),
       wide: true,
       body,
@@ -356,8 +376,13 @@
         });
       },
     });
+    // Beim Schließen das Raster mit dem Zustand der Teile angleichen
+    return res.then((v) => {
+      if (before !== teilOpen.size + [...teilOpen].join()) NM.app.rerender();
+      return v;
+    });
   }
 
   NM.views = NM.views || {};
-  NM.views.competencies = { render, currentPeriod, historyTable, standCell, viewSwitch, histView };
+  NM.views.competencies = { render, currentPeriod, historyTable, standCell, viewSwitch, histView, teilState };
 })(window.NM = window.NM || {});

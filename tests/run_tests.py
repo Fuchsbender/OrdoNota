@@ -1421,6 +1421,78 @@ def run_competency_teile_check(br, base):
     report("Teile im Raster: keine Browserfehler", not br.errors, "; ".join(br.errors)[:300])
 
 
+def run_competency_heat_teile_check(br, base):
+    print("Kompetenzen: Teile in der Heatmap aufklappen (2.39):")
+    br.call("Emulation.setDeviceMetricsOverride", width=1440, height=1000, deviceScaleFactor=1, mobile=False)
+    br.open(f"{base}/index.html?demo")
+    br.wait(APP_READY, 30)
+    br.errors = []
+    res = br.eval("""(async () => {
+        const wait = (ms = 250) => new Promise((r) => setTimeout(r, ms));
+        const db = NM.app.db(), out = {}, C = NM.competencies;
+        const c = db.courses.find((x) => x.klasse === '8b');
+        const cat = C.forCourse(db, c);
+        NM.app.state.ui.half[c.id] = 'HJ1';
+        NM.app.state.ui.compHistView = 'heat';
+        NM.app.select({ courseId: c.id, tab: 'competencies' }); await wait();
+        const s0 = c.students[0];
+        document.querySelector(`[data-comp-person="${s0.id}"]`).click(); await wait();
+        const dlg = () => document.querySelector('dialog.comp-hist-dialog');
+        const heat = () => dlg().querySelector('[data-comp-heat]');
+        const ex = (id) => heat().querySelector(`[data-hist-expand="${id}"]`);
+        const ids = () => [...heat().querySelectorAll('tbody tr')].map((tr) => tr.dataset.histKomp).join();
+        const hist = C.history(cat, c, ['HJ1'], s0.id);
+        out.start = [ex('M-L1').getAttribute('aria-expanded'), ex('M-L1').querySelector('.comp-expand-n').textContent, ex('M-L1').getAttribute('aria-label').includes('aufklappen'), !heat().querySelector('.comp-hist-teil-row'), !ex('M-K1')];
+        const slotsBefore = heat().querySelectorAll('thead th[data-heat-slot]').length;
+        ex('M-L1').focus(); ex('M-L1').click(); await wait(50);
+        const tr = heat().querySelector('tr[data-hist-komp="M-L1.1"]');
+        const r = hist.find((x) => x.entry.id === 'M-L1').teile[0];
+        const tds = [...tr.querySelectorAll('td[data-heat-cell]')];
+        const slots = [...heat().querySelectorAll('thead th[data-heat-slot]')].map((th) => th.dataset.heatSlot);
+        const keyOf = (p) => p.testId;
+        out.open = [!!dlg(), ex('M-L1').getAttribute('aria-expanded'), document.activeElement === ex('M-L1'), tr.previousElementSibling.dataset.histKomp === 'M-L1', tr.classList.contains('comp-hist-teil-last'), tr.querySelector('th').title.includes('M-L1.1'), tr.querySelector('.comp-hist-id').textContent === 'L1.1', heat().querySelectorAll('thead th[data-heat-slot]').length === slotsBefore, tds.length === slots.length];
+        const filled = tds.filter((td) => td.dataset.heatCell);
+        out.cells = [filled.length === r.points.length, r.points.every((p) => { const td = tds[slots.findIndex((k) => k.endsWith(p.testId))]; return td && td.dataset.heatCell === p.stufe && td.querySelector('.comp-pct').textContent === String(p.pct); }), tr.querySelector('[data-hist-total]').dataset.histTotal === r.total.stufe, ids().includes('M-L1,M-L1.1')];
+        // geteilt mit dem Raster (Schlüssel Katalog|Kennung), bleibt beim Blättern
+        out.shared = NM.views.competencies.teilState(cat, () => {}).isOpen({ id: 'M-L1' });
+        dlg().querySelector('[data-hist-next]').click(); await wait(50);
+        out.keep = [!!heat().querySelector('tr[data-hist-komp="M-L1.1"]') || !C.history(cat, c, ['HJ1'], c.students[1].id).find((x) => x.entry.id === 'M-L1'), dlg().querySelector('.comp-hist-pos').textContent === '2 / ' + c.students.length];
+        dlg().querySelector('[data-hist-prev]').click(); await wait(50);
+        ex('M-L1').click(); await wait(50);
+        out.shut = [ids().includes('M-L1.1'), document.activeElement === ex('M-L1'), ex('M-L1').getAttribute('aria-expanded')];
+        ex('M-L3').click(); await wait(50);
+        // schließen: Raster zeigt den Zustand
+        dlg().querySelector('.modal-actions .btn').click(); await wait();
+        out.grid = [document.querySelector('[data-comp-grid] [data-comp-expand="M-L3"]').getAttribute('aria-expanded'), document.querySelector('[data-comp-grid] [data-comp-expand="M-L1"]').getAttribute('aria-expanded'), !!document.querySelector('[data-comp-grid] th[data-comp-col="M-L3.1"]')];
+        // umgekehrt: im Raster L1 aufklappen, im Verlauf offen
+        document.querySelector('[data-comp-grid] [data-comp-expand="M-L1"]').click(); await wait();
+        document.querySelector(`[data-comp-person="${s0.id}"]`).click(); await wait();
+        out.reverse = [ex('M-L1').getAttribute('aria-expanded'), !!heat().querySelector('tr[data-hist-komp="M-L1.1"]')];
+        dlg().querySelector('.modal-actions .btn').click(); await wait();
+        // Personenregister (Jahr)
+        NM.app.select({ tab: 'people' }); await wait();
+        document.querySelector(`[data-person="${s0.personId}"]`).click(); await wait();
+        const sec = () => document.querySelector('[data-people-comp]');
+        const pex = (id) => sec().querySelector(`[data-hist-expand="${id}"]`);
+        const ph = C.personHistory(db, NM.people.entries(db, s0.personId))[0];
+        out.pstart = [pex('M-L1').getAttribute('aria-expanded'), !!sec().querySelector('tr[data-hist-komp="M-L1.1"]')];
+        pex('M-L3').focus(); pex('M-L3').click(); await wait(50);
+        out.pshut = [pex('M-L3').getAttribute('aria-expanded'), document.activeElement === pex('M-L3'), !sec().querySelector('tr[data-hist-komp="M-L3.1"]')];
+        pex('M-L3').click(); await wait(50);
+        const ptr = sec().querySelector('tr[data-hist-komp="M-L3.1"]');
+        const pr = ph.rows.find((x) => x.entry.id === 'M-L3').teile[0];
+        out.people = [pex('M-L3').getAttribute('aria-expanded'), !!ptr, ptr && ptr.querySelector('[data-hist-year]').dataset.histYear === pr.perYear[Object.keys(pr.perYear)[0]].stufe, sec().querySelector('[data-hist-views] [data-seg="heat"]').getAttribute('aria-pressed') === 'true'];
+        out.nonull = !/null|undefined|NaN/.test(sec().textContent);
+        NM.app.state.ui.compHistView = 'line'; NM.app.saveUi();
+        return out; })()""")
+    ok = bool(res) and res["start"] == ["false", "1", True, True, True] and all(v is True or v == "true" for v in res["open"][:2]) and all(res["open"][2:]) \
+        and all(res["cells"]) and res["shared"] and all(res["keep"]) and res["shut"] == [False, True, "false"] \
+        and res["grid"] == ["true", "false", True] and res["reverse"] == ["true", True] and res["pstart"] == ["true", True] \
+        and res["pshut"] == ["false", True, True] and res["people"][0] == "true" and all(res["people"][1:]) and res["nonull"]
+    report("Teile in der Heatmap: Dialog und Register, Zustand mit dem Raster", ok, str(res))
+    report("Teile in der Heatmap: keine Browserfehler", not br.errors, "; ".join(br.errors)[:300])
+
+
 def run_card_fold_check(br, base):
     print("Karten „Aufgaben“ und „Kompetenzen“ einklappen (2.31):")
     br.call("Emulation.setDeviceMetricsOverride", width=1440, height=1000, deviceScaleFactor=1, mobile=False)
@@ -5227,7 +5299,7 @@ def main():
         run_tests_view_check, run_competency_check, run_card_fold_check, run_task_sums_check, run_fold_zebra_check, run_max_score_check, run_test_beamer_check, run_modules_check, run_follow_up_check, run_task_add_click_check, run_makeup_check, run_verbal_check, run_ausgleich_check, run_notes_check, run_foerder_check, run_people_check, run_people_page_check, run_unreachable_check,
         run_tabs_check, run_tab_order_check, run_overview_fold_check, run_overview_off_check, run_settings_layout_check,
         run_theme_check, run_demo_link_check, run_sleep_lock_check, run_old_db_check, run_parts_check, run_print_menu_check,
-        run_pres_check, run_group_check, run_groups_tab_check, run_moodle_check, run_moodle_comp_check, run_ai_prompt_check, run_competency_tab_check, run_competency_teile_check, run_comp_offer_check, run_ka_import_check, run_competency_history_check, run_competency_heat_check, run_competency_net_check, run_competency_print_check, run_comp_sheet_net_check, run_comp_texts_check, run_scripto_check,
+        run_pres_check, run_group_check, run_groups_tab_check, run_moodle_check, run_moodle_comp_check, run_ai_prompt_check, run_competency_tab_check, run_competency_teile_check, run_competency_heat_teile_check, run_comp_offer_check, run_ka_import_check, run_competency_history_check, run_competency_heat_check, run_competency_net_check, run_competency_print_check, run_comp_sheet_net_check, run_comp_texts_check, run_scripto_check,
         run_decrypt_tool, run_launcher_check,
     ]
     srv, base = serve()

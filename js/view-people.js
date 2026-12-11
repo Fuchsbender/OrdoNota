@@ -268,7 +268,7 @@
         g.cat,
         g.rows,
         g.years.map((y) => h('th', { scope: 'col', class: 'comp-hist-year', title: 'Stand im Schuljahr ' + y.name }, shortYear(y.name))),
-        { courseLabel: (c) => courseLabel(db, c), yearOrder: g.years.map((y) => y.id), stand: (r) => g.years.map((y) => VC.standCell(r.perYear[y.id] || null, 'data-hist-year', { tests: false })), view: VC.histView() }
+        { courseLabel: (c) => courseLabel(db, c), yearOrder: g.years.map((y) => y.id), stand: (r) => g.years.map((y) => VC.standCell(r.perYear[y.id] || null, 'data-hist-year', { tests: false })), view: VC.histView(), onTeile: refreshAll }
       );
     const slot = h('div', null, table());
     const sw = VC.viewSwitch(refreshAll);

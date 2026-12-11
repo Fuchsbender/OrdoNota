@@ -145,8 +145,10 @@
    * Heatmap (seit 2.26, PLANUNG AT-1): Zeilen = Kompetenzen, Spalten = Tests aus slots (wie compLine),
    * jede Zelle mit Zeichen und Prozent in der Stufenfarbe; ohne Aufgabe zur Kompetenz leer und grau.
    * stand(r) liefert die Zelle(n) rechts, standHeads deren Kopf. Liefert die Tabelle in .table-wrap.
+   * teile (seit 2.39, PLANUNG AU-3): { isOpen(entry), toggle(entry) }; Zeilen mit r.teile bekommen einen Knopf, aufgeklappt
+   * stehen die Teile (gleiche Zeilenform) unter der Leitidee.
    */
-  function compHeat(cat, rows, { slots = null, standHeads = null, stand = null, courseLabel = null } = {}) {
+  function compHeat(cat, rows, { slots = null, standHeads = null, stand = null, courseLabel = null, teile = null } = {}) {
     slots = slots || compSlots(rows);
     const fmtShort = NM.util.fmtDateShort;
     const ybreak = (i) => i > 0 && slots[i].yearId && slots[i - 1].yearId && slots[i].yearId !== slots[i - 1].yearId;
@@ -172,15 +174,38 @@
         h('span', { class: 'sd-visually-hidden' }, ' %, ' + STUFE_LABEL[p.stufe] + (p.makeup ? ', Nachschreibtermin' : ''))
       );
     };
-    const body = rows.map((r) => {
+    const shortId = (id) => NM.competencies.short(id);
+    const rowOf = (r, { teil = false, last = false, expand = null } = {}) => {
       const at = new Map(r.points.map((p) => [slotKey(p), p]));
+      const name = teil
+        ? h('th', { scope: 'row', class: 'comp-hist-name sticky-col comp-hist-teil', title: `${r.entry.id} ${r.entry.name}` }, h('span', { class: 'comp-hist-id' }, shortId(r.entry.id)), ' ', r.entry.name)
+        : h('th', { scope: 'row', class: 'comp-hist-name sticky-col' }, h('span', { class: 'comp-hist-id' }, r.entry.id), ' ', r.entry.name, expand);
+      return h('tr', { 'data-hist-komp': r.entry.id, class: teil ? 'comp-hist-teil-row' + (last ? ' comp-hist-teil-last' : '') : null }, name, slots.map((sl, i) => cell(at.get(sl.key) || null, i)), stand ? stand(r) : null);
+    };
+    const expandBtn = (r) => {
+      const n = r.teile.length;
+      const open = teile.isOpen(r.entry);
       return h(
-        'tr',
-        { 'data-hist-komp': r.entry.id },
-        h('th', { scope: 'row', class: 'comp-hist-name sticky-col' }, h('span', { class: 'comp-hist-id' }, r.entry.id), ' ', r.entry.name),
-        slots.map((sl, i) => cell(at.get(sl.key) || null, i)),
-        stand ? stand(r) : null
+        'button',
+        {
+          type: 'button',
+          class: 'comp-expand',
+          'aria-expanded': String(open),
+          'aria-label': `${r.entry.id} ${r.entry.name}: ${n} ${n === 1 ? 'Teil' : 'Teile'} ${open ? 'zuklappen' : 'aufklappen'}`,
+          title: `${n === 1 ? 'Teil' : 'Teile'} ${open ? 'zuklappen' : 'zeigen'}`,
+          'data-hist-expand': r.entry.id,
+          'data-focus-key': `comp-hist-expand-${r.entry.id}`,
+          onclick: () => teile.toggle(r.entry),
+        },
+        icon(open ? 'chevron-down' : 'chevron-right'),
+        h('span', { class: 'comp-expand-n' }, String(n))
       );
+    };
+    const body = rows.flatMap((r) => {
+      const has = teile && r.teile && r.teile.length;
+      const out = [rowOf(r, { expand: has ? expandBtn(r) : null })];
+      if (has && teile.isOpen(r.entry)) r.teile.forEach((t, i) => out.push(rowOf(t, { teil: true, last: i === r.teile.length - 1 })));
+      return out;
     });
     return h(
       'div',

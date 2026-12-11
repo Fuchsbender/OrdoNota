@@ -1136,16 +1136,27 @@
    * @returns [{ entry, points: [{ testId, name, date, makeup, got, max, pct, stufe }], total }] in Katalogreihenfolge
    */
   function history(cat, course, halves, sid) {
-    const { all, toKomp, tests } = prepare(cat, course, halves);
+    const { all, toKomp, toTeil, tests } = prepare(cat, course, halves);
     const list = items(course, tests, toKomp, sid).filter((it) => it.max > 0);
+    const listT = items(course, tests, toTeil, sid).filter((it) => it.max > 0);
+    const sum = (mine) => mine.reduce((s, it) => ({ got: s.got + it.got, max: s.max + it.max, n: s.n + it.n, tests: s.tests + 1 }), { got: 0, max: 0, n: 0, tests: 0 });
     return all
       .filter((e) => e.level === 'komp')
       .map((entry) => {
         const mine = list.filter((it) => it.komp === entry.id);
         if (!mine.length) return null;
         const points = mine.map((it) => point(cat, course, it)).sort(byDate);
-        const total = sumCell(cat, mine.reduce((s, it) => ({ got: s.got + it.got, max: s.max + it.max, tests: s.tests + 1 }), { got: 0, max: 0, tests: 0 }));
-        return { entry, points, total };
+        const total = sumCell(cat, sum(mine));
+        // Teile (seit 2.39, PLANUNG AU-3): gleiche Zeilenform, nur Teile mit Punkten, Schwelle für Teile
+        const teile = all
+          .filter((e) => e.level === 'teil' && e.parent === entry.id)
+          .map((te) => {
+            const m = listT.filter((it) => it.komp === te.id);
+            if (!m.length) return null;
+            return { entry: te, points: m.map((it) => point(cat, course, it)).sort(byDate), total: sumCell(cat, sum(m), FEW_TASKS_TEIL) };
+          })
+          .filter(Boolean);
+        return { entry, points, total, teile };
       })
       .filter(Boolean);
   }
@@ -1164,36 +1175,47 @@
     for (const { course, student } of list || []) {
       const cat = forCourse(db, course);
       if (!cat) continue;
-      const { all, toKomp, tests } = prepare(cat, course, G.halvesFor(course));
+      const { all, toKomp, toTeil, tests } = prepare(cat, course, G.halvesFor(course));
       const its = items(course, tests, toKomp, student.id).filter((it) => it.max > 0);
       if (!its.length) continue;
-      const g = out.get(cat.id) || { cat, all, years: new Set(), per: new Map() };
+      const itsT = items(course, tests, toTeil, student.id).filter((it) => it.max > 0);
+      const g = out.get(cat.id) || { cat, all, years: new Set(), per: new Map(), perT: new Map() };
       g.years.add(course.yearId);
-      for (const it of its) {
-        const p = Object.assign(point(cat, course, it), { course, yearId: course.yearId });
-        const r = g.per.get(it.komp) || { points: [], sums: new Map() };
-        r.points.push(p);
-        const s = r.sums.get(course.yearId) || { got: 0, max: 0, tests: 0 };
-        s.got += it.got;
-        s.max += it.max;
-        s.tests++;
-        r.sums.set(course.yearId, s);
-        g.per.set(it.komp, r);
-      }
+      const feed = (map, list) => {
+        for (const it of list) {
+          const p = Object.assign(point(cat, course, it), { course, yearId: course.yearId });
+          const r = map.get(it.komp) || { points: [], sums: new Map() };
+          r.points.push(p);
+          const s = r.sums.get(course.yearId) || { got: 0, max: 0, n: 0, tests: 0 };
+          s.got += it.got;
+          s.max += it.max;
+          s.n += it.n;
+          s.tests++;
+          r.sums.set(course.yearId, s);
+          map.set(it.komp, r);
+        }
+      };
+      feed(g.per, its);
+      feed(g.perT, itsT);
       out.set(cat.id, g);
     }
     const yearSort = (a, b) => order.indexOf(a) - order.indexOf(b);
     return [...out.values()].map((g) => {
       const years = [...g.years].sort(yearSort).map((id) => ({ id, name: ((db.years || []).find((y) => y.id === id) || {}).name || '' }));
+      const mkRow = (entry, r, minTasks) => {
+        const perYear = {};
+        for (const [y, s] of r.sums) perYear[y] = sumCell(g.cat, s, minTasks);
+        // nach Schuljahr, darin nach Datum
+        const points = r.points.sort((x, y) => yearSort(x.yearId, y.yearId) || byDate(x, y));
+        return { entry, points, perYear };
+      };
       const rows = g.all
         .filter((e) => e.level === 'komp' && g.per.has(e.id))
         .map((entry) => {
-          const r = g.per.get(entry.id);
-          const perYear = {};
-          for (const [y, s] of r.sums) perYear[y] = sumCell(g.cat, s);
-          // nach Schuljahr, darin nach Datum
-          const points = r.points.sort((x, y) => yearSort(x.yearId, y.yearId) || byDate(x, y));
-          return { entry, points, perYear };
+          const row = mkRow(entry, g.per.get(entry.id), 0);
+          // Teile (seit 2.39, PLANUNG AU-3)
+          row.teile = g.all.filter((e) => e.level === 'teil' && e.parent === entry.id && g.perT.has(e.id)).map((te) => mkRow(te, g.perT.get(te.id), FEW_TASKS_TEIL));
+          return row;
         });
       return { cat: g.cat, years, rows };
     });

@@ -1007,7 +1007,16 @@ Idee des Nutzers: Bisher wertet OrdoNota Kompetenzen nur als Ganzes aus, z. B. �
      - Teile verhalten sich wie Kompetenzen: Zellen mit Zeichen und Prozent, Punkt „wenig Daten“, Verteilung in der Zeile „Kurs“, Sortieren per Klick auf den Kopf.
      - Der Zustand gilt nur bis zum Neuladen (wie AU-1), je Katalog und Leitidee. Zu Beginn ist alles zu.
      - Die Legende sagt: „wenig Daten (unter 3 möglichen Punkten, bei Teilen auch unter 2 Aufgaben)“. „Noch in keinem Test“ nennt weiter nur Kompetenzen.
-   - [ ] **AU-3 (2.39.0)** Heatmap im Dialog „Verlauf“ mit aufklappbaren Zeilen je Leitidee.
+   - [x] **AU-3 (2.39.0)** – erledigt 11.12.2026 (lokal committet). Heatmap im Dialog „Verlauf“ und im Personenregister mit aufklappbaren Zeilen je Leitidee. Umsetzung wie unten geplant; Hinweise: `history`/`personHistory` liefern `teile` je Kompetenzzeile, `NM.ui.compHeat` zeichnet sie (Option `teile`), der Zustand `teilOpen` wird über `NM.views.competencies.teilState` geteilt. Beim Schließen des Verlaufsdialogs zeichnet die App das Raster neu, damit es den im Dialog geänderten Zustand zeigt. Keine Abweichungen vom Plan.
+     **Oberfläche (`/impeccable shape` am 11.12.2026, mit dem Nutzer geklärt):**
+     - **Ort:** Heatmap im Dialog „Verlauf“ **und** im Personenregister (Abschnitt „Kompetenzen“, über die Schuljahre). Linien und Netz bleiben auf Ebene der Kompetenzen (Q5).
+     - **Daten:** `history` und `personHistory` liefern je Kompetenz zusätzlich `teile`: Zeilen in derselben Form (`entry`, `points`, `total` bzw. `perYear`), nur Teile mit Punkten der Person im Zeitraum, in Katalogreihenfolge. Eine Aufgabe zählt nur für den Teil, dessen Kennung sie trägt (Q7). Stand und Werte je Schuljahr mit der Schwelle für Teile (unter 2 Aufgaben oder unter 3 möglichen Punkten, Q6). Die Zeilen der Kompetenzen ändern sich nicht.
+     - **Zeilen:** Aufgeklappt stehen die Teile **unter** ihrer Leitidee, die Zeile der Leitidee bleibt. Kopf eingerückt und kursiv wie im Raster (Kurzform „L1.2“ und Name, Name voll im `title`). Ein Strich unter dem letzten Teil schließt die Gruppe ab.
+     - **Knopf:** im Zeilenkopf der Leitidee wie im Raster (AU-2): Pfeil und Anzahl der Teile mit Daten, `aria-expanded`. Ohne Teile mit Daten kein Knopf.
+     - **Zellen:** wie bei Kompetenzen, Zeichen und Prozent je Test in der Stufenfarbe, leer und grau ohne Aufgabe, Nachschreibtermin markiert. Der Punkt „wenig Daten“ steht nur in der Spalte „Stand“ bzw. in den Schuljahreszellen, nicht in den Zellen je Test (wie bisher).
+     - **Zustand:** derselbe wie im Raster (`teilOpen`, Schlüssel Katalog|Kennung). Wer im Raster L1 aufgeklappt hat, sieht im Verlauf die Teile von L1 schon offen, und umgekehrt; ebenso im Register. Bleibt beim Blättern mit ‹ › und beim Wechsel der Ansicht, gilt bis zum Neuladen. Zu Beginn ist alles zu.
+     - **Grenzen:** keine neuen Farben, keine Änderung an Linien, Netz, Raster und Kompetenzbogen. 390 px: Einrückung kleiner, Tabelle scrollt weiter nur in `.table-wrap`.
+     - **Tests:** `tests/competencies.test.html` für `teile` in `history`/`personHistory` (nur eigene Kennung, Schwelle, nur mit Punkten); E2E: Knopf und Anzahl, Aufklappen im Dialog und im Register, Zustand gemeinsam mit dem Raster und beim Blättern, Zellen gleich den Daten, keine Fehler, kein „null“.
    - [ ] **AU-4 (2.40.0)** Teile auf dem Kompetenzbogen, Erklärtexte der Teile in der Vorlage (nachgetragen wie bei AR).
 
 ## Bugfixes vom 03.12.2026 (2.26.1)

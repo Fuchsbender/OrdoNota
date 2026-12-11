@@ -14,7 +14,7 @@
   // 6 (2.37): Höchstpunktzahl von Hand (test.maxScore, parts[].maxScore) – ältere Versionen würden mit der Summe
   //    der Aufgaben rechnen und andere Noten zeigen.
   const SCHEMA = 6;
-  const APP_VERSION = '2.38.0';
+  const APP_VERSION = '2.39.0';
 
   class NewerSchemaError extends Error {}
 
