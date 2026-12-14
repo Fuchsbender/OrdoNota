@@ -21,3 +21,16 @@ func TestAppWindowArgsMaximiert(t *testing.T) {
 		t.Error("--start-maximized fehlt")
 	}
 }
+
+// Unter Linux mit Wayland nativ starten, sonst nichts ergänzen (2.40.1).
+func TestPlatformArgs(t *testing.T) {
+	if got := platformArgs("linux", "wayland-0"); len(got) != 1 || got[0] != "--ozone-platform=wayland" {
+		t.Errorf("Linux/Wayland: %v", got)
+	}
+	if got := platformArgs("linux", ""); len(got) != 0 {
+		t.Errorf("Linux/X11: %v", got)
+	}
+	if got := platformArgs("windows", "wayland-0"); len(got) != 0 {
+		t.Errorf("Windows: %v", got)
+	}
+}

@@ -667,7 +667,7 @@ Nach einer Arbeit zeigt **„Nachübung …“** im Kopf der Karte „Ergebnisse
 
 ```json
 {
-  "format": "ordonota-statistik", "formatVersion": 1, "app": "2.40.0",
+  "format": "ordonota-statistik", "formatVersion": 1, "app": "2.40.1",
   "arbeit": { "name": "KA 1 – Terme", "datum": "2026-12-06", "bereich": "ka", "stufe": "sek1", "fach": "Mathematik" },
   "katalog": { "id": "mathe-sek1", "version": 2 },
   "teilnehmende": 11, "hoechstpunktzahl": 28,
@@ -1586,7 +1586,7 @@ Das Startprogramm ist das einzige Teil mit Build-Schritt; die App selbst bleibt 
 | `server.go` | HTTP: `/start?t=…` setzt das Zugriffs-Cookie, statische Dateien nur aus `index.html`, `css/`, `js/`, `logo/`, `demo/`, `cards/`, `schrift/` (nie `ref/` o. Ä.), Schnittstelle `/api/…` |
 | `store.go` | Datenordner: nur `notenmanager.nmdb`, `notenmanager.lock.json`, `Sicherungen/notenmanager_*.nmdb`; Schreiben über Hilfsdatei und Umbenennen; Konfliktprüfung über die Änderungszeit |
 | `desktop_linux.go` | Startmenü-Eintrag `OrdoNota.desktop` (Name = Fensterklasse, sonst ordnet KWin das Fenster nicht zu), versteckte Einträge `<Präfix>-127.0.0.1__start-Default.desktop` für die Wayland-app_id (`waylandAppIDs`; hängt am Pfad `/start` der Start-Adresse), alten `ordonota.desktop` entfernen, Menü-Cache erneuern |
-| `config.go`, `browser.go`, `dialog.go` | Einstellungen und Kennwort, Browsersuche (`--app`, eigenes Profil, maximiert über `appWindowArgs`), Ordner-Dialog und Fehlermeldungen mit Bordmitteln (zenity/kdialog, osascript, PowerShell) |
+| `config.go`, `browser.go`, `dialog.go` | Einstellungen und Kennwort, Browsersuche (`--app`, eigenes Profil, maximiert über `appWindowArgs`; unter Linux mit Wayland nativ über `--ozone-platform=wayland`, `platformArgs`), Ordner-Dialog und Fehlermeldungen mit Bordmitteln (zenity/kdialog, osascript, PowerShell) |
 | `embed_on.go`, `build.sh` | eingebaute App-Dateien (`-tags embedapp`, `build.sh` kopiert sie nach `launcher/webapp/`) |
 
 **Schnittstelle** (alle Antworten JSON, außer Datenbank/Sicherung: Dateiinhalt):
@@ -1647,7 +1647,7 @@ Seit 2.0 teilt OrdoNota das Aussehen mit den anderen Ordo-Apps. Es sind weiterhi
   "kdf": "PBKDF2-SHA256",
   "savedAt": "2026-10-14T21:57:03.123Z",
   "device": "Laptop Schule",
-  "app": "2.40.0",
+  "app": "2.40.1",
   "pw":   { "salt": "<b64>", "iter": 600000, "iv": "<b64>", "ct": "<b64: eingepackter Datenschlüssel>" },
   "rec":  { "salt": "<b64>", "iter": 100000, "iv": "<b64>", "ct": "<b64: eingepackter Datenschlüssel>" },
   "data": { "iv": "<b64>", "ct": "<b64: verschlüsseltes JSON des Datenmodells>" }
@@ -1670,7 +1670,7 @@ Entschlüsselter Inhalt (`schema: 6`):
 ```js
 {
   schema: 6,                             // Datenformat (siehe 26.2)
-  savedWith: "2.40.0",                    // App-Version beim letzten Speichern
+  savedWith: "2.40.1",                    // App-Version beim letzten Speichern
   created: "<ISO>", savedAt: "<ISO>",
   settings: { autoLockMin, limitSek1, limitMss, precision, testCat: "ka" | "other" /* seit 1.30 */, keepBackups, backupEveryMin, gradeColors,
               tabs: { "<Reiter>": false },   // seit 1.25: ausgeschaltete Reiter (Standard für alle Kurse)

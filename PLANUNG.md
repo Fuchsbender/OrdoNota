@@ -1030,6 +1030,10 @@ Aus der Notiz zum ersten echten Moodle-Import mit Kompetenzen (02.12.2026) und e
 
 - **Fenster startete nicht maximiert:** Das Startprogramm gab neben `--start-maximized` noch `--window-size=1400,900` mit; Chromium (getestet mit Thorium 138 unter KDE Wayland und X11) nimmt dann die feste Größe. `--window-size` ist gestrichen, die Argumente stehen in `appWindowArgs` (Go-Test `browser_test.go`).
 
+## Bugfix vom 14.12.2026 (2.40.1)
+
+- **Fenster fror beim Eintragen ein** (weiße Flächen, Downloaddialog beim Export nur als Rand, nicht bedienbar; Thorium 138, NVIDIA, KDE Wayland): Chromium lief über XWayland. Das Startprogramm gibt unter Linux in einer Wayland-Sitzung (`WAYLAND_DISPLAY` gesetzt) `--ozone-platform=wayland` mit (`platformArgs`, Go-Test `TestPlatformArgs`); X11, Windows und macOS unverändert. Am Desktop mit einem Startskript vorab erprobt (11.–14.12.2026), Bestätigung mit dem Release steht aus.
+
 ## AV) Karten „Aufgaben“ und „Kompetenzen“ einklappen (Wunsch vom 06.12.2026, geklärt am 06.12.2026)
 
 - [x] **AV (2.31.0)** – erledigt 06.12.2026 (lokal committet). Beide Karten eines Tests bekommen im Kopf einen Knopf zum Ein- und Ausklappen. Der Zustand gilt je Test und je Gerät (`ui.foldedCards[assessmentId]`, wie `ui.hiddenParts`), neue Tests sind aufgeklappt. Zugeklappt bleibt der Kopf mit Höchstpunktzahl bzw. Katalog und den Knöpfen sichtbar.

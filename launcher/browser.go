@@ -67,7 +67,7 @@ func findBrowser(custom string) string {
 // Kein --window-size: Chromium nimmt dann die feste Größe statt des maximierten
 // Fensters, --start-maximized wirkt sonst nicht (2.30.1).
 func appWindowArgs(profile, url string) []string {
-	return []string{
+	args := []string{
 		"--app=" + url,
 		"--user-data-dir=" + profile,
 		"--no-first-run",
@@ -75,6 +75,17 @@ func appWindowArgs(profile, url string) []string {
 		"--class=OrdoNota",
 		"--start-maximized", // startet immer bildschirmfüllend
 	}
+	return append(args, platformArgs(runtime.GOOS, os.Getenv("WAYLAND_DISPLAY"))...)
+}
+
+// platformArgs: Unter Linux mit Wayland läuft Chromium sonst über XWayland. Mit
+// NVIDIA unter KDE fror das Fenster dann beim Eintragen ein (weiße Flächen,
+// Downloaddialog nicht bedienbar). Nativ unter Wayland tritt das nicht auf (2.40.1).
+func platformArgs(goos, waylandDisplay string) []string {
+	if goos == "linux" && waylandDisplay != "" {
+		return []string{"--ozone-platform=wayland"}
+	}
+	return nil
 }
 
 // openAppWindow startet den Browser mit eigenem Profil. Der Prozess läuft, bis das Fenster zu ist.
