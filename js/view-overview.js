@@ -98,7 +98,9 @@
     const list = showComp(course) ? inHalf : inHalf.filter((a) => !compTests.includes(a));
     const ka = list.filter((a) => a.cat === 'ka').sort(byDate);
     const other = list.filter((a) => a.cat === 'other').sort(byDate);
-    const all = M.activeStudents(course);
+    const focusSid = UI.focusId();
+    const focusS = focusSid ? course.students.find((x) => x.id === focusSid) : null;
+    const all = M.activeStudents(course).filter((x) => !focusS || x.id === focusSid);
     const results = new Map(all.map((s) => [s.id, G.halfResult(course, half, s.id)]));
     const res = (s) => results.get(s.id);
     const calc = calcFirst(level);
@@ -300,7 +302,7 @@
       return h(
         'tr',
         { class: r.override !== null ? 'overridden' : '' },
-        UI.nameCells(s, ri + 1, { course }),
+        UI.nameCells(s, ri + 1, { course, focus: true }),
         showKa ? kaCols.map((a) => cell(a, s, ri)) : null,
         showKa ? h('td', { class: 'num avg-col' }, UI.valueText(r.ka, level)) : null,
         otherCols.map((a) => (a === BUNDLE ? bundleCell(drawCols, s, level) : cell(a, s, ri))),
@@ -322,7 +324,7 @@
             onSet: (v) => setOverride(course, half, s.id, v),
           })
         ),
-        h('td', { class: 'result' }, overrideReasonBtn(course, half, s, r), commentBtn(course, s), notesBtn(course, s)),
+        h('td', { class: 'result' }, overrideReasonBtn(course, half, s, r), commentBtn(course, s), focusS ? null : notesBtn(course, s)),
         attOn ? attCell(course, half, s) : null
       );
     });
@@ -382,7 +384,9 @@
       offMode
         ? h('p', { class: 'off-hint', role: 'status' }, 'Klick auf eine Note: nicht werten bzw. wieder werten. Klick auf einen Spaltenkopf: die ganze Spalte. Abgeschaltete Noten bleiben gespeichert und zählen nicht zur Note.')
         : addBtns,
-      students.length === 0
+      focusS && students.length === 0
+        ? UI.focusEmpty(focusS)
+        : students.length === 0
         ? h('p', { class: 'muted' }, 'Bitte zuerst im Reiter „Kurs & Schüler“ Namen eintragen.')
         : h('div', { class: 'table-wrap', 'data-scroll-key': 'ov-' + half }, h('table', { class: 'table grid-table overview-table' }, h('thead', null, head1, head2), h('tbody', null, rows))),
       h(
@@ -490,7 +494,9 @@
 
   function yearCard(course, level) {
     const [h1, h2] = G.halvesFor(course);
-    const all = M.activeStudents(course);
+    const focusSid = UI.focusId();
+    const focusS = focusSid ? course.students.find((x) => x.id === focusSid) : null;
+    const all = M.activeStudents(course).filter((x) => !focusS || x.id === focusSid);
     const years = new Map(all.map((s) => [s.id, G.yearResult(course, s.id)]));
     const yr = (s) => years.get(s.id);
     const calc = calcFirst(level);
@@ -510,7 +516,7 @@
       return h(
         'tr',
         { class: y.override !== null ? 'overridden' : '' },
-        UI.nameCells(s, ri + 1, { course }),
+        UI.nameCells(s, ri + 1, { course, focus: true }),
         halfCell(r1),
         halfCell(r2),
         h('td', { class: 'num result' }, h('span', { class: 'raw' }, UI.valueText(y.raw, level)), ' ', UI.gradeBadge(y.rounded, level)),
@@ -530,14 +536,14 @@
             onSet: (v) => setOverride(course, 'Jahr', s.id, v),
           })
         ),
-        h('td', { class: 'result' }, overrideReasonBtn(course, 'Jahr', s, y), commentBtn(course, s), notesBtn(course, s))
+        h('td', { class: 'result' }, overrideReasonBtn(course, 'Jahr', s, y), commentBtn(course, s), focusS ? null : notesBtn(course, s))
       );
     });
     return h(
       'div',
       { class: 'card' },
       h('div', { class: 'card-head' }, h('h2', null, 'Jahresnote'), h('span', { class: 'muted small' }, `${h1} zählt ${course.wHalf1}, ${h2} zählt ${course.wHalf2} (Standard ⅓ : ⅔). Ist eine Halbjahresnote gesetzt, wird diese verwendet, sonst der ungerundete Schnitt.`)),
-      h(
+      focusS && students.length === 0 ? UI.focusEmpty(focusS) : h(
         'div',
         { class: 'table-wrap', 'data-scroll-key': 'ov-year' },
         h(

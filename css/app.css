@@ -1623,6 +1623,14 @@ body.tmr-popup .tmr-over { font-size: min(5vh, 6vw); }
 .comp-person:hover, .comp-person:focus-visible { color: var(--accent-strong); text-decoration: underline; text-underline-offset: 0.18em; }
 .comp-person:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 2px; }
 .comp-person-cell { cursor: pointer; }
+.comp-person.is-picked, .comp-person.is-picked .name-text { color: var(--accent-strong); font-weight: 600; }
+.comp-history-btn { flex: none; display: inline-flex; align-items: center; margin-left: 0.25rem; padding: 0.125rem; background: none; border: 0; border-radius: var(--radius-s); color: var(--text-dim); cursor: pointer; }
+.comp-history-btn:hover, .comp-history-btn:focus-visible { color: var(--accent-strong); background: var(--accent-soft); }
+.comp-history-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.name-first .comp-history-btn { margin-left: auto; }
+/* Nur eine Person zeigen (2.41): Streifen unter der Reiterleiste */
+.focus-strip { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin: 0 0 0.75rem; }
+.focus-empty { margin: 0.5rem 0; }
 .comp-grid tfoot th, .comp-grid tfoot td { border-top: 2px solid var(--border); background: var(--bg-raised); font-size: 0.75rem; }
 .comp-grid tfoot th { font-weight: 600; color: var(--text-dim); text-align: left; }
 .comp-grid td.comp-dist { padding-top: 0.375rem; padding-bottom: 0.3125rem; }

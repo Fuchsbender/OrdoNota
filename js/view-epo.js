@@ -217,7 +217,9 @@
     const hidden = allLessons.length - lessons.length;
     const current = ui.epoQuick ? lessons[lessons.length - 1] : null;
     const pts = Object.assign({}, G.EPO_DEFAULT_POINTS, epo.points);
-    const all = M.activeStudents(course);
+    const focusSid = UI.focusId();
+    const focusS = focusSid ? course.students.find((x) => x.id === focusSid) : null;
+    const all = M.activeStudents(course).filter((x) => !focusS || x.id === focusSid);
     const results = new Map(all.map((s) => [s.id, G.epoResult(epo, s.id, level)]));
     const res = (s) => results.get(s.id);
     const sort = UI.sorter('epo', {
@@ -259,7 +261,7 @@
       return h(
         'tr',
         null,
-        UI.nameCells(s, null, { photo: !!ui.epoPhotos }),
+        UI.nameCells(s, null, { photo: !!ui.epoPhotos, focus: true }),
         lessons.map((l, ci) => {
           const c = row[l.id];
           return h(
@@ -348,7 +350,9 @@
       ),
       lessons.length === 0
         ? h('p', { class: 'muted' }, 'Noch keine Stunden. Mit „+ Stunde“ eine Spalte anlegen.')
-        : students.length === 0
+        : focusS && students.length === 0
+          ? UI.focusEmpty(focusS)
+          : students.length === 0
           ? h('p', { class: 'muted' }, 'Bitte zuerst im Reiter „Kurs & Schüler“ Namen eintragen.')
           : [
               hidden > 0
@@ -490,8 +494,12 @@
 
     const draw = () => {
       title.replaceChildren(a.name, h('span', { class: 'muted' }, ' · ' + M.courseTitle(course)));
-      const { st, students, cells, unplaced } = NM.views.seating.layout(course);
-      const names = NM.views.seating.cardNames(students);
+      const lay = NM.views.seating.layout(course);
+      const fsid = UI.focusId();
+      const fs = fsid ? course.students.find((x) => x.id === fsid) : null;
+      const { st, cells, unplaced } = lay;
+      const students = fs ? lay.students.filter((x) => x.id === fsid) : lay.students;
+      const names = NM.views.seating.cardNames(lay.students);
       const byId = new Map(students.map((s) => [s.id, s]));
       const seated = Object.keys(cells).length > 0;
       grid.replaceChildren();
@@ -505,6 +513,7 @@
         if (st.desk === 'top') grid.appendChild(desk);
         const off = st.desk === 'top' ? 2 : 1;
         for (const [key, sid] of Object.entries(cells)) {
+          if (!byId.has(sid)) continue;
           const [x, y] = key.split(',').map(Number);
           const el = tile(byId.get(sid), names);
           el.style.gridColumn = String(x + 1);
@@ -515,12 +524,13 @@
           desk.style.gridRow = String(st.rows + 1);
           grid.appendChild(desk);
         }
-        if (unplaced.length) extra.append(h('span', { class: 'muted small' }, 'Ohne Platz: '), ...unplaced.map((s) => tile(s, names)));
+        if (unplaced.some((s) => byId.has(s.id))) extra.append(h('span', { class: 'muted small' }, 'Ohne Platz: '), ...unplaced.filter((s) => byId.has(s.id)).map((s) => tile(s, names)));
       } else {
         grid.style.gridTemplateColumns = '';
         grid.style.gridTemplateRows = '';
         grid.append(...M.sortStudents(students).map((s) => tile(s, names)));
       }
+      if (fs && !students.length) extra.append(UI.focusEmpty(fs));
       extra.hidden = !extra.childNodes.length;
       // Bewertungsknöpfe der gewählten Person
       const ps = picked && byId.get(picked);

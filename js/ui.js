@@ -561,22 +561,38 @@
    * course: nur dann erscheinen Kürzel für Nachteilsausgleiche (Gesundheitsdaten) – also nie in Ansichten,
    * die gezeigt werden (Ziehen, Vollbild) und nie im Ausdruck.
    */
-  function nameCells(s, nr, { photo = false, course = null } = {}) {
+  function nameCells(s, nr, { photo = false, course = null, focus = false } = {}) {
     const title = NM.model.studentName(s);
     const pic = !photo
       ? null
       : s.photo
         ? h('img', { class: 'name-photo', src: s.photo, alt: '' })
         : h('img', { class: 'name-photo name-photo-empty', src: NM.model.PERSON_ICON, alt: '', title: 'Kein Foto – Fotos fügen Sie im Reiter „Sitzplan“ hinzu' });
-    return [
-      h(
-        'td',
-        { class: 'sticky-col name-cell name-last', title },
-        h('span', { class: 'name-clip' }, pic, h('span', { class: 'name-text' }, nr ? h('span', { class: 'row-nr' }, nr) : null, s.last || ''))
-      ),
-      h('td', { class: 'sticky-col name-cell name-first', title }, h('span', { class: 'name-clip' }, h('span', { class: 'name-text' }, s.first || ''), s.iStatus ? h('span', { class: 'i-mark', title: 'I-Status' }, 'I') : null, course ? ausgleichMarks(s, course) : null)),
-    ];
+    // Nur eine Person zeigen (2.41): Name als Knopf; ist eine Person gewählt, entfallen die Kürzel (Nachteilsausgleich, I-Status)
+    const chosen = focus ? NM.app.focusPerson() : null;
+    const active = !!chosen && chosen === s.id;
+    const nameText = h('span', { class: 'name-text' }, nr ? h('span', { class: 'row-nr' }, nr) : null, s.last || '');
+    const lastInner = !focus
+      ? nameText
+      : h('button', { type: 'button', class: 'comp-person name-pick' + (active ? ' is-picked' : ''), 'data-focus-name': s.id, 'aria-pressed': String(active), title: active ? 'Wieder alle zeigen' : 'Nur diese Person zeigen', onclick: () => pickPerson(s.id) }, nameText);
+    const first = h('td', { class: 'sticky-col name-cell name-first' + (focus ? ' comp-person-cell' : ''), title }, h('span', { class: 'name-clip' }, h('span', { class: 'name-text' }, s.first || ''), s.iStatus && !chosen ? h('span', { class: 'i-mark', title: 'I-Status' }, 'I') : null, course && !chosen ? ausgleichMarks(s, course) : null));
+    if (focus) first.onclick = (e) => (e.target.closest('button') ? null : pickPerson(s.id));
+    return [h('td', { class: 'sticky-col name-cell name-last', title }, h('span', { class: 'name-clip' }, pic, lastInner)), first];
   }
+
+  /** Klick auf einen Namen: Person auswählen, derselbe Name noch einmal hebt die Auswahl auf. */
+  function pickPerson(sid) {
+    const A = NM.app;
+    A.setFocusPerson(A.focusPerson() === sid ? null : sid);
+  }
+
+  /** Kurzer Text „Für Name gibt es hier keine Einträge.“ für Tabellen, in denen die gewählte Person fehlt. */
+  function focusEmpty(s) {
+    return h('p', { class: 'muted focus-empty', 'data-focus-empty': '' }, `Für ${NM.model.studentName(s)} gibt es hier keine Einträge.`);
+  }
+
+  /** Kennung der gewählten Person (oder null) – für Ansichten, die Klassenwerte ausblenden. */
+  const focusId = () => (NM.app && NM.app.focusPerson ? NM.app.focusPerson() : null);
 
   /** Kürzel der gültigen Nachteilsausgleiche (LRS, DK …) eines Kurseintrags, Maßnahme im Hinweis. */
   function ausgleichMarks(s, course) {
@@ -877,6 +893,8 @@
     valueText,
     gradeInput,
     nameCells,
+    focusEmpty,
+    focusId,
     ausgleichMarks,
     numberInput,
     statusSelect,

@@ -772,6 +772,7 @@
   }
 
   function select(patch) {
+    if (focusState && ('courseId' in patch || 'yearId' in patch) && patch.courseId !== focusState.courseId) focusState = null;
     Object.assign(state.ui, patch);
     saveUi();
     keepTabFocus = focusedTab(); // renderShell baut auch die Reiter neu
@@ -1069,6 +1070,8 @@
       const again = tabs.querySelector(`.tab[data-tab="${focusTab}"]`);
       if (again) again.focus({ preventScroll: true });
     }
+    const focusBar = focusStrip(course, tab);
+    if (focusBar) main.appendChild(focusBar);
     const view = h('section', { class: 'view view-' + tab + (viewChanged ? ' view-enter' : ''), id: 'view', role: 'tabpanel', 'aria-labelledby': 'tab-' + tab });
     main.appendChild(view);
     if (!course && tab !== 'settings') {
@@ -1086,6 +1089,61 @@
     if (v) v.render(view, { course, db: state.db });
     tableSemantics(view);
   }
+
+  // ---------- Nur eine Person zeigen (Notengespräch) ----------
+  // Nur im Speicher der Seite (nicht in db, nicht in ui). Gilt in den Reitern FOCUS_TABS des Kurses, bis „Alle zeigen“;
+  // Kurswechsel und Neuladen heben sie auf.
+  const FOCUS_TABS = ['tests', 'epo', 'pres', 'overview', 'competencies'];
+  let focusState = null; // { courseId, sid }
+
+  /** Kennung der ausgewählten Person im aktuellen Kurs oder null. */
+  function focusPerson() {
+    if (!focusState) return null;
+    if (focusState.courseId !== state.ui.courseId) {
+      focusState = null;
+      return null;
+    }
+    return focusState.sid;
+  }
+
+  /** Person auswählen (sid) oder aufheben (null). */
+  function setFocusPerson(sid, { refocus = false } = {}) {
+    const before = focusPerson();
+    focusState = sid ? { courseId: state.ui.courseId, sid } : null;
+    rerender();
+    const target = sid || (refocus ? before : null);
+    if (target) {
+      setTimeout(() => {
+        const el = document.querySelector(`[data-focus-name="${CSS.escape(target)}"]`);
+        if (el) el.focus({ preventScroll: true });
+      }, 60);
+    }
+  }
+
+  /** Streifen unter der Reiterleiste, solange eine Person gewählt ist. */
+  function focusStrip(course, tab) {
+    const sid = focusPerson();
+    if (!sid || !course || !FOCUS_TABS.includes(tab)) return null;
+    const s = course.students.find((x) => x.id === sid);
+    if (!s) {
+      focusState = null;
+      return null;
+    }
+    return h(
+      'div',
+      { class: 'notice focus-strip', role: 'status', 'data-focus-strip': '' },
+      h('span', null, 'Nur ', h('strong', null, M.studentName(s)), ' sichtbar'),
+      h('button', { type: 'button', class: 'btn btn-sm', title: 'Alle zeigen (Esc)', 'data-focus-clear': '', onclick: () => setFocusPerson(null, { refocus: true }) }, 'Alle zeigen')
+    );
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || e.defaultPrevented || !focusState) return;
+    if (document.querySelector('dialog[open], .beamer') || document.fullscreenElement) return;
+    if (!FOCUS_TABS.includes(shownTab(currentCourse()))) return;
+    e.preventDefault();
+    setFocusPerson(null, { refocus: true });
+  });
 
   /** Seite „Personen“: ohne Kursreiter, geht auch ohne Kurs. */
   function renderPeople(main) {
@@ -1269,6 +1327,8 @@
     switchStore,
     showRecoveryKey,
     saveUi,
+    focusPerson,
+    setFocusPerson,
     openDemo,
     applyTheme,
     THEMES,

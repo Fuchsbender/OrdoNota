@@ -119,7 +119,9 @@
     // Sortieren auch nach zugeklappten Teilen, damit die Wahl beim Zuklappen nicht verloren geht
     const sortable = ev.cols.flatMap((e) => [e, ...teileOf(e)]);
     const sort = UI.sorter('comp', Object.fromEntries(sortable.map((e) => ['k:' + e.id, { get: (s) => (ev.cell(s.id, e.id) || {}).pct, first: 'asc' }])));
-    const rows = sort.rows(students);
+    const focusSid = UI.focusId();
+    const focusS = focusSid ? students.find((x) => x.id === focusSid) || null : null;
+    const rows = sort.rows(focusS ? [focusS] : focusSid ? [] : students);
     const first = new Set(bereiche.map((x) => x.cols[0].id));
     const lastTeil = new Set(ev.cols.filter(isOpen).map((e) => teileOf(e).at(-1).id));
     const colClass = (e) =>
@@ -185,17 +187,17 @@
       );
     };
 
-    // Name öffnet den Verlauf (Dialog mit ‹ › in der Reihenfolge der Tabelle)
+    // Name zeigt nur diese Person (wie in den anderen Reitern); der Verlauf (Dialog mit ‹ › in der Reihenfolge der Tabelle)
+    // öffnet über das kleine Symbol hinter dem Vornamen
     const nameCells = (s, ri) => {
-      const [last, first] = UI.nameCells(s, ri + 1, { course });
+      const [last, first] = UI.nameCells(s, ri + 1, { course, focus: true });
       const open = () => historyDialog(course, cat, period, rows, ri);
-      const clip = last.firstChild;
-      const btn = h('button', { type: 'button', class: 'comp-person', 'data-comp-person': s.id, title: 'Verlauf von ' + M.studentName(s) + ' zeigen' });
-      while (clip.firstChild) btn.appendChild(clip.firstChild);
-      clip.appendChild(btn);
-      btn.onclick = open;
-      first.classList.add('comp-person-cell');
-      first.onclick = open;
+      const btn = h(
+        'button',
+        { type: 'button', class: 'comp-history-btn', 'data-comp-person': s.id, 'aria-label': 'Verlauf von ' + M.studentName(s) + ' zeigen', title: 'Verlauf von ' + M.studentName(s) + ' zeigen', onclick: open },
+        icon('chart-bar')
+      );
+      first.querySelector('.name-clip').appendChild(btn);
       return [last, first];
     };
     const body = rows.map((s, ri) => h('tr', { 'data-student': s.id }, nameCells(s, ri), cols.map((e) => cell(s, e))));
@@ -222,9 +224,11 @@
       'div',
       { class: 'card', 'data-comp-grid': '' },
       h('div', { class: 'card-head' }, h('h2', null, periodLabel(period)), h('span', { class: 'muted small' }, `Punkte aus ${testsWord(ev.tests)} mit Kompetenzen, Prozent = erreicht ÷ möglich`)),
-      students.length === 0
+      focusSid && !rows.length
+        ? UI.focusEmpty(course.students.find((x) => x.id === focusSid))
+        : students.length === 0
         ? h('p', { class: 'muted' }, 'Bitte zuerst im Reiter „Kurs & Schüler“ Namen eintragen.')
-        : h('div', { class: 'table-wrap', 'data-scroll-key': 'comp-' + period }, h('table', { class: 'table grid-table comp-grid' }, h('thead', null, head1, head2), h('tbody', null, body), h('tfoot', null, foot))),
+        : h('div', { class: 'table-wrap', 'data-scroll-key': 'comp-' + period }, h('table', { class: 'table grid-table comp-grid' }, h('thead', null, head1, head2), h('tbody', null, body), focusSid ? null : h('tfoot', null, foot))),
       h(
         'p',
         { class: 'comp-legend small' },
@@ -233,13 +237,13 @@
         legendItem('noch', `noch nicht unter ${st.teilweise} %`),
         h('span', { class: 'comp-legend-item' }, h('span', { class: 'comp-few-dot', 'aria-hidden': 'true' }), ev.teile.size ? ' wenig Daten (unter 3 möglichen Punkten, bei Teilen auch unter 2 Aufgaben)' : ' wenig Daten (unter 3 möglichen Punkten)'),
         h('span', { class: 'comp-legend-item muted' }, '– keine Punkte im Zeitraum'),
-        h('span', { class: 'comp-legend-item muted' }, 'Name anklicken: Verlauf'),
+        h('span', { class: 'comp-legend-item muted' }, 'Name anklicken: nur diese Person zeigen · ', icon('chart-bar'), ' Verlauf'),
         ev.teile.size ? h('span', { class: 'comp-legend-item muted' }, icon('chevron-right'), ' Teile einer Kompetenz zeigen') : null
       ),
       ev.missing.length
         ? h('p', { class: 'muted small', 'data-comp-missing': '' }, 'Noch in keinem Test: ', ev.missing.map((e, i) => [i ? ', ' : '', h('abbr', { title: e.name }, e.id)]))
         : null,
-      h('p', { class: 'muted small' }, 'Gezählt werden alle Tests mit Kompetenzen, auch nicht gewertete. Bei einem Nachschreibtermin zählen dessen Punkte; „fehlt“ und Täuschung zählen nicht. Die Zeile „Kurs“ zählt je Kompetenz, wie viele Personen sicher, teilweise oder noch nicht sind. Stufengrenzen: Einstellungen → Kompetenzkataloge.')
+      h('p', { class: 'muted small' }, 'Gezählt werden alle Tests mit Kompetenzen, auch nicht gewertete. Bei einem Nachschreibtermin zählen dessen Punkte; „fehlt“ und Täuschung zählen nicht. ' + (focusSid ? '' : 'Die Zeile „Kurs“ zählt je Kompetenz, wie viele Personen sicher, teilweise oder noch nicht sind. ') + 'Stufengrenzen: Einstellungen → Kompetenzkataloge.')
     );
   }
 

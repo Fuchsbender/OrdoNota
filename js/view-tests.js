@@ -68,7 +68,7 @@
         sub: (a) => {
           const st = G.testStats(a.test, M.statStudents(course).map((s) => s.id), level);
           const o = G.makeupTarget(course, a);
-          return [fmtDate(a.date), o ? 'Nachschreibtermin zu „' + o.name + '“' : UI.catLabel(a.cat), a.ungraded ? 'nicht gewertet' : null, st.n ? 'Ø ' + fmtNum(level === 'mss' ? st.avgPoints : st.avgDec, 2) : null].filter(Boolean).join(' · ');
+          return [fmtDate(a.date), o ? 'Nachschreibtermin zu „' + o.name + '“' : UI.catLabel(a.cat), a.ungraded ? 'nicht gewertet' : null, st.n && !UI.focusId() ? 'Ø ' + fmtNum(level === 'mss' ? st.avgPoints : st.avgDec, 2) : null].filter(Boolean).join(' · ');
         },
       })
     );
@@ -327,7 +327,7 @@
                   },
                   '+ Nachschreibtermin'
                 ),
-            h('button', { class: 'btn', title: 'Notenspiegel und Punkteverteilung ohne Namen im Vollbild', onclick: () => beamerView(course, a, level) }, icon('arrows-maximize'), ' Beamer'),
+            UI.focusId() ? null : h('button', { class: 'btn', title: 'Notenspiegel und Punkteverteilung ohne Namen im Vollbild', onclick: () => beamerView(course, a, level) }, icon('arrows-maximize'), ' Beamer'),
             printButton(course, a),
             h(
               'button',
@@ -1010,7 +1010,10 @@
     const showAll = !!(ui.makeupAll || {})[a.id];
     const everyone = M.activeStudents(course);
     const missing = orig ? everyone.filter((s) => missedIn(orig.test, s.id) || G.hasTestEntry(t, s.id)) : everyone;
-    const all = orig && !showAll ? missing : everyone;
+    const everyoneShown = orig && !showAll ? missing : everyone;
+    const focusSid = UI.focusId();
+    const focusS = focusSid ? course.students.find((x) => x.id === focusSid) : null;
+    const all = focusS ? everyoneShown.filter((x) => x.id === focusSid) : everyoneShown;
     const toggleAll = () => {
       ui.makeupAll = Object.assign({}, ui.makeupAll, { [a.id]: !showAll });
       if (showAll) delete ui.makeupAll[a.id];
@@ -1087,7 +1090,7 @@
       return h(
         'tr',
         { class: blocked ? 'row-muted' : '' },
-        UI.nameCells(s, null, { course }),
+        UI.nameCells(s, null, { course, focus: true }),
         groups.map((g, gi) => [
           taskRuns(g, sums).map((run) => [
             cols(run).map((task, i) =>
@@ -1149,7 +1152,7 @@
       );
     });
     // Aufgabenschnitt
-    const avgRow = h(
+    const avgRow = focusS ? null : h(
       'tr',
       { class: 'foot' },
       h('td', { class: 'sticky-col', colspan: 2 }, 'Ø gelöst'),
@@ -1176,7 +1179,7 @@
           'div',
           { class: 'inline wrap' },
           h('h2', null, 'Ergebnisse'),
-          sign ? signCount(t, all) : null,
+          sign && !focusS ? signCount(t, all) : null,
           G.hasParts(t)
             ? t.parts.map((part) =>
                 h(
@@ -1206,7 +1209,7 @@
                 icon(folded ? 'chevron-right' : 'chevron-down'), folded ? ' Teilaufgaben zeigen' : ' Teilaufgaben einklappen'
               )
             : null,
-          orig
+          orig && !focusS
             ? h(
                 'button',
                 { class: 'btn btn-sm', 'data-makeup-all': '', 'aria-pressed': String(showAll), title: showAll ? `Nur Personen zeigen, die in „${orig.name}“ fehlen oder nachschreiben` : 'Alle Personen des Kurses zeigen', onclick: toggleAll },
@@ -1214,13 +1217,15 @@
               )
             : null,
           // 2.35: Nachübung – Empfehlung je Aufgabe und anonyme Statistik für die Materialsammlung
-          max && everyone.some((s) => G.hasTestEntry(t, s.id))
+          max && !focusS && everyone.some((s) => G.hasTestEntry(t, s.id))
             ? h('button', { class: 'btn btn-sm', 'data-follow-up': '', title: 'Welche Aufgaben liefen schlecht, wer sollte eine Moodle-Übung dazu machen? Mit anonymer Statistik zum Speichern', onclick: () => followDialog(course, a) }, icon('chart-bar'), ' Nachübung …')
             : null
         ),
         h('span', { class: 'muted small' }, 'Enter/↓ springt zur nächsten Person, Tab zur nächsten Aufgabe')
       ),
-      students.length === 0
+      focusS && students.length === 0
+        ? UI.focusEmpty(focusS)
+        : students.length === 0
         ? h('p', { class: 'muted' }, orig && everyone.length ? `In „${orig.name}“ fehlt niemand und niemand schreibt nach. Über „Alle zeigen“ lassen sich trotzdem Punkte eintragen.` : 'Bitte zuerst im Reiter „Kurs & Schüler“ Namen eintragen.')
         : h('div', { class: 'table-wrap', 'data-scroll-key': 'test-results' }, h('table', { class: 'table grid-table' }, h('thead', null, head), h('tbody', null, rows, avgRow)))
     );
@@ -1231,7 +1236,8 @@
   function verbalStudents(course, a) {
     const orig = G.makeupTarget(course, a);
     const showAll = !!((NM.app.state.ui.makeupAll || {})[a.id]);
-    return M.activeStudents(course).filter((s) => s.iStatus && (!orig || showAll || missedIn(orig.test, s.id) || G.hasTestEntry(a.test, s.id)));
+    const fid = UI.focusId();
+    return M.activeStudents(course).filter((s) => (!fid || s.id === fid) && s.iStatus && (!orig || showAll || missedIn(orig.test, s.id) || G.hasTestEntry(a.test, s.id)));
   }
 
   /** Kleiner Hinweis unter der Note in der Ergebnistabelle; springt zum Textfeld der Karte „Verbalbeurteilungen“. */
@@ -1409,6 +1415,7 @@
           )
         : null,
       statsTitle: part ? 'Notenspiegel der Gesamtnote' : null,
+      solo: !!UI.focusId(),
     });
   }
 
@@ -1509,7 +1516,7 @@
    * Notenschlüssel-Karte (auch für Präsentationen): Schlüssel mit änderbaren Schwellen (holder.custom),
    * darunter Notenspiegel, Statistik und Drittelparagraph aus st.
    */
-  function keyCardFor(course, level, { focusId, key, counts, holder, st, results, top = null, statsTitle = null, alt = null, hint = '', max = 0, precision = 1 }) {
+  function keyCardFor(course, level, { focusId, key, counts, holder, st, results, top = null, statsTitle = null, alt = null, hint = '', max = 0, precision = 1, solo = false }) {
     const anyCustom = key.some((k) => k.custom);
     const lost = key.some((k) => k.min > 0) ? G.unreachableSteps(key) : [];
     const lostP = new Set(lost.map((x) => x.p));
@@ -1547,7 +1554,7 @@
                 })
           ),
           h('td', { class: 'num muted' }, fmtNum(k.pct, 1)),
-          h('td', { class: 'num' }, counts[k.p] || '')
+          solo ? null : h('td', { class: 'num' }, counts[k.p] || '')
         )
       );
     return h(
@@ -1576,12 +1583,12 @@
       h(
         'table',
         { class: 'table compact key-table' },
-        h('thead', null, h('tr', null, h('th', null, level === 'mss' ? 'Punkte' : 'Note'), level === 'mss' ? h('th', null, 'Note') : null, h('th', { class: 'num' }, 'ab Pkt.'), h('th', { class: 'num' }, 'ab %'), h('th', { class: 'num' }, 'Anz.'))),
+        h('thead', null, h('tr', null, h('th', null, level === 'mss' ? 'Punkte' : 'Note'), level === 'mss' ? h('th', null, 'Note') : null, h('th', { class: 'num' }, 'ab Pkt.'), h('th', { class: 'num' }, 'ab %'), solo ? null : h('th', { class: 'num' }, 'Anz.'))),
         h('tbody', null, rows)
       ),
-      statsTitle ? h('h3', { class: 'key-sub' }, statsTitle) : null,
-      distribution(st, level),
-      h(
+      solo ? null : statsTitle ? h('h3', { class: 'key-sub' }, statsTitle) : null,
+      solo ? null : distribution(st, level),
+      solo ? null : h(
         'div',
         { class: 'stats' },
         h('div', null, h('span', { class: 'muted' }, 'Teilnehmende'), h('strong', null, st.n)),
@@ -1591,8 +1598,10 @@
         h('div', null, h('span', { class: 'muted' }, '5 und 6'), h('strong', null, st.weak)),
         weakTile(st)
       ),
-      iHint(course, { results }),
-      st.drittel
+      solo ? null : iHint(course, { results }),
+      solo
+        ? null
+        : st.drittel
         ? h('div', { class: 'alert alert-danger' }, h('strong', null, 'Drittelparagraph greift! '), 'Mehr als ein Drittel der Arbeiten ist mangelhaft oder ungenügend (Täuschung/Verweigerung nicht mitgezählt). Die Arbeit muss von der Schulleitung genehmigt werden.')
         : st.n
           ? h('div', { class: 'alert alert-ok' }, 'Drittelparagraph greift nicht.')

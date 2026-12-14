@@ -35,7 +35,7 @@
         addLabel: '+ Neue Bewertung',
         sub: (a) => {
           const st = G.presStats(a.pres, ids, level);
-          return [fmtDate(a.date), `${a.pres.criteria.length} Kriterien`, a.ungraded ? 'nicht gewertet' : null, st.n ? 'Ø ' + fmtNum(level === 'mss' ? st.avgPoints : st.avgDec, 2) : null].filter(Boolean).join(' · ');
+          return [fmtDate(a.date), `${a.pres.criteria.length} Kriterien`, a.ungraded ? 'nicht gewertet' : null, st.n && !UI.focusId() ? 'Ø ' + fmtNum(level === 'mss' ? st.avgPoints : st.avgDec, 2) : null].filter(Boolean).join(' · ');
         },
       })
     );
@@ -51,7 +51,7 @@
       ...[
         metaCard(course, cur, level),
         criteriaCard(db, cur),
-        cur.pres.groupMode ? groupsCard(course, cur) : null,
+        cur.pres.groupMode && !UI.focusId() ? groupsCard(course, cur) : null,
         h('div', { class: 'test-layout' }, h('div', { class: 'pres-main' }, rateCard(course, cur, level), tableCard(course, cur, level)), keyCard(course, cur, level)),
         templatesCard(course, db),
         poolCard(db),
@@ -653,6 +653,12 @@
   }
 
   function rateCard(course, a, level) {
+    const focusSid = UI.focusId();
+    // Eine Person gewählt: nur ihre Bewertung (ohne Wechsel zu anderen Personen und ohne Gruppenansicht)
+    if (focusSid) {
+      const s = M.activeStudents(course).find((x) => x.id === focusSid);
+      return s ? personRateCard(course, a, level, [s], null) : null;
+    }
     const students = M.activeStudents(course);
     if (!students.length) return h('div', { class: 'card' }, h('p', { class: 'muted' }, 'Bitte zuerst im Reiter „Kurs & Schüler“ Namen eintragen.'));
     const groups = a.pres.groupMode ? (a.pres.groups || []).filter((g) => g.members.length) : [];
@@ -782,6 +788,7 @@
 
   function personRateCard(course, a, level, students, toggle) {
     const p = a.pres;
+    const solo = !!UI.focusId();
     const idx = Math.max(0, students.findIndex((s) => s.id === selected[a.id]));
     const s = students[idx];
     const pick = (i) => {
@@ -849,8 +856,8 @@
         h(
           'div',
           { class: 'inline' },
-          h('button', { class: 'icon-btn', title: 'Vorherige Person', 'aria-label': 'Vorherige Person', onclick: () => pick(idx - 1) }, '‹'),
-          h(
+          solo ? null : h('button', { class: 'icon-btn', title: 'Vorherige Person', 'aria-label': 'Vorherige Person', onclick: () => pick(idx - 1) }, '‹'),
+          solo ? null : h(
             'select',
             {
               class: 'input input-sm',
@@ -863,7 +870,7 @@
             },
             students.map((x) => h('option', { value: x.id, selected: x === s }, M.studentName(x) + (G.presResult(p, x.id, level).score !== null ? ' ✓' : '')))
           ),
-          h('button', { class: 'icon-btn', title: 'Nächste Person', 'aria-label': 'Nächste Person', onclick: () => pick(idx + 1) }, '›')
+          solo ? null : h('button', { class: 'icon-btn', title: 'Nächste Person', 'aria-label': 'Nächste Person', onclick: () => pick(idx + 1) }, '›')
         )
       ),
       g ? h('p', { class: 'small muted' }, `Mitglied von ${g.name}` + (g.topic ? ` („${g.topic}“)` : '') + ' – Gruppenkriterien übernehmen den Gruppenwert; ein anderer Wert gilt als Abweichung (◆).') : null,
@@ -898,7 +905,9 @@
 
   function tableCard(course, a, level) {
     const p = a.pres;
-    const all = M.activeStudents(course);
+    const focusSid = UI.focusId();
+    const focusS = focusSid ? course.students.find((x) => x.id === focusSid) : null;
+    const all = M.activeStudents(course).filter((x) => !focusS || x.id === focusSid);
     const results = new Map(all.map((s) => [s.id, G.presResult(p, s.id, level)]));
     const eff = new Map(all.map((s) => [s.id, G.presScores(p, s.id)]));
     const raw = (s, c) => eff.get(s.id)[c.id];
@@ -934,7 +943,7 @@
       return h(
         'tr',
         { class: (r.status ? 'row-muted' : '') + (selected[a.id] === s.id ? ' row-current' : '') },
-        UI.nameCells(s),
+        UI.nameCells(s, null, { focus: true }),
         p.groupMode ? h('td', { class: 'small' }, g ? g.name : h('span', { class: 'muted' }, 'einzeln')) : null,
         h('td', { class: 'muted small topic-col', title: topic }, topic),
         p.criteria.map((c, ci) => {
@@ -1001,7 +1010,7 @@
       'div',
       { class: 'card' },
       h('div', { class: 'card-head' }, h('h2', null, 'Übersicht'), h('span', { class: 'muted small' }, 'Punkte 0–3 direkt eintragen; Enter/↓ nächste Person, Tab nächstes Kriterium')),
-      students.length === 0 ? h('p', { class: 'muted' }, 'Bitte zuerst im Reiter „Kurs & Schüler“ Namen eintragen.') : h('div', { class: 'table-wrap', 'data-scroll-key': 'pres-results' }, h('table', { class: 'table grid-table' }, h('thead', null, head), h('tbody', null, rows)))
+      focusS && students.length === 0 ? UI.focusEmpty(focusS) : students.length === 0 ? h('p', { class: 'muted' }, 'Bitte zuerst im Reiter „Kurs & Schüler“ Namen eintragen.') : h('div', { class: 'table-wrap', 'data-scroll-key': 'pres-results' }, h('table', { class: 'table grid-table' }, h('thead', null, head), h('tbody', null, rows)))
     );
   }
 
@@ -1019,6 +1028,7 @@
       max: G.testMaxScore(G.presAsTest(p)),
       precision: 1,
       hint: 'Abhilfe: weitere Kriterien aufnehmen oder Kriterien höher gewichten.',
+      solo: !!UI.focusId(),
     });
   }
 

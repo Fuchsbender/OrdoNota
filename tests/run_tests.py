@@ -5320,6 +5320,117 @@ def run_decrypt_tool(br, base):
         shutil.rmtree(tmp, ignore_errors=True)
 
 
+def run_focus_check(br, base):
+    print("Nur eine Person zeigen (2.41, Notengespräch):")
+    br.call("Emulation.setDeviceMetricsOverride", width=1600, height=1000, deviceScaleFactor=1, mobile=False)
+    br.open(f"{base}/index.html?demo")
+    br.wait(APP_READY, 30)
+    br.errors = []
+    res = br.eval("""(async () => {
+        const wait = (ms = 250) => new Promise((r) => setTimeout(r, ms));
+        window.print = () => {};
+        const db = NM.app.db(), P = NM.people, G = NM.grades, M = NM.model, out = {};
+        const c = db.courses.find((x) => x.klasse === '8b');
+        const act = M.activeStudents(c);
+        const s0 = act[2], s1 = act[3];
+        s0.iStatus = true; s1.iStatus = true;
+        P.setAusgleich(db, s0.personId, { art: 'lrs', faecher: [], massnahmen: 'mehr Zeit' });
+        P.setNotiz(db, s0.personId, { datum: '2026-12-01', text: 'Gespräch', courseId: c.id });
+        NM.app.commit(); await wait();
+        const rows = (sel) => document.querySelectorAll(sel + ' tbody tr').length;
+        const strip = () => document.querySelector('[data-focus-strip]');
+        const name = () => document.querySelector(`[data-focus-name="${s0.id}"]`);
+        const esc = () => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+        const show = async (tab, kind) => {
+            const a = kind && c.assessments.find((x) => x.kind === kind);
+            NM.app.select({ courseId: c.id, tab }); if (a) NM.app.setHalf(c, a.half); await wait();
+            if (a && tab === 'tests') { NM.app.state.ui.testId[c.id] = a.id; NM.app.rerender(); await wait(); }
+        };
+        // ---- Tests ----
+        const t = c.assessments.find((x) => x.kind === 'test' && !x.ungraded && Object.values(x.test.results).some((r) => Object.keys(r.scores || {}).length));
+        NM.app.state.ui.testId[c.id] = t.id;
+        NM.app.select({ courseId: c.id, tab: 'tests' }); NM.app.setHalf(c, t.half); await wait();
+        out.before = [rows('.grid-table') > 3, !!document.querySelector('.grid-table .foot'), !!document.querySelector('.na-mark'), !!document.querySelector('.i-mark'), !!document.querySelector('.key-card .dist'), !![...document.querySelectorAll('button')].find((b) => b.textContent.includes('Beamer')), !strip(), document.querySelectorAll('.verbal-item').length];
+        name().click(); await wait();
+        out.tests = [rows('.grid-table'), !!strip(), strip().getAttribute('role'), strip().textContent.includes(M.studentName(s0) + ' sichtbar'), !document.querySelector('.grid-table .foot'), !document.querySelector('.na-mark'), !document.querySelector('.i-mark'), !document.querySelector('.key-card .dist'), !document.querySelector('.key-card .stats'), !document.querySelector('.key-card .alert'), ![...document.querySelectorAll('button')].find((b) => b.textContent.includes('Beamer')), document.querySelectorAll('.verbal-item').length, !![...document.querySelectorAll('.picker-sub')].length && ![...document.querySelectorAll('.picker-sub')].some((e) => e.textContent.includes('Ø')), !!document.querySelector('.key-card .key-table'), name().classList.contains('is-picked'), document.activeElement === name()];
+        // Eintragen bleibt möglich
+        const inp = document.querySelector('.grid-table tbody tr input[data-grid]');
+        out.canEdit = !!inp && !inp.disabled && !inp.readOnly;
+        // ---- Reiterwechsel behält die Auswahl ----
+        for (const tab of ['overview', 'competencies']) {
+            NM.app.select({ tab }); if (tab === 'overview') NM.app.setHalf(c, 'HJ1'); await wait();
+            out[tab] = [!!strip(), rows(tab === 'overview' ? '.overview-table' : '.comp-grid')];
+        }
+        // Notenübersicht: Notizknopf und Kürzel weg
+        NM.app.select({ tab: 'overview' }); await wait();
+        out.ovMarks = [!document.querySelector('.note-btn'), !document.querySelector('.na-mark'), !document.querySelector('.i-mark')];
+        // Kompetenzen: keine Kurszeile, Verlauf über das Symbol
+        NM.app.select({ tab: 'competencies' }); NM.app.setHalf(c, 'HJ1'); await wait();
+        out.comp = [!document.querySelector('[data-comp-dist-row]'), !document.querySelector('.comp-grid tfoot'), !document.querySelector('.na-mark')];
+        const hist = document.querySelector(`[data-comp-person="${s0.id}"]`);
+        out.histLabel = hist.getAttribute('aria-label');
+        hist.click(); await wait();
+        out.hist = [!!document.querySelector('dialog.modal[open]'), (document.querySelector('dialog.modal h2') || {}).textContent, document.querySelector('[data-hist-prev]').disabled, document.querySelector('[data-hist-next]').disabled];
+        out.escDialog = (esc(), await wait(), true);
+        document.querySelector('dialog.modal') && document.querySelector('dialog.modal').close(); await wait();
+        out.stripAfterDialog = !!strip();
+        // ---- EPO (Raster und Kacheln) ----
+        await show('epo', 'epo');
+        out.epo = [!!strip(), rows('.epo-table')];
+        document.querySelector('[data-tiles-open]').click(); await wait();
+        out.tiles = [document.querySelectorAll('.tiles-grid [data-tile]').length + document.querySelectorAll('.tiles-free [data-tile]').length, !!document.querySelector(`[data-tile="${s0.id}"]`)];
+        document.querySelector('[data-tiles-close]').click(); await wait();
+        // ---- Präsentationen ----
+        await show('pres', 'pres');
+        out.pres = [!!strip(), rows('.grid-table'), !document.querySelector('.grp-row'), document.querySelectorAll('.rate-card [data-focus-key="rate-person"]').length];
+        // ---- Reiter ohne Auswahl ----
+        NM.app.select({ tab: 'seating' }); await wait();
+        out.seating = [!strip(), !document.querySelector('[data-focus-name]')];
+        NM.app.select({ tab: 'tests' }); await wait();
+        out.back = [!!strip(), rows('.grid-table')];
+        // ---- Druck enthält alle ----
+        NM.print.test(c, t, 'list'); await wait();
+        out.print = document.getElementById('print-root').querySelectorAll('tbody tr').length >= act.length;
+        document.getElementById('print-root').innerHTML = ''; document.body.classList.remove('printing');
+        out.notStored = [JSON.stringify(NM.app.state.ui).includes(s0.id), JSON.stringify(db).includes('focusPerson')];
+        // ---- Aufheben: Knopf, Esc, zweiter Klick ----
+        strip().querySelector('[data-focus-clear]').click(); await wait(100);
+        out.cleared = [!strip(), rows('.grid-table') > 3, document.activeElement === name()];
+        name().click(); await wait(); name().click(); await wait();
+        out.secondClick = [!strip(), rows('.grid-table') > 3];
+        document.querySelector(`[data-focus-name="${s0.id}"]`).closest('tr').querySelector('.name-first').click(); await wait();
+        out.firstCell = [!!strip(), rows('.grid-table')];
+        esc(); await wait();
+        out.esc = [!strip(), rows('.grid-table') > 3];
+        // Esc bei offenem Dialog hebt nicht auf
+        name().click(); await wait();
+        const dlg = document.createElement('dialog'); document.body.appendChild(dlg); dlg.showModal();
+        esc(); await wait(100);
+        out.escKeeps = !!strip(); dlg.close(); dlg.remove();
+        // ---- Kurswechsel hebt auf ----
+        const other = db.courses.find((x) => x !== c);
+        NM.app.select({ courseId: other.id }); await wait();
+        NM.app.select({ courseId: c.id }); await wait();
+        out.courseSwitch = [!strip(), rows('.grid-table') > 3];
+        // ---- Person ohne Eintrag: inaktiv ----
+        s0.active = false; NM.app.commit(); await wait();
+        NM.app.setFocusPerson(s0.id); await wait();
+        out.empty = [!!strip(), !!document.querySelector('[data-focus-empty]'), (document.querySelector('[data-focus-empty]') || {}).textContent];
+        NM.app.setFocusPerson(null); s0.active = true; await wait();
+        NM.app.state.dirty = false;
+        return out; })()""")
+    nm = "Beispiel"
+    ok = bool(res) and res["before"][:7] == [True, True, True, True, True, True, True] and res["before"][7] == 2 \
+        and res["tests"][:2] == [1, True] and res["tests"][2] == "status" and all(res["tests"][3:11]) and res["tests"][11] == 1 and all(res["tests"][12:]) \
+        and res["canEdit"] and res["overview"] == [True, 1] and res["competencies"] == [True, 1] and all(res["ovMarks"]) and all(res["comp"]) \
+        and res["histLabel"].startswith("Verlauf von ") and res["hist"][0] and res["hist"][1].startswith("Verlauf: ") and res["hist"][2] and res["hist"][3] \
+        and res["stripAfterDialog"] and res["epo"] == [True, 1] and res["tiles"] == [1, True] \
+        and res["pres"] == [True, 1, True, 0] and all(res["seating"]) and res["back"] == [True, 1] and res["print"] and res["notStored"] == [False, False] \
+        and res["cleared"] == [True, True, True] and res["secondClick"] == [True, True] and res["firstCell"] == [True, 1] and res["esc"] == [True, True] \
+        and res["escKeeps"] and res["courseSwitch"] == [True, True] and res["empty"][:2] == [True, True] and res["empty"][2].startswith("Für ") and res["empty"][2].endswith(" gibt es hier keine Einträge.")
+    report("Nur eine Person zeigen: Klick auf Namen, Klassenwerte/Kürzel/Notizknopf/Beamer weg, Reiterwechsel, Verlauf-Symbol, Esc, Kurswechsel, Leerzeile, Druck unverändert", ok and not br.errors, str(res) + "; ".join(br.errors))
+
+
 def main():
     blocks = [
         run_test_pages, run_app_smoke, run_sort_check, run_course_check, run_seat_beamer_check,
@@ -5329,9 +5440,12 @@ def main():
         run_tests_view_check, run_competency_check, run_card_fold_check, run_task_sums_check, run_fold_zebra_check, run_max_score_check, run_test_beamer_check, run_modules_check, run_follow_up_check, run_task_add_click_check, run_makeup_check, run_verbal_check, run_ausgleich_check, run_notes_check, run_foerder_check, run_people_check, run_people_page_check, run_unreachable_check,
         run_tabs_check, run_tab_order_check, run_overview_fold_check, run_overview_off_check, run_settings_layout_check,
         run_theme_check, run_demo_link_check, run_sleep_lock_check, run_old_db_check, run_parts_check, run_print_menu_check,
-        run_pres_check, run_group_check, run_groups_tab_check, run_moodle_check, run_moodle_comp_check, run_ai_prompt_check, run_competency_tab_check, run_competency_teile_check, run_competency_heat_teile_check, run_comp_offer_check, run_ka_import_check, run_competency_history_check, run_competency_heat_check, run_competency_net_check, run_competency_print_check, run_comp_sheet_net_check, run_comp_texts_check, run_scripto_check,
+        run_pres_check, run_group_check, run_groups_tab_check, run_moodle_check, run_moodle_comp_check, run_ai_prompt_check, run_competency_tab_check, run_competency_teile_check, run_competency_heat_teile_check, run_comp_offer_check, run_ka_import_check, run_competency_history_check, run_competency_heat_check, run_competency_net_check, run_competency_print_check, run_comp_sheet_net_check, run_comp_texts_check, run_focus_check, run_scripto_check,
         run_decrypt_tool, run_launcher_check,
     ]
+    only = os.environ.get("ONLY")
+    if only:
+        blocks = [b for b in blocks if b.__name__ in only.split(",")]
     srv, base = serve()
     br = Browser()
     t_start = time.time()
