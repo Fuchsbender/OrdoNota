@@ -690,7 +690,7 @@ Mit dem Nutzer am 27.11.2026 geklärt (grill-me Q1–Q10, alle Empfehlungen ange
 - [x] **AR** Erklärtexte für den Kompetenzbogen – geklärt am 27.11.2026 (grill-me Q1–Q10), AR-1 und AR-2 erledigt in 2.24.0–2.25.0 (lokal committet)
 - [x] **AT** Kompetenzverlauf als Heatmap und Netzdiagramm – geklärt am 27.11.2026 (grill-me Q1–Q8), AT-1 erledigt in 2.26.0, AT-2 in 2.27.0, AT-3 in 2.28.0 (Abschnitt AT)
 - [x] **AS** Anleitung für eine andere KI – geklärt am 03.12.2026, erledigt in 2.29.0 (Abschnitt AS)
-- [ ] **AU** Teilbereiche der Leitideen in Kompetenztests – geklärt am 03.12.2026 (grill-me Q1–Q15), Plan AU-1 bis AU-4 im Abschnitt AU (AU-1 in 2.30.0, AU-2 bis AU-4 als 2.38.0–2.42.0, weil 2.31.0–2.37.0 an AV–BB gingen, 2.40.0 an die Zufallsfragen (BC) und 2.41.0 an BD; AU-4 ist von 2.40.0 auf 2.42.0 verschoben)
+- [x] **AU** Teilbereiche der Leitideen in Kompetenztests – erledigt 14.12.2026 (AU-1 bis AU-4 lokal committet, Release steht aus) – geklärt am 03.12.2026 (grill-me Q1–Q15), Plan AU-1 bis AU-4 im Abschnitt AU (AU-1 in 2.30.0, AU-2 bis AU-4 als 2.38.0–2.42.0, weil 2.31.0–2.37.0 an AV–BB gingen, 2.40.0 an die Zufallsfragen (BC) und 2.41.0 an BD; AU-4 ist von 2.40.0 auf 2.42.0 verschoben)
 
 ### AL) Sperre bei Standby
 
@@ -1017,7 +1017,13 @@ Idee des Nutzers: Bisher wertet OrdoNota Kompetenzen nur als Ganzes aus, z. B. �
      - **Zustand:** derselbe wie im Raster (`teilOpen`, Schlüssel Katalog|Kennung). Wer im Raster L1 aufgeklappt hat, sieht im Verlauf die Teile von L1 schon offen, und umgekehrt; ebenso im Register. Bleibt beim Blättern mit ‹ › und beim Wechsel der Ansicht, gilt bis zum Neuladen. Zu Beginn ist alles zu.
      - **Grenzen:** keine neuen Farben, keine Änderung an Linien, Netz, Raster und Kompetenzbogen. 390 px: Einrückung kleiner, Tabelle scrollt weiter nur in `.table-wrap`.
      - **Tests:** `tests/competencies.test.html` für `teile` in `history`/`personHistory` (nur eigene Kennung, Schwelle, nur mit Punkten); E2E: Knopf und Anzahl, Aufklappen im Dialog und im Register, Zustand gemeinsam mit dem Raster und beim Blättern, Zellen gleich den Daten, keine Fehler, kein „null“.
-   - [ ] **AU-4 (2.42.0)** (verschoben, weil 2.40.0 an die Zufallsfragen und 2.41.0 an BD ging) Teile auf dem Kompetenzbogen, Erklärtexte der Teile in der Vorlage (nachgetragen wie bei AR).
+   - [x] **AU-4 (2.42.0)** – erledigt 14.12.2026 (lokal committet; damit ist Abschnitt AU erledigt, Release erst nach dem Test am Desktop). (verschoben, weil 2.40.0 an die Zufallsfragen und 2.41.0 an BD ging) Teile auf dem Kompetenzbogen, Erklärtexte der Teile in der Vorlage (nachgetragen wie bei AR). Umsetzung: Teile tragen `texte` (bereinigt, bearbeitbar im Katalogdialog, Export/Import, `entschluesseln.py`); 22 Teile in `mathe-sek1` mit worum/noch/teilweise (Katalogversion bleibt 2); `fillTemplateTexte` auch für Teile. Beschriftung „Darum geht es“ heißt überall „Darum geht’s“ (Wunsch vom 14.12.2026).
+     **Oberfläche (`/impeccable shape` am 14.12.2026, mit dem Nutzer geklärt):**
+     - **Welche Teile:** Teile mit „noch nicht“ oder „teilweise“, ohne „wenig Daten“, höchstens 3 je Leitidee, die schwächsten zuerst (erst „noch nicht“, dann „teilweise“, innerhalb nach Prozent aufsteigend).
+     - **Auch bei sicherer Leitidee:** Ist die Leitidee „sicher“, hat aber solche Teile, stehen die Teile trotzdem unter „Daran arbeitest du weiter“, als eigener Eintrag mit „Leitidee – Teil“ (z. B. „Zahl und Operation – Brüche und Dezimalzahlen“). Die Leitidee bleibt zusätzlich unter „Das kannst du schon“.
+     - **Text:** bei einem Teil nur der Stufentext (`noch` bzw. `teilweise`), kein `worum`. Ohne Text nur Zeichen und Name. Der Haken „Erklärtexte“ gilt auch für Teile.
+     - **Aufgabenzeile:** „Im Test ‹Name›: Aufgaben …“ auch je Teil, nur mit den Aufgaben, die die Kennung des Teils tragen, aus dem letzten Test im Zeitraum mit diesem Teil.
+     - **Texte der Vorlage:** je Teil `worum` (mit den Hinweisen aus der Tabelle oben), `noch` und `teilweise`; `sicher` bleibt leer, weil sichere Teile nicht erscheinen. Entwurf zum Durchsehen vor dem Commit, Nachtragen in Kopien über `fillTemplateTexte` (nur leere Felder, gleiche Kennung).
 
 ## Bugfixes vom 03.12.2026 (2.26.1)
 

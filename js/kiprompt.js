@@ -8,7 +8,7 @@
   const PRIVACY = 'Geben Sie der KI nur die Aufgaben, keine Namen oder Ergebnisse von Schülern.';
   const PRIVACY_AI = 'Datenschutz: Du bekommst nur Aufgaben. Stehen doch Namen oder Ergebnisse von Schülern darin, übernimm sie nicht.';
 
-  /** Sichtbare Kompetenzen des Katalogs nach Bereich, mit Teilkompetenzen und „Darum geht es“. */
+  /** Sichtbare Kompetenzen des Katalogs nach Bereich, mit Teilkompetenzen und „Darum geht’s“. */
   function catalogLines(cat) {
     const lines = [];
     for (const b of (cat && cat.bereiche) || []) {

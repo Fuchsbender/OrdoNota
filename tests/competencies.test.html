@@ -477,10 +477,10 @@
       const cat = C.clean(raw);
       const k1 = cat.bereiche[0].kompetenzen[0];
       ok('clean: Texte getrimmt, leere und fremde Felder weg, gekürzt', k1.texte.worum === 'Du begründest.' && !('noch' in k1.texte) && !('fremd' in k1.texte) && k1.texte.teilweise.length === C.TEXT_MAX);
-      ok('clean: Teilkompetenz ohne Texte, kaputte Texte weg', !k1.teil[0].texte && !('texte' in cat.bereiche[0].kompetenzen[1]));
-      ok('texteOf/textCount', C.texteOf(cat, 'K1').sicher === 'Ich kann begründen.' && C.textCount(cat, 'K1') === 3 && C.textCount(cat, 'K2') === 0 && Object.keys(C.texteOf(cat, 'K1.1')).length === 0);
+      ok('clean: Teilkompetenz behält Texte (seit 2.42), kaputte Texte weg', k1.teil[0].texte.worum === 'Teil' && !('texte' in cat.bereiche[0].kompetenzen[1]));
+      ok('texteOf/textCount', C.texteOf(cat, 'K1').sicher === 'Ich kann begründen.' && C.textCount(cat, 'K1') === 3 && C.textCount(cat, 'K2') === 0 && C.texteOf(cat, 'K1.1').worum === 'Teil' && C.textCount(cat, 'K1.1') === 1);
       ok('setText: setzen, leeren, Feld verschwindet', C.setText(cat, 'K2', 'noch', ' Fang an. ') === 'Fang an.' && C.setText(cat, 'K2', 'noch', '') === '' && !('texte' in cat.bereiche[0].kompetenzen[1]));
-      ok('setText: nicht für Teile oder fremde Felder', C.setText(cat, 'K1.1', 'worum', 'x') === '' && C.setText(cat, 'K1', 'quatsch', 'x') === '' && !C.texteOf(cat, 'K1').quatsch);
+      ok('setText: auch für Teile, nicht für fremde Felder', C.setText(cat, 'K1.1', 'noch', ' Fang an. ') === 'Fang an.' && C.texteOf(cat, 'K1.1').noch === 'Fang an.' && C.setText(cat, 'K1', 'quatsch', 'x') === '' && !C.texteOf(cat, 'K1').quatsch && C.setText(cat, 'K1.1', 'noch', '') === '' && C.setText(cat, 'K1.1', 'worum', '') === '' && !('texte' in cat.bereiche[0].kompetenzen[0].teil[0]));
       ok('Export/Import behält Texte', C.parseImport(C.exportJson(cat)).bereiche[0].kompetenzen[0].texte.worum === 'Du begründest.');
 
       const db = M.newDb();
@@ -564,6 +564,82 @@
       c2.version = 1;
       const m = M.migrate(JSON.parse(JSON.stringify(db2)));
       ok('migrate: alte Kopie bekommt die Teile', C.entries(m.settings.competencyCatalogs[0]).filter((e) => e.level === 'teil').length === 22 && m.settings.competencyCatalogs[0].version === 2);
+    }
+
+    // ---------- Teile auf dem Kompetenzbogen und Texte der Teile (2.42, PLANUNG AU-4) ----------
+    {
+      const tpl = C.TEMPLATES.find((t) => t.key === 'mathe-sek1').catalog;
+      const teile = C.entries(tpl).filter((e) => e.level === 'teil');
+      const tx = (id) => C.texteOf(tpl, id);
+      ok('Vorlage: jeder Teil hat worum, noch, teilweise (20 bis 300 Zeichen), aber kein sicher',
+        teile.every((e) => ['worum', 'noch', 'teilweise'].every((k) => typeof tx(e.id)[k] === 'string' && tx(e.id)[k].length > 20 && tx(e.id)[k].length <= C.TEXT_MAX) && !('sicher' in tx(e.id))));
+      ok('Vorlage: Katalogversion bleibt 2, Kopie bringt die Texte der Teile mit', tpl.version === 2 && C.textCount(C.addFromTemplate(M.newDb(), 'mathe-sek1'), 'M-L3.4') === 3);
+
+      // Nachtragen in Kopien: nur leere Felder, nur gleiche Kennung, nur passende Kataloge
+      {
+        const db = M.newDb();
+        const cat = C.addFromTemplate(db, 'mathe-sek1');
+        const old = C.clean(JSON.parse(C.exportJson(cat)));
+        old.id = 'mathe-sek1-2';
+        for (const b of old.bereiche) for (const k of b.kompetenzen) for (const t of k.teil || []) delete t.texte;
+        C.setText(old, 'M-L1.1', 'noch', 'Mein eigener Text.');
+        C.locate(old, 'M-L1').obj.teil.push({ id: 'M-L1.9', name: 'Eigener Teil' });
+        const fremd = C.clean({ id: 'physik', bereiche: [{ id: 'A', kompetenzen: [{ id: 'M-L1', name: 'x', teil: [{ id: 'M-L1.1', name: 'gleiche Kennung' }] }] }] });
+        db.settings.competencyCatalogs.push(old, fremd);
+        const added = C.fillTemplateTexte(db);
+        ok('fillTemplateTexte: Teile bekommen leere Felder, eigener Text bleibt', added === 22 * 3 - 1 && C.texteOf(old, 'M-L1.1').noch === 'Mein eigener Text.' && C.texteOf(old, 'M-L1.1').worum === C.texteOf(cat, 'M-L1.1').worum && C.textCount(old, 'M-L5.4') === 3);
+        ok('fillTemplateTexte: eigener Teil und fremder Katalog unberührt', C.textCount(old, 'M-L1.9') === 0 && C.textCount(fremd, 'M-L1.1') === 0);
+        ok('fillTemplateTexte: zweiter Lauf ändert nichts', C.fillTemplateTexte(db) === 0);
+        // migrate: fehlende Teile kommen samt Texten
+        const db2 = M.newDb();
+        const c2 = C.addFromTemplate(db2, 'mathe-sek1');
+        for (const b of c2.bereiche) for (const k of b.kompetenzen) delete k.teil;
+        c2.version = 1;
+        const m = M.migrate(JSON.parse(JSON.stringify(db2)));
+        ok('migrate: nachgetragene Teile tragen ihre Texte', C.textCount(m.settings.competencyCatalogs[0], 'M-L2.2') === 3);
+      }
+
+      // Kompetenzbogen mit Teilen
+      const db = M.newDb();
+      const cat = C.addFromTemplate(db, 'mathe-sek1');
+      const T = (id, max, k) => task(id, max, { competencies: [k] });
+      const c = withCourse(db, [
+        T('a1', 2, 'M-L1.1'), T('a2', 2, 'M-L1.1'), T('b1', 2, 'M-L1.2'), T('b2', 2, 'M-L1.2'), T('c1', 2, 'M-L1.3'), T('c2', 2, 'M-L1.3'),
+        T('d1', 2, 'M-L1.4'), T('d2', 2, 'M-L1.4'), T('e1', 4, 'M-L1.5'),
+        T('g1', 6, 'M-L2.1'), T('g2', 6, 'M-L2.1'), T('g3', 6, 'M-L2.1'), T('f1', 2, 'M-L2.2'), T('f2', 2, 'M-L2.2'), T('f3', 2, 'M-L2.3'),
+      ], 'mathe-sek1');
+      c.assessments[0].date = '2026-09-10';
+      c.assessments[0].test.results = { s1: { scores: { a1: 0, a2: 0, b1: 1, b2: 1, c1: 1, c2: 0, d1: 1, d2: 0, e1: 0, g1: 6, g2: 6, g3: 6, f1: 1, f2: 1, f3: 0 } } };
+      c.assessments.push({ id: 't2', kind: 'test', half: 'HJ1', cat: 'other', name: 'KA 2', date: '2026-11-01', weight: 1, test: { tasks: [task('h1', 2, { competencies: ['M-L1.1'] }), task('h2', 2, { competencies: ['M-L1'] })], results: { s1: { scores: { h1: 0, h2: 2 } } } } });
+      const sh = C.sheet(cat, c, ['HJ1'], 's1');
+      const ids = (l) => l.map((x) => x.entry.id).join();
+      ok('Bogen/Teile: Leitidee sicher bleibt unter kann', ids(sh.kann) === 'M-L2' && sh.kann[0].stufe === 'sicher');
+      // L1: 6/24 noch. Teile: L1.1 0/6 noch (0 %), L1.2 2/4 teilweise, L1.3 1/4 noch (25), L1.4 1/4 noch (25), L1.5 eine Aufgabe → wenig Daten
+      ok('Bogen/Teile: höchstens 3, schwächste zuerst (noch vor teilweise, Prozent aufsteigend), ohne wenig Daten', ids(sh.weiter) === 'M-L1,M-L1.1,M-L1.3,M-L1.4,M-L2.2');
+      ok('Bogen/Teile: M-L1.2 (teilweise) fällt bei Grenze 3 weg, M-L1.5 (wenig Daten) fehlt, M-L2.3 (eine Aufgabe) fehlt', !sh.weiter.some((x) => ['M-L1.2', 'M-L1.5', 'M-L2.3'].includes(x.entry.id)));
+      const l11 = sh.weiter.find((x) => x.entry.id === 'M-L1.1');
+      ok('Bogen/Teile: Eintrag mit Markierung, Leitidee, Name ohne Leitidee bei schwacher Leitidee', l11.teil === true && l11.parent.id === 'M-L1' && l11.label === 'Natürliche Zahlen und Grundrechenarten' && !sh.weiter[0].teil && sh.weiter[0].label === undefined);
+      const l22 = sh.weiter.find((x) => x.entry.id === 'M-L2.2');
+      ok('Bogen/Teile: bei sicherer Leitidee „Leitidee – Teil“ unter weiter', l22.label === C.find(cat, 'M-L2').name + ' – Umfang und Flächeninhalt' && l22.stufe === 'teilweise' && l22.bereich === sh.kann[0].bereich);
+      ok('Bogen/Teile: Texte des Teils', l11.texte.noch === tx('M-L1.1').noch && l22.texte.teilweise === tx('M-L2.2').teilweise);
+      ok('Bogen/Teile: Aufgaben je Teil nur mit der Kennung des Teils, aus dem letzten Test mit diesem Teil', l11.last.name === 'KA 2' && l11.last.tasks.join() === 'h1' && sh.weiter.find((x) => x.entry.id === 'M-L1.3').last.name === 'KT 1' && sh.weiter.find((x) => x.entry.id === 'M-L1.3').last.tasks.join() === 'c1,c2');
+      ok('Bogen/Teile: Aufgabenzeile der Leitidee wie bisher (alle Aufgaben mit Leitidee oder Teil)', sh.weiter[0].last.name === 'KA 2' && sh.weiter[0].last.tasks.join() === 'h1,h2');
+      ok('Bogen/Teile: Werte der Leitidee ändern sich nicht', C.history(cat, c, ['HJ1'], 's1').find((r) => r.entry.id === 'M-L1').total.got === 6 && C.history(cat, c, ['HJ1'], 's1').find((r) => r.entry.id === 'M-L1').total.max === 24);
+      // Aufgabe mit der Leitidee allein zählt für keinen Teil (Q7)
+      ok('Bogen/Teile: Aufgabe nur mit Leitidee zählt für keinen Teil', !C.lastTasks(cat, c, ['HJ1'], 's1').get('M-L1.1').tasks.includes('h2'));
+      // Person ohne schwache Teile, ohne Texte
+      const c3 = C.sheet(cat, c, ['HJ1'], 's9');
+      ok('Bogen/Teile: ohne Punkte leer', !c3.kann.length && !c3.weiter.length);
+      // Teil ohne Text: nur Zeichen und Name (Eintrag da, texte leer)
+      for (const b of cat.bereiche) for (const k of b.kompetenzen) for (const t of k.teil || []) delete t.texte;
+      const sh2 = C.sheet(cat, c, ['HJ1'], 's1');
+      ok('Bogen/Teile: ohne Texte weiter Einträge, texte leer', sh2.weiter.length === 5 && sh2.weiter.filter((x) => x.teil).every((x) => Object.keys(x.texte).length === 0));
+      // Reihenfolge noch vor teilweise, auch wenn weniger Teile als 3 „noch“ sind
+      const c4 = withCourse(db, [T('p1', 2, 'M-L3.1'), T('p2', 2, 'M-L3.1'), T('q1', 2, 'M-L3.2'), T('q2', 2, 'M-L3.2'), T('r1', 2, 'M-L3.3'), T('r2', 2, 'M-L3.3')], 'mathe-sek1');
+      c4.id = 'c4';
+      c4.assessments[0].test.results = { s1: { scores: { p1: 1, p2: 1, q1: 0, q2: 1, r1: 2, r2: 2 } } }; // L3.1 50 teilweise, L3.2 25 noch, L3.3 sicher
+      const sh3 = C.sheet(cat, c4, ['HJ1'], 's1');
+      ok('Bogen/Teile: noch vor teilweise, sichere Teile fehlen', sh3.weiter.filter((x) => x.teil).map((x) => x.entry.id).join() === 'M-L3.2,M-L3.1');
     }
   } catch (e) {
     fails++;

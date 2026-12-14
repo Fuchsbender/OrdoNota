@@ -367,7 +367,7 @@
   /** Dialog „Katalog bearbeiten“: Name, Fach, Stufen, Baum Bereich → Kompetenz → Teilkompetenz. Speichert jede Änderung sofort. */
   // 2.24 (PLANUNG AR): Erklärtexte je Kompetenz für den Kompetenzbogen
   const TEXT_FIELDS = [
-    ['worum', 'Darum geht es', 'z. B. Du übersetzt eine Situation aus dem Alltag in eine Rechnung oder Gleichung.'],
+    ['worum', 'Darum geht’s', 'z. B. Du übersetzt eine Situation aus dem Alltag in eine Rechnung oder Gleichung.'],
     ['noch', '✗ noch nicht', 'z. B. Lies die Aufgabe zweimal und schreibe auf, was gegeben und was gesucht ist.'],
     ['teilweise', '◐ teilweise', 'z. B. Den Ansatz findest du schon. Übe, dein Ergebnis am Ende mit der Situation zu vergleichen.'],
     ['sicher', '✓ sicher', 'z. B. Ich kann … Probiere als Nächstes …'],
@@ -475,7 +475,7 @@
       det.addEventListener('toggle', () => (det.open ? openTexts.add(e.id) : openTexts.delete(e.id)));
       return h('li', { class: 'comp-texts-row' }, det);
     };
-    const entryRow = (e) => [entryLine(e), e.level === 'komp' ? textsRow(e) : null];
+    const entryRow = (e) => [entryLine(e), textsRow(e)];
     const entryLine = (e) => {
       const loc = C.locate(cat, e.id);
       const used = C.inUse(db, cat, e.id);

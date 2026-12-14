@@ -2,8 +2,8 @@
  * Rein, ohne DOM. Ein Katalog liegt in db.settings.competencyCatalogs im selben Aufbau wie die
  * Austauschdatei (Format „ordonota-kompetenzkatalog“), nur ohne die Felder format/formatVersion:
  *   { id, name, fach, version, stufen: { teilweise, sicher },
- *     bereiche: [ { id, name, kompetenzen: [ { id, name, ausgeblendet?, texte?, teil?: [ { id, name, ausgeblendet? } ] } ] } ] }
- * texte (seit 2.24, PLANUNG.md AR): Erklärtexte für den Kompetenzbogen { worum?, noch?, teilweise?, sicher? }, je höchstens 300 Zeichen.
+ *     bereiche: [ { id, name, kompetenzen: [ { id, name, ausgeblendet?, texte?, teil?: [ { id, name, ausgeblendet?, texte? } ] } ] } ] }
+ * texte (seit 2.24, PLANUNG.md AR; an Teilen seit 2.42, AU-4): Erklärtexte für den Kompetenzbogen { worum?, noch?, teilweise?, sicher? }, je höchstens 300 Zeichen.
  * Ein Kurs zeigt mit course.catalogId auf einen Katalog, eine Aufgabe trägt task.competencies = [Kennungen].
  * Kennungen werden nie neu vergeben; benutzte lassen sich nur ausblenden. */
 (function (NM) {
@@ -13,11 +13,12 @@
   const FORMAT_VERSION = 1;
   const ID_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,31}$/;
   const STUFEN = { teilweise: 50, sicher: 80 };
-  /** Erklärtexte je Kompetenz (seit 2.24): „Darum geht es“ und je Stufe ein Text. */
+  /** Erklärtexte je Kompetenz (seit 2.24): „Darum geht’s“ und je Stufe ein Text. */
   const TEXT_KEYS = ['worum', 'noch', 'teilweise', 'sicher'];
   const TEXT_MAX = 300;
   const STUFE_IDS = ['sek1', 'mss']; // Kursstufe eines Katalogs (seit 2.22, fehlt = beide)
   const FEW_POINTS = 3; // weniger mögliche Punkte → Hinweis „wenig Daten“
+  const SHEET_TEILE = 3; // Kompetenzbogen (seit 2.42, AU-4): höchstens so viele Teile je Leitidee
   const FEW_TASKS_TEIL = 2; // Teile (seit 2.38, PLANUNG AU Q6): auch weniger Aufgaben → „wenig Daten“
 
   // Bildungsstandards Mathematik ESA/MSA (KMK, 23.06.2022). Das Dokument nummeriert nicht;
@@ -163,7 +164,7 @@
     },
   ];
 
-  // Erklärtexte der Vorlagen (seit 2.25, PLANUNG.md AR-2): je Kompetenz „Darum geht es“ und ein Text je Stufe,
+  // Erklärtexte der Vorlagen (seit 2.25, PLANUNG.md AR-2): je Kompetenz „Darum geht’s“ und ein Text je Stufe,
   // in der du-Form. Sie stehen in den Vorlagen und in vorlagen/kompetenzen/<key>.json (Test vergleicht beides).
   const TEMPLATE_TEXTE = {
     'mathe-sek1': {
@@ -238,6 +239,117 @@
         noch: "Übe, Daten in einer Strichliste und einem Diagramm darzustellen. Berechne den Mittelwert Schritt für Schritt.",
         teilweise: "Du kannst Daten schon auswerten. Übe, Diagramme kritisch zu lesen, und bestimme Wahrscheinlichkeiten mit einem Baumdiagramm.",
         sicher: "Ich kann Daten auswerten und Wahrscheinlichkeiten bestimmen. Nächster Schritt: Finde in Zeitungsgrafiken Stellen, die in die Irre führen.",
+      },
+      // Teile der Leitideen (seit 2.42, PLANUNG.md AU-4): nur worum, noch, teilweise; sichere Teile erscheinen nicht auf dem Bogen.
+      'M-L1.1': {
+        worum: "Es geht um die vier Grundrechenarten: schriftlich rechnen, im Kopf rechnen und Rechenregeln wie Punkt vor Strich und Klammern.",
+        noch: "Wiederhole das Einmaleins und das schriftliche Rechnen mit kleinen Zahlen. Achte auf Punkt vor Strich und rechne Klammern zuerst.",
+        teilweise: "Du rechnest schon viel richtig. Übe längere Aufgaben mit Klammern und Punkt vor Strich und prüfe dein Ergebnis mit einem Überschlag.",
+      },
+      'M-L1.2': {
+        worum: "Es geht um Brüche und Dezimalzahlen: kürzen, erweitern, vergleichen, umwandeln und mit ihnen rechnen.",
+        noch: "Stelle dir Brüche als Teile einer Pizza oder eines Rechtecks vor. Übe zuerst Kürzen und Erweitern, dann Addieren mit gleichem Nenner.",
+        teilweise: "Du kannst schon mit Brüchen rechnen. Übe Aufgaben mit verschiedenen Nennern, das Multiplizieren und Dividieren und das Umwandeln in Dezimalzahlen.",
+      },
+      'M-L1.3': {
+        worum: "Es geht um negative Zahlen: sie auf der Zahlengeraden ordnen und mit Vorzeichen rechnen.",
+        noch: "Zeichne eine Zahlengerade und zeige darauf, wohin du beim Addieren und Subtrahieren gehst. Lerne die Vorzeichenregeln für Mal und Geteilt.",
+        teilweise: "Du kommst mit negativen Zahlen schon gut zurecht. Übe Aufgaben, in denen Plus, Minus und Klammern gemischt vorkommen, und achte auf jedes Vorzeichen.",
+      },
+      'M-L1.4': {
+        worum: "Es geht um Prozentrechnung: Prozentwert, Grundwert und Prozentsatz berechnen, dazu Zinsen, Rabatte und Zuschläge.",
+        noch: "Lerne, was Grundwert, Prozentwert und Prozentsatz bedeuten. Rechne zuerst einfache Prozentsätze wie 10 %, 25 % und 50 % im Kopf.",
+        teilweise: "Du kannst schon Prozentwerte berechnen. Übe, den Grundwert und den Prozentsatz zu finden, und rechne Aufgaben mit Rabatt, Zuschlag und Zinsen.",
+      },
+      'M-L1.5': {
+        worum: "Es geht um Potenzen und Wurzeln: Quadratzahlen, Potenzgesetze, Quadratwurzeln und sehr große oder kleine Zahlen mit Zehnerpotenzen.",
+        noch: "Lerne die Quadratzahlen bis 20 · 20 auswendig. Schreibe Potenzen als Produkt aus, zum Beispiel 2³ = 2 · 2 · 2.",
+        teilweise: "Du kannst schon mit Potenzen und Wurzeln rechnen. Übe die Potenzgesetze und schreibe sehr große und sehr kleine Zahlen mit Zehnerpotenzen.",
+      },
+      'M-L2.1': {
+        worum: "Es geht um Größen wie Länge, Masse, Zeit, Fläche und Volumen und um das Umrechnen ihrer Einheiten.",
+        noch: "Lege dir eine Tabelle mit den Einheiten und ihren Umrechnungszahlen an. Übe zuerst Längen und Massen, zum Beispiel m in cm und kg in g.",
+        teilweise: "Du rechnest Einheiten schon oft richtig um. Übe Flächen- und Volumeneinheiten, bei denen die Umrechnungszahl 100 bzw. 1000 ist.",
+      },
+      'M-L2.2': {
+        worum: "Es geht um Umfang und Flächeninhalt ebener Figuren, zum Beispiel Rechteck, Dreieck, Trapez und Kreis.",
+        noch: "Lerne die Formeln für Rechteck und Dreieck und zeichne zu jeder Aufgabe eine Skizze. Merke: Der Umfang ist der Rand, die Fläche das Innere.",
+        teilweise: "Du kannst schon viele Flächen berechnen. Übe den Kreis und zusammengesetzte Figuren, die du in einfache Teile zerlegst.",
+      },
+      'M-L2.3': {
+        worum: "Es geht um Oberfläche und Volumen von Körpern wie Quader, Prisma, Zylinder, Pyramide, Kegel und Kugel.",
+        noch: "Beginne mit dem Quader: Zeichne sein Netz für die Oberfläche und zähle Einheitswürfel für das Volumen. Zeichne zu jeder Formel eine Skizze.",
+        teilweise: "Du kannst schon Volumen und Oberfläche einfacher Körper berechnen. Übe Zylinder, Pyramide und Kegel und Körper, die aus mehreren Teilen bestehen.",
+      },
+      'M-L2.4': {
+        worum: "Es geht darum, fehlende Längen und Winkel zu berechnen, zum Beispiel mit dem Satz des Pythagoras, mit Ähnlichkeit und mit Sinus, Kosinus und Tangens.",
+        noch: "Zeichne zu jeder Aufgabe eine Skizze und markiere, was gegeben und was gesucht ist. Übe zuerst den Satz des Pythagoras im rechtwinkligen Dreieck.",
+        teilweise: "Du kannst schon Längen berechnen. Übe, im Dreieck die passende Beziehung zu wählen, und rechne Aufgaben aus dem Alltag, etwa zu Leitern oder Rampen.",
+      },
+      'M-L3.1': {
+        worum: "Es geht um Terme: aufstellen, vereinfachen, ausmultiplizieren, ausklammern und Zahlen einsetzen.",
+        noch: "Setze Zahlen in einfache Terme ein und rechne sie aus. Übe dann, gleiche Variablen zusammenzufassen, zum Beispiel 3x + 2x = 5x.",
+        teilweise: "Du kannst schon Terme vereinfachen. Übe Ausmultiplizieren, Ausklammern und die binomischen Formeln und prüfe dein Ergebnis, indem du eine Zahl einsetzt.",
+      },
+      'M-L3.2': {
+        worum: "Es geht um das Lösen von Gleichungen und Gleichungssystemen, auch zu Textaufgaben.",
+        noch: "Löse einfache Gleichungen erst mit Umkehraufgaben, dann durch Umformen auf beiden Seiten. Schreibe jeden Schritt in eine eigene Zeile und mache die Probe.",
+        teilweise: "Du löst schon viele Gleichungen. Übe Gleichungen mit Klammern und Brüchen, Gleichungssysteme und Textaufgaben, zu denen du die Gleichung selbst aufstellst.",
+      },
+      'M-L3.3': {
+        worum: "Es geht um proportionale und antiproportionale Zuordnungen, Tabellen, Graphen und den Dreisatz.",
+        noch: "Stelle Zuordnungen in einer Tabelle dar. Prüfe: Wird aus dem Doppelten das Doppelte oder die Hälfte? Rechne dann mit dem Dreisatz in kleinen Schritten.",
+        teilweise: "Du kannst schon mit dem Dreisatz rechnen. Übe, proportional und antiproportional sicher zu unterscheiden, und erkenne Zuordnungen, die keins von beiden sind.",
+      },
+      'M-L3.4': {
+        worum: "Es geht um lineare Funktionen: Steigung, y-Achsenabschnitt, Graph, Funktionsgleichung und Anwendungen.",
+        noch: "Lege eine Wertetabelle an und zeichne den Graphen. Lerne, was m und b in y = mx + b bedeuten, und lies sie an einem Graphen ab.",
+        teilweise: "Du kannst schon Geraden zeichnen. Übe, die Gleichung aus zwei Punkten aufzustellen, Schnittpunkte zu berechnen und Sachaufgaben mit Funktionen zu lösen.",
+      },
+      'M-L3.5': {
+        worum: "Es geht um quadratische Funktionen: Parabeln, Scheitelpunkt, Nullstellen und quadratische Gleichungen.",
+        noch: "Zeichne die Normalparabel mit einer Wertetabelle. Verschiebe sie dann und beobachte, wie sich der Scheitelpunkt in der Gleichung zeigt.",
+        teilweise: "Du kennst Parabeln schon gut. Übe quadratische Gleichungen mit einer Lösungsformel und wechsle zwischen Scheitelform und allgemeiner Form.",
+      },
+      'M-L3.6': {
+        worum: "Es geht um exponentielles Wachstum und exponentielle Abnahme, zum Beispiel bei Zinseszins, Bakterien oder Zerfall.",
+        noch: "Rechne Schritt für Schritt aus, wie ein Betrag jedes Jahr um den gleichen Prozentsatz wächst. Vergleiche das mit einem Wachstum um immer den gleichen Betrag.",
+        teilweise: "Du erkennst exponentielles Wachstum schon. Übe, den Wachstumsfaktor aus einem Prozentsatz zu bestimmen, und stelle die Funktionsgleichung auf.",
+      },
+      'M-L4.1': {
+        worum: "Es geht um ebene Figuren wie Dreiecke, Vierecke und Kreise, ihre Eigenschaften, Symmetrien und Winkel.",
+        noch: "Lege dir eine Übersicht der Vierecke mit ihren Eigenschaften an. Übe, Winkel zu messen und die Winkelsumme im Dreieck zu nutzen.",
+        teilweise: "Du kennst schon viele Figuren. Übe, Eigenschaften zu begründen, zum Beispiel warum ein Quadrat auch ein Rechteck ist, und nutze die Winkelsätze.",
+      },
+      'M-L4.2': {
+        worum: "Es geht um genaues Zeichnen und Konstruieren mit Geodreieck und Zirkel und um Abbildungen wie Spiegeln, Verschieben, Drehen und Vergrößern.",
+        noch: "Übe, mit dem Geodreieck parallele und senkrechte Linien und Winkel genau zu zeichnen. Spiegle dann einfache Figuren auf Karopapier.",
+        teilweise: "Du zeichnest schon sauber. Übe Dreieckskonstruktionen aus gegebenen Seiten und Winkeln und Abbildungen wie Drehen und Vergrößern.",
+      },
+      'M-L4.3': {
+        worum: "Es geht um Körper wie Würfel, Quader, Prisma, Zylinder und Pyramide, ihre Netze und Schrägbilder.",
+        noch: "Baue Körper aus Papier oder sieh dir echte Schachteln an. Zeichne das Netz eines Würfels und eines Quaders und schneide es zur Probe aus.",
+        teilweise: "Du kennst die Körper schon. Übe Schrägbilder auf Karopapier und überlege, welche Netze sich zu einem Körper falten lassen.",
+      },
+      'M-L5.1': {
+        worum: "Es geht darum, Daten zu sammeln, in Tabellen und Diagrammen darzustellen und Diagramme zu lesen.",
+        noch: "Mache eine kleine Umfrage und trage die Ergebnisse in eine Strichliste ein. Zeichne daraus ein Säulendiagramm mit beschrifteten Achsen.",
+        teilweise: "Du kannst Daten schon darstellen. Übe, das passende Diagramm zu wählen, und prüfe Diagramme auf Stellen, die in die Irre führen.",
+      },
+      'M-L5.2': {
+        worum: "Es geht um Kenngrößen von Daten wie Mittelwert, Median, Spannweite und Quartile und um den Boxplot.",
+        noch: "Ordne die Daten der Größe nach. Bestimme dann kleinsten und größten Wert, Spannweite und Median und berechne den Mittelwert Schritt für Schritt.",
+        teilweise: "Du kannst Kenngrößen schon berechnen. Übe Quartile und Boxplots und erkläre, wann der Median mehr aussagt als der Mittelwert.",
+      },
+      'M-L5.3': {
+        worum: "Es geht um einstufige Zufallsexperimente wie Würfeln oder Münzwurf, um relative Häufigkeit und Wahrscheinlichkeit.",
+        noch: "Würfle oft und notiere die Ergebnisse in einer Strichliste. Berechne die Wahrscheinlichkeit als „günstige Ergebnisse durch mögliche Ergebnisse“.",
+        teilweise: "Du kannst schon einfache Wahrscheinlichkeiten berechnen. Übe, sie als Bruch, Dezimalzahl und Prozent anzugeben, und vergleiche sie mit Versuchsergebnissen.",
+      },
+      'M-L5.4': {
+        worum: "Es geht um mehrstufige Zufallsexperimente mit Baumdiagramm, Pfadregeln und Vierfeldertafel.",
+        noch: "Zeichne zu einem zweimaligen Münzwurf ein Baumdiagramm und schreibe an jeden Ast die Wahrscheinlichkeit. Lies daran die Ergebnisse ab.",
+        teilweise: "Du kannst schon Baumdiagramme zeichnen. Übe die Pfadregeln, Ziehen ohne Zurücklegen und Aufgaben mit der Vierfeldertafel.",
       },
     },
     'mathe-mss': {
@@ -413,7 +525,12 @@
     },
   };
   /** Teile der Vorlage zu einer Kompetenz: [{ id, name }] (Kennung = Kompetenz + „.n“). */
-  const templateTeile = (key, kid) => ((TEMPLATE_TEILE[key] || {})[kid] || []).map((name, i) => ({ id: `${kid}.${i + 1}`, name }));
+  const templateTeile = (key, kid) =>
+    ((TEMPLATE_TEILE[key] || {})[kid] || []).map((name, i) => {
+      const id = `${kid}.${i + 1}`;
+      const tx = (TEMPLATE_TEXTE[key] || {})[id]; // Texte der Teile seit 2.42 (AU-4)
+      return tx ? { id, name, texte: Object.assign({}, tx) } : { id, name };
+    });
 
   for (const tpl of TEMPLATES) for (const b of tpl.catalog.bereiche) for (const k of b.kompetenzen) {
     const teil = templateTeile(tpl.key, k.id); // vor texte, wie clean() die Felder ordnet
@@ -479,7 +596,11 @@
         const teil = [];
         for (const t of Array.isArray(k.teil) ? k.teil : []) {
           const te = cleanEntry(t, seen);
-          if (te) teil.push(te);
+          if (te) {
+            const ttx = cleanTexte(t.texte); // Texte der Teile seit 2.42
+            if (ttx) te.texte = ttx;
+            teil.push(te);
+          }
         }
         if (teil.length) e.teil = teil;
         const tx = cleanTexte(k.texte);
@@ -556,16 +677,16 @@
     return null;
   }
 
-  /** Erklärtexte einer Kompetenz ({} ohne Texte oder für Teilkompetenzen). */
+  /** Erklärtexte einer Kompetenz oder eines Teils ({} ohne Texte). */
   function texteOf(cat, id) {
     const loc = locate(cat, id);
-    return (loc && !loc.parent && loc.obj.texte) || {};
+    return (loc && loc.obj.texte) || {};
   }
 
   /** Einen Erklärtext setzen (leer = entfernen). Gibt den gespeicherten Text zurück. */
   function setText(cat, id, key, value) {
     const loc = locate(cat, id);
-    if (!loc || loc.parent || !TEXT_KEYS.includes(key)) return '';
+    if (!loc || !TEXT_KEYS.includes(key)) return '';
     const tx = cleanTexte(Object.assign({}, loc.obj.texte, { [key]: String(value || '') }));
     if (tx) loc.obj.texte = tx;
     else delete loc.obj.texte;
@@ -684,12 +805,14 @@
       if (!t) continue;
       for (const b of c.bereiche || []) {
         for (const k of b.kompetenzen || []) {
-          const tx = (TEMPLATE_TEXTE[t.key] || {})[k.id];
-          if (!tx) continue;
-          const own = Object.assign({}, k.texte);
-          for (const key of TEXT_KEYS) if (!own[key] && tx[key]) (own[key] = tx[key]), n++;
-          k.texte = cleanTexte(own) || undefined;
-          if (!k.texte) delete k.texte;
+          for (const e of [k, ...(k.teil || [])]) {
+            const tx = (TEMPLATE_TEXTE[t.key] || {})[e.id]; // Teile seit 2.42 (AU-4)
+            if (!tx) continue;
+            const own = Object.assign({}, e.texte);
+            for (const key of TEXT_KEYS) if (!own[key] && tx[key]) (own[key] = tx[key]), n++;
+            e.texte = cleanTexte(own) || undefined;
+            if (!e.texte) delete e.texte;
+          }
         }
       }
     }
@@ -1366,6 +1489,24 @@
     for (const r of history(cat, course, halves, sid)) {
       const x = { entry: r.entry, bereich: names.get(r.entry.bereich) || '', stufe: r.total.stufe, texte: texteOf(cat, r.entry.id), last: last.get(r.entry.id) || null };
       (x.stufe === 'sicher' ? out.kann : out.weiter).push(x);
+      // Teile (seit 2.42, PLANUNG AU-4): nur „noch nicht“/„teilweise“ ohne „wenig Daten“, höchstens SHEET_TEILE je Leitidee,
+      // die schwächsten zuerst. Bei sicherer Leitidee stehen sie trotzdem unter „weiter“, mit „Leitidee – Teil“.
+      const weak = (r.teile || [])
+        .filter((t) => t.total && !t.total.few && t.total.stufe !== 'sicher')
+        .sort((a, b) => (a.total.stufe === b.total.stufe ? 0 : a.total.stufe === 'noch' ? -1 : 1) || a.total.pct - b.total.pct)
+        .slice(0, SHEET_TEILE);
+      for (const t of weak) {
+        out.weiter.push({
+          entry: t.entry,
+          bereich: x.bereich,
+          stufe: t.total.stufe,
+          texte: texteOf(cat, t.entry.id),
+          last: last.get(t.entry.id) || null,
+          teil: true,
+          parent: r.entry,
+          label: x.stufe === 'sicher' ? `${r.entry.name} – ${t.entry.name}` : t.entry.name,
+        });
+      }
     }
     return out;
   }
@@ -1376,18 +1517,21 @@
    * @returns Map Kennung → { name, tasks: [Namen] }
    */
   function lastTasks(cat, course, halves, sid) {
-    const { toKomp, tests } = prepare(cat, course, halves);
-    const best = new Map();
-    for (const it of items(course, tests, toKomp, sid)) {
-      if (!(it.max > 0)) continue;
-      const prev = best.get(it.komp);
-      if (prev && byDate(prev.src, it.src) > 0) continue;
-      best.set(it.komp, it);
-    }
+    const { toKomp, toTeil, tests } = prepare(cat, course, halves);
     const out = new Map();
-    for (const [komp, it] of best) {
-      const tasks = (it.src.test.tasks || []).filter((t) => taskKomps(t, toKomp).has(komp)).map((t) => t.name || '').filter(Boolean);
-      out.set(komp, { name: it.src.name || '', tasks });
+    // Kompetenzen: Aufgaben mit der Kompetenz oder einem ihrer Teile; Teile (seit 2.42, AU-4): nur Aufgaben mit der Kennung des Teils
+    for (const map of [toKomp, toTeil]) {
+      const best = new Map();
+      for (const it of items(course, tests, map, sid)) {
+        if (!(it.max > 0)) continue;
+        const prev = best.get(it.komp);
+        if (prev && byDate(prev.src, it.src) > 0) continue;
+        best.set(it.komp, it);
+      }
+      for (const [komp, it] of best) {
+        const tasks = (it.src.test.tasks || []).filter((t) => taskKomps(t, map).has(komp)).map((t) => t.name || '').filter(Boolean);
+        out.set(komp, { name: it.src.name || '', tasks });
+      }
     }
     return out;
   }

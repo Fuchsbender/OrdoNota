@@ -483,7 +483,8 @@
    * Kompetenzbogen: je Person eine A4-Seite, „Das kannst du schon“ und „Daran arbeitest du weiter“,
    * nur Zeichen, keine Prozent und keine Punkte. Personen ohne Punkte im Zeitraum fallen weg.
    * texts (seit 2.24, PLANUNG AR 8): Erklärtexte – bei „kannst du schon“ der Satz zu ✓, bei „arbeitest du weiter“
-   * „Darum geht es“, der Text zur Stufe und die Aufgaben im letzten Test. Ein Block wird nicht über Seiten getrennt.
+   * „Darum geht’s“, der Text zur Stufe und die Aufgaben im letzten Test. Teile (seit 2.42, AU-4) stehen als eigene Blöcke
+   * ohne „Darum geht’s“. Ein Block wird nicht über Seiten getrennt.
    * net (seit 2.28, PLANUNG AT-3): kleines Netz unter dem Kopf mit dem Zeitraum und dem Zeitraum davor
    * (NM.competencies.sheetRadar), dazu die Kennungen in den Zeilen; unter drei Kompetenzen kein Netz.
    */
@@ -502,16 +503,16 @@
       .map((s) => ({ s, sh: C.sheet(cat, course, halves, s.id) }))
       .filter((x) => x.sh.kann.length + x.sh.weiter.length)
       .map(({ s, sh }) => {
-        const row = (x) => h('tr', { class: 'p-mr-' + COMP_MARK[x.stufe][2] }, h('td', { class: 'p-comp-sym' }, compSym(x.stufe)), h('td', null, idOf(x), compName(x.entry.name, texts ? x.texte.sicher : '')), h('td', { class: 'p-comp-ber' }, x.bereich));
+        const row = (x) => h('tr', { class: 'p-mr-' + COMP_MARK[x.stufe][2] }, h('td', { class: 'p-comp-sym' }, compSym(x.stufe)), h('td', null, idOf(x), compName(x.label || x.entry.name, texts && !x.teil ? x.texte.sicher : '')), h('td', { class: 'p-comp-ber' }, x.bereich));
         // „Daran arbeitest du weiter“ mit Texten: je Kompetenz ein Block (Kopfzeile wie die Tabelle, darunter die Hilfen)
         const tipBlock = (x) => {
           const tip = x.texte[x.stufe];
           const tasks = x.last && x.last.tasks.length ? `Im Test ${x.last.name || 'ohne Namen'}: ${x.last.tasks.length === 1 ? 'Aufgabe' : 'Aufgaben'} ${x.last.tasks.join(', ')}` : '';
           return h(
             'div',
-            { class: 'p-comp-item p-mr-' + COMP_MARK[x.stufe][2], 'data-p-comp-item': x.entry.id },
-            h('div', { class: 'p-comp-item-head' }, h('span', { class: 'p-comp-sym' }, compSym(x.stufe)), h('span', { class: 'p-comp-item-name' }, idOf(x), x.entry.name), h('span', { class: 'p-comp-ber' }, x.bereich)),
-            x.texte.worum ? h('p', { class: 'p-comp-worum', 'data-p-comp-worum': '' }, 'Darum geht es: ', x.texte.worum) : null,
+            { class: 'p-comp-item p-mr-' + COMP_MARK[x.stufe][2] + (x.teil ? ' p-comp-item-teil' : ''), 'data-p-comp-item': x.entry.id },
+            h('div', { class: 'p-comp-item-head' }, h('span', { class: 'p-comp-sym' }, compSym(x.stufe)), h('span', { class: 'p-comp-item-name' }, idOf(x), x.label || x.entry.name), h('span', { class: 'p-comp-ber' }, x.bereich)),
+            x.texte.worum && !x.teil ? h('p', { class: 'p-comp-worum', 'data-p-comp-worum': '' }, 'Darum geht’s: ', x.texte.worum) : null,
             tip ? h('p', { class: 'p-comp-next', 'data-p-comp-next': '' }, h('b', null, 'So kommst du weiter: '), tip) : null,
             tasks ? h('p', { class: 'p-comp-tasks', 'data-p-comp-tasks': '' }, tasks) : null
           );
@@ -533,7 +534,7 @@
           header(course, 'Kompetenzbogen', null, { kicker: [cat.fach, cat.name].filter(Boolean).join(' · ') || null, person: [s.first, s.last].filter(Boolean).join(' '), half }),
           netOf(s),
           block('Das kannst du schon', sh.kann, 'Hier steht noch nichts. Das kommt mit den nächsten Tests.', 'data-p-comp-kann', false),
-          block('Daran arbeitest du weiter', sh.weiter, 'Gerade nichts. Weiter so!', 'data-p-comp-weiter', texts && sh.weiter.some((x) => x.texte.worum || x.texte[x.stufe])),
+          block('Daran arbeitest du weiter', sh.weiter, 'Gerade nichts. Weiter so!', 'data-p-comp-weiter', texts && sh.weiter.some((x) => (x.texte.worum && !x.teil) || x.texte[x.stufe])),
           compLegend(),
           h('div', { class: 'p-mr-foot' }, h('div', { class: 'p-mr-sign' }, h('div', null, h('div', { class: 'p-mr-line' }), 'Datum'), h('div', null, h('div', { class: 'p-mr-line' }), 'Unterschrift Lehrkraft')))
         );

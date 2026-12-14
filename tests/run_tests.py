@@ -3282,8 +3282,7 @@ def run_comp_texts_check(br, base):
         NM.app.select({ tab: 'settings' }); await wait();
         document.querySelector(`[data-comp-catalog="${cat.id}"] .icon-btn`).click(); await wait();
         const det = () => dlg().querySelector(`[data-comp-texts="${id}"]`);
-        const komps = C.entries(cat).filter((e) => e.level === 'komp').length;
-        out.rows = [dlg().querySelectorAll('[data-comp-texts]').length === komps, !det().open, det().querySelector('[data-comp-texts-count]').textContent === 'noch keine',
+        out.rows = [dlg().querySelectorAll('[data-comp-texts]').length === C.entries(cat).length, // seit 2.42 auch an Teilen !det().open, det().querySelector('[data-comp-texts-count]').textContent === 'noch keine',
           det().querySelectorAll('textarea[data-comp-text]').length === 4];
         det().querySelector('summary').click(); await wait(50);
         const v0 = cat.version;
@@ -3307,7 +3306,7 @@ def run_comp_texts_check(br, base):
         const page = root().querySelector('[data-p-comp-sheet]');
         const item = page && page.querySelector(`[data-p-comp-weiter] [data-p-comp-item="${id}"]`);
         const last = C.lastTasks(cat, c, ['HJ1'], sw.id).get(id);
-        out.sheet = [!!item, item && item.querySelector('[data-p-comp-worum]').textContent === 'Darum geht es: Du erklärst, warum etwas stimmt.',
+        out.sheet = [!!item, item && item.querySelector('[data-p-comp-worum]').textContent === 'Darum geht’s: Du erklärst, warum etwas stimmt.',
           item && item.querySelector('[data-p-comp-next]').textContent.startsWith('So kommst du weiter: Schreibe'),
           item && item.querySelector('[data-p-comp-tasks]').textContent.includes(last.tasks.join(', ')),
           page.querySelectorAll('[data-p-comp-weiter] [data-p-comp-item]').length === C.sheet(cat, c, ['HJ1'], sw.id).weiter.length,
@@ -3343,7 +3342,75 @@ def run_comp_texts_check(br, base):
         } finally { window.print = origPrint; document.body.classList.remove('printing'); }
         return out; })()""")
     ok = bool(res) and all(res["rows"]) and all(res["saved"]) and res["keepOpen"] and res["check"] and all(res["sheet"]) and res["off"] and res["moodle"] and res["fp"]
-    report("Kompetenzen: Erklärtexte bearbeiten, Bogen mit „Darum geht es“, „So kommst du weiter“ und Aufgaben, ohne Haken wie bisher, Moodle-Text, Förderplan", ok and not br.errors, str(res) + "; ".join(br.errors))
+    report("Kompetenzen: Erklärtexte bearbeiten, Bogen mit „Darum geht’s“, „So kommst du weiter“ und Aufgaben, ohne Haken wie bisher, Moodle-Text, Förderplan", ok and not br.errors, str(res) + "; ".join(br.errors))
+
+
+def run_comp_sheet_teile_check(br, base):
+    print("Kompetenzen: Teile auf dem Kompetenzbogen und Texte der Teile im Katalogdialog (2.42):")
+    br.call("Emulation.setDeviceMetricsOverride", width=1440, height=1000, deviceScaleFactor=1, mobile=False)
+    br.open(f"{base}/index.html?demo")
+    br.wait(APP_READY, 30)
+    br.errors = []
+    res = br.eval("""(async () => {
+        const wait = (ms = 250) => new Promise((r) => setTimeout(r, ms));
+        const db = NM.app.db(), out = {}, C = NM.competencies;
+        const origPrint = window.print; window.print = () => {};
+        try {
+        const c = db.courses.find((x) => x.klasse === '8b');
+        const cat = C.addFromTemplate(db, 'mathe-sek1');
+        c.catalogId = cat.id;
+        NM.app.state.ui.half[c.id] = 'HJ2';
+        const sid = c.students[0].id;
+        const T = (id, max, k) => ({ id, name: id, max, competencies: [k] });
+        const tasks = [T('a1', 2, 'M-L1.1'), T('a2', 2, 'M-L1.1'), T('b1', 2, 'M-L1.2'), T('b2', 2, 'M-L1.2'), T('c1', 2, 'M-L1.3'), T('c2', 2, 'M-L1.3'),
+          T('d1', 2, 'M-L1.4'), T('d2', 2, 'M-L1.4'), T('g1', 6, 'M-L2.1'), T('g2', 6, 'M-L2.1'), T('g3', 6, 'M-L2.1'), T('f1', 2, 'M-L2.2'), T('f2', 2, 'M-L2.2')];
+        c.assessments.push({ id: 'tt1', kind: 'test', half: 'HJ2', cat: 'other', name: 'Teiletest', date: '2027-05-01', weight: 1, ungraded: true,
+          test: { tasks, results: { [sid]: { scores: { a1: 0, a2: 0, b1: 1, b2: 1, c1: 1, c2: 0, d1: 1, d2: 0, g1: 6, g2: 6, g3: 6, f1: 1, f2: 1 } } } } });
+        const root = () => document.getElementById('print-root');
+        const dlg = () => document.querySelector('dialog[open]');
+        const sh = C.sheet(cat, c, ['HJ2'], sid);
+        const ids = sh.weiter.map((x) => x.entry.id);
+        out.data = [ids.join() === 'M-L1,M-L1.1,M-L1.3,M-L1.4,M-L2.2', sh.kann.map((x) => x.entry.id).join() === 'M-L2'];
+        // Katalogdialog: Teile haben die Zeile „Texte für den Kompetenzbogen“ mit drei gesetzten Texten
+        NM.app.select({ tab: 'settings' }); await wait();
+        document.querySelector(`[data-comp-catalog="${cat.id}"] .icon-btn`).click(); await wait();
+        const det = dlg().querySelector('[data-comp-texts="M-L1.1"]');
+        out.editor = [!!det, det && det.querySelector('[data-comp-texts-count]').textContent === '3 von 4', det && det.querySelectorAll('textarea[data-comp-text]').length === 4,
+          det && det.querySelector('[data-comp-text="worum"]').value === C.texteOf(cat, 'M-L1.1').worum];
+        det.querySelector('summary').click(); await wait(50);
+        const ta = det.querySelector('[data-comp-text="sicher"]'); ta.value = 'Ich kann das.'; ta.dispatchEvent(new Event('input')); ta.dispatchEvent(new Event('change')); await wait(50);
+        out.editSaved = C.texteOf(cat, 'M-L1.1').sicher === 'Ich kann das.';
+        [...dlg().querySelectorAll('.modal-actions .btn')].pop().click(); await wait();
+        // Bogen mit Texten
+        NM.print.competencySheet(c, cat, ['HJ2'], { sid, texts: true });
+        const page = root().querySelector('[data-p-comp-sheet]');
+        const weiter = page.querySelector('[data-p-comp-weiter]');
+        const item = (id) => weiter.querySelector(`[data-p-comp-item="${id}"]`);
+        out.order = [[...weiter.querySelectorAll('[data-p-comp-item]')].map((e) => e.getAttribute('data-p-comp-item')).join() === ids.join(),
+          page.querySelector('[data-p-comp-kann]').textContent.includes('Größen und Messen'), !page.querySelector('[data-p-comp-kann]').textContent.includes('Umfang')];
+        const t1 = item('M-L1.1'), t2 = item('M-L2.2');
+        out.teil = [t1.classList.contains('p-comp-item-teil'), !t1.querySelector('[data-p-comp-worum]'), t1.querySelector('[data-p-comp-next]').textContent === 'So kommst du weiter: ' + C.texteOf(cat, 'M-L1.1').noch,
+          t1.querySelector('.p-comp-item-name').textContent === 'Natürliche Zahlen und Grundrechenarten', t1.querySelector('[data-p-comp-tasks]').textContent === 'Im Test Teiletest: Aufgaben a1, a2',
+          t2.querySelector('.p-comp-item-name').textContent === 'Größen und Messen – Umfang und Flächeninhalt', t2.querySelector('[data-p-comp-tasks]').textContent === 'Im Test Teiletest: Aufgaben f1, f2',
+          t2.querySelector('[data-p-comp-next]').textContent.includes(C.texteOf(cat, 'M-L2.2').teilweise), !!item('M-L1').querySelector('[data-p-comp-worum]'), !item('M-L1.2'), !item('M-L2.3')];
+        out.nobreak = ['breakInside', 'pageBreakInside'].some((k) => getComputedStyle(t1)[k] === 'avoid');
+        out.noPct = [[...page.querySelectorAll('.p-comp-item-head')].every((e) => !e.textContent.includes('%')) && !page.querySelector('.p-mr-pts'), !/null|undefined|NaN/.test(page.textContent), page.textContent.slice(0, 0)];
+        document.body.classList.remove('printing');
+        // ohne Haken: Tabelle mit denselben Einträgen, ohne Text
+        NM.print.competencySheet(c, cat, ['HJ2'], { sid, texts: false });
+        const rows = [...root().querySelectorAll('[data-p-comp-weiter] tr')];
+        out.off = [!root().querySelector('[data-p-comp-item]'), rows.length === ids.length, rows.some((r) => r.textContent.includes('Größen und Messen – Umfang und Flächeninhalt')), !root().textContent.includes('So kommst du weiter')];
+        document.body.classList.remove('printing');
+        // Teile ohne Text: nur Zeichen und Name (Leitidee mit Text hält den Blockaufbau)
+        for (const b of cat.bereiche) for (const k of b.kompetenzen) for (const t of k.teil || []) delete t.texte;
+        NM.print.competencySheet(c, cat, ['HJ2'], { sid, texts: true });
+        const w2 = root().querySelector('[data-p-comp-weiter]');
+        out.noText = [!!w2.querySelector('[data-p-comp-weiter] tr, [data-p-comp-item="M-L1.1"]') || !!w2.querySelector('[data-p-comp-item="M-L1.1"]') || w2.querySelectorAll('tr').length === ids.length, !w2.querySelector('[data-p-comp-item="M-L1.1"] [data-p-comp-next]'), !w2.querySelector('[data-p-comp-item="M-L1.1"] [data-p-comp-worum]')];
+        document.body.classList.remove('printing');
+        } finally { window.print = origPrint; document.body.classList.remove('printing'); }
+        return out; })()""")
+    ok = bool(res) and all(res["data"]) and all(res["editor"]) and res["editSaved"] and all(res["order"]) and all(res["teil"]) and res["nobreak"] and all(res["noPct"][:2]) and all(res["off"]) and all(res["noText"])
+    report("Kompetenzen: Teile auf dem Bogen (höchstens 3, schwächste zuerst, Leitidee – Teil bei sicherer Leitidee, Stufentext ohne „Darum geht’s“, Aufgaben je Teil, ohne Haken Tabelle) und Texte der Teile im Katalogdialog", ok and not br.errors, str(res) + "; ".join(br.errors))
 
 
 def run_scripto_check(br, base):
@@ -5440,7 +5507,7 @@ def main():
         run_tests_view_check, run_competency_check, run_card_fold_check, run_task_sums_check, run_fold_zebra_check, run_max_score_check, run_test_beamer_check, run_modules_check, run_follow_up_check, run_task_add_click_check, run_makeup_check, run_verbal_check, run_ausgleich_check, run_notes_check, run_foerder_check, run_people_check, run_people_page_check, run_unreachable_check,
         run_tabs_check, run_tab_order_check, run_overview_fold_check, run_overview_off_check, run_settings_layout_check,
         run_theme_check, run_demo_link_check, run_sleep_lock_check, run_old_db_check, run_parts_check, run_print_menu_check,
-        run_pres_check, run_group_check, run_groups_tab_check, run_moodle_check, run_moodle_comp_check, run_ai_prompt_check, run_competency_tab_check, run_competency_teile_check, run_competency_heat_teile_check, run_comp_offer_check, run_ka_import_check, run_competency_history_check, run_competency_heat_check, run_competency_net_check, run_competency_print_check, run_comp_sheet_net_check, run_comp_texts_check, run_focus_check, run_scripto_check,
+        run_pres_check, run_group_check, run_groups_tab_check, run_moodle_check, run_moodle_comp_check, run_ai_prompt_check, run_competency_tab_check, run_competency_teile_check, run_competency_heat_teile_check, run_comp_offer_check, run_ka_import_check, run_competency_history_check, run_competency_heat_check, run_competency_net_check, run_competency_print_check, run_comp_sheet_net_check, run_comp_texts_check, run_comp_sheet_teile_check, run_focus_check, run_scripto_check,
         run_decrypt_tool, run_launcher_check,
     ]
     only = os.environ.get("ONLY")

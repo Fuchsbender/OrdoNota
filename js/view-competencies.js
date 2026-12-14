@@ -74,7 +74,7 @@
         'div',
         null,
         h('label', { class: 'field' }, h('span', null, 'Wer'), who),
-        h('label', { class: 'check' }, texts, ' Erklärtexte (Darum geht es, So kommst du weiter, Aufgaben im letzten Test)'),
+        h('label', { class: 'check' }, texts, ' Erklärtexte (Darum geht’s, So kommst du weiter, Aufgaben im letzten Test)'),
         h('label', { class: 'check' }, net, ' mit Netzdiagramm (Stand jetzt und davor, ab drei Kompetenzen)'),
         h('p', { class: 'muted small' }, 'Zeitraum: ' + periodLabel(period) + '. Nur ✓ sicher, ◐ teilweise und ✗ noch nicht, ohne Prozent und Punkte. Die Erklärtexte stehen im Katalog (Einstellungen → Kompetenzkataloge).')
       ),
