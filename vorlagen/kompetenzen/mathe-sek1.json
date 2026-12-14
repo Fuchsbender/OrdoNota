@@ -99,7 +99,7 @@
               "id": "M-L1.1",
               "name": "Natürliche Zahlen und Grundrechenarten",
               "texte": {
-                "worum": "Es geht um die vier Grundrechenarten: schriftlich rechnen, im Kopf rechnen und Rechenregeln wie Punkt vor Strich und Klammern.",
+                "worum": "Die vier Grundrechenarten: schriftlich rechnen, im Kopf rechnen und Rechenregeln wie Punkt vor Strich und Klammern.",
                 "noch": "Wiederhole das Einmaleins und das schriftliche Rechnen mit kleinen Zahlen. Achte auf Punkt vor Strich und rechne Klammern zuerst.",
                 "teilweise": "Du rechnest schon viel richtig. Übe längere Aufgaben mit Klammern und Punkt vor Strich und prüfe dein Ergebnis mit einem Überschlag."
               }
@@ -108,7 +108,7 @@
               "id": "M-L1.2",
               "name": "Brüche und Dezimalzahlen",
               "texte": {
-                "worum": "Es geht um Brüche und Dezimalzahlen: kürzen, erweitern, vergleichen, umwandeln und mit ihnen rechnen.",
+                "worum": "Brüche und Dezimalzahlen: kürzen, erweitern, vergleichen, umwandeln und mit ihnen rechnen.",
                 "noch": "Stelle dir Brüche als Teile einer Pizza oder eines Rechtecks vor. Übe zuerst Kürzen und Erweitern, dann Addieren mit gleichem Nenner.",
                 "teilweise": "Du kannst schon mit Brüchen rechnen. Übe Aufgaben mit verschiedenen Nennern, das Multiplizieren und Dividieren und das Umwandeln in Dezimalzahlen."
               }
@@ -117,7 +117,7 @@
               "id": "M-L1.3",
               "name": "Negative Zahlen",
               "texte": {
-                "worum": "Es geht um negative Zahlen: sie auf der Zahlengeraden ordnen und mit Vorzeichen rechnen.",
+                "worum": "Negative Zahlen: sie auf der Zahlengeraden ordnen und mit Vorzeichen rechnen.",
                 "noch": "Zeichne eine Zahlengerade und zeige darauf, wohin du beim Addieren und Subtrahieren gehst. Lerne die Vorzeichenregeln für Mal und Geteilt.",
                 "teilweise": "Du kommst mit negativen Zahlen schon gut zurecht. Übe Aufgaben, in denen Plus, Minus und Klammern gemischt vorkommen, und achte auf jedes Vorzeichen."
               }
@@ -126,7 +126,7 @@
               "id": "M-L1.4",
               "name": "Prozent- und Zinsrechnung",
               "texte": {
-                "worum": "Es geht um Prozentrechnung: Prozentwert, Grundwert und Prozentsatz berechnen, dazu Zinsen, Rabatte und Zuschläge.",
+                "worum": "Prozentrechnung: Prozentwert, Grundwert und Prozentsatz berechnen, dazu Zinsen, Rabatte und Zuschläge.",
                 "noch": "Lerne, was Grundwert, Prozentwert und Prozentsatz bedeuten. Rechne zuerst einfache Prozentsätze wie 10 %, 25 % und 50 % im Kopf.",
                 "teilweise": "Du kannst schon Prozentwerte berechnen. Übe, den Grundwert und den Prozentsatz zu finden, und rechne Aufgaben mit Rabatt, Zuschlag und Zinsen."
               }
@@ -135,14 +135,14 @@
               "id": "M-L1.5",
               "name": "Potenzen und Wurzeln",
               "texte": {
-                "worum": "Es geht um Potenzen und Wurzeln: Quadratzahlen, Potenzgesetze, Quadratwurzeln und sehr große oder kleine Zahlen mit Zehnerpotenzen.",
+                "worum": "Potenzen und Wurzeln: Quadratzahlen, Potenzgesetze, Quadratwurzeln und sehr große oder kleine Zahlen mit Zehnerpotenzen.",
                 "noch": "Lerne die Quadratzahlen bis 20 · 20 auswendig. Schreibe Potenzen als Produkt aus, zum Beispiel 2³ = 2 · 2 · 2.",
                 "teilweise": "Du kannst schon mit Potenzen und Wurzeln rechnen. Übe die Potenzgesetze und schreibe sehr große und sehr kleine Zahlen mit Zehnerpotenzen."
               }
             }
           ],
           "texte": {
-            "worum": "Es geht um Zahlen und das Rechnen mit ihnen: Brüche, Dezimalzahlen, negative Zahlen, Prozent, Potenzen und Wurzeln.",
+            "worum": "Zahlen und das Rechnen mit ihnen: Brüche, Dezimalzahlen, negative Zahlen, Prozent, Potenzen und Wurzeln.",
             "noch": "Wiederhole die Rechenregeln für die Zahlenart, die gerade dran ist, mit einfachen Beispielen. Überschlage vor dem Rechnen, was ungefähr herauskommt.",
             "teilweise": "Du rechnest schon vieles richtig. Übe gemischte Aufgaben, bei denen du erst entscheiden musst, welche Regel gilt, und kontrolliere mit einem Überschlag.",
             "sicher": "Ich kann sicher mit verschiedenen Zahlen rechnen. Nächster Schritt: Erkläre, warum eine Rechenregel gilt, zum Beispiel an einem Bild."
@@ -156,7 +156,7 @@
               "id": "M-L2.1",
               "name": "Größen und Einheiten",
               "texte": {
-                "worum": "Es geht um Größen wie Länge, Masse, Zeit, Fläche und Volumen und um das Umrechnen ihrer Einheiten.",
+                "worum": "Größen wie Länge, Masse, Zeit, Fläche und Volumen und das Umrechnen ihrer Einheiten.",
                 "noch": "Lege dir eine Tabelle mit den Einheiten und ihren Umrechnungszahlen an. Übe zuerst Längen und Massen, zum Beispiel m in cm und kg in g.",
                 "teilweise": "Du rechnest Einheiten schon oft richtig um. Übe Flächen- und Volumeneinheiten, bei denen die Umrechnungszahl 100 bzw. 1000 ist."
               }
@@ -165,7 +165,7 @@
               "id": "M-L2.2",
               "name": "Umfang und Flächeninhalt",
               "texte": {
-                "worum": "Es geht um Umfang und Flächeninhalt ebener Figuren, zum Beispiel Rechteck, Dreieck, Trapez und Kreis.",
+                "worum": "Umfang und Flächeninhalt ebener Figuren, zum Beispiel Rechteck, Dreieck, Trapez und Kreis.",
                 "noch": "Lerne die Formeln für Rechteck und Dreieck und zeichne zu jeder Aufgabe eine Skizze. Merke: Der Umfang ist der Rand, die Fläche das Innere.",
                 "teilweise": "Du kannst schon viele Flächen berechnen. Übe den Kreis und zusammengesetzte Figuren, die du in einfache Teile zerlegst."
               }
@@ -174,7 +174,7 @@
               "id": "M-L2.3",
               "name": "Oberfläche und Volumen",
               "texte": {
-                "worum": "Es geht um Oberfläche und Volumen von Körpern wie Quader, Prisma, Zylinder, Pyramide, Kegel und Kugel.",
+                "worum": "Oberfläche und Volumen von Körpern wie Quader, Prisma, Zylinder, Pyramide, Kegel und Kugel.",
                 "noch": "Beginne mit dem Quader: Zeichne sein Netz für die Oberfläche und zähle Einheitswürfel für das Volumen. Zeichne zu jeder Formel eine Skizze.",
                 "teilweise": "Du kannst schon Volumen und Oberfläche einfacher Körper berechnen. Übe Zylinder, Pyramide und Kegel und Körper, die aus mehreren Teilen bestehen."
               }
@@ -183,14 +183,14 @@
               "id": "M-L2.4",
               "name": "Längen und Winkel berechnen",
               "texte": {
-                "worum": "Es geht darum, fehlende Längen und Winkel zu berechnen, zum Beispiel mit dem Satz des Pythagoras, mit Ähnlichkeit und mit Sinus, Kosinus und Tangens.",
+                "worum": "Fehlende Längen und Winkel berechnen, zum Beispiel mit dem Satz des Pythagoras, mit Ähnlichkeit und mit Sinus, Kosinus und Tangens.",
                 "noch": "Zeichne zu jeder Aufgabe eine Skizze und markiere, was gegeben und was gesucht ist. Übe zuerst den Satz des Pythagoras im rechtwinkligen Dreieck.",
                 "teilweise": "Du kannst schon Längen berechnen. Übe, im Dreieck die passende Beziehung zu wählen, und rechne Aufgaben aus dem Alltag, etwa zu Leitern oder Rampen."
               }
             }
           ],
           "texte": {
-            "worum": "Es geht um Größen wie Länge, Fläche, Volumen, Zeit, Masse und Geld: messen, schätzen, umrechnen und damit rechnen.",
+            "worum": "Größen wie Länge, Fläche, Volumen, Zeit, Masse und Geld: messen, schätzen, umrechnen und damit rechnen.",
             "noch": "Lerne die Umrechnungszahlen für die Einheiten auswendig und schreibe bei jedem Ergebnis die Einheit dazu. Schätze vorher, was ungefähr herauskommt.",
             "teilweise": "Du kannst schon mit Größen rechnen. Übe das Umrechnen bei Flächen und Volumen und prüfe, ob dein Ergebnis realistisch ist.",
             "sicher": "Ich kann Größen sicher schätzen, messen und umrechnen. Nächster Schritt: Löse Sachaufgaben, in denen du mehrere Größen verbinden musst."
@@ -204,7 +204,7 @@
               "id": "M-L3.1",
               "name": "Terme",
               "texte": {
-                "worum": "Es geht um Terme: aufstellen, vereinfachen, ausmultiplizieren, ausklammern und Zahlen einsetzen.",
+                "worum": "Terme: aufstellen, vereinfachen, ausmultiplizieren, ausklammern und Zahlen einsetzen.",
                 "noch": "Setze Zahlen in einfache Terme ein und rechne sie aus. Übe dann, gleiche Variablen zusammenzufassen, zum Beispiel 3x + 2x = 5x.",
                 "teilweise": "Du kannst schon Terme vereinfachen. Übe Ausmultiplizieren, Ausklammern und die binomischen Formeln und prüfe dein Ergebnis, indem du eine Zahl einsetzt."
               }
@@ -213,7 +213,7 @@
               "id": "M-L3.2",
               "name": "Gleichungen und Gleichungssysteme",
               "texte": {
-                "worum": "Es geht um das Lösen von Gleichungen und Gleichungssystemen, auch zu Textaufgaben.",
+                "worum": "Das Lösen von Gleichungen und Gleichungssystemen, auch zu Textaufgaben.",
                 "noch": "Löse einfache Gleichungen erst mit Umkehraufgaben, dann durch Umformen auf beiden Seiten. Schreibe jeden Schritt in eine eigene Zeile und mache die Probe.",
                 "teilweise": "Du löst schon viele Gleichungen. Übe Gleichungen mit Klammern und Brüchen, Gleichungssysteme und Textaufgaben, zu denen du die Gleichung selbst aufstellst."
               }
@@ -222,7 +222,7 @@
               "id": "M-L3.3",
               "name": "Zuordnungen und Dreisatz",
               "texte": {
-                "worum": "Es geht um proportionale und antiproportionale Zuordnungen, Tabellen, Graphen und den Dreisatz.",
+                "worum": "Proportionale und antiproportionale Zuordnungen, Tabellen, Graphen und der Dreisatz.",
                 "noch": "Stelle Zuordnungen in einer Tabelle dar. Prüfe: Wird aus dem Doppelten das Doppelte oder die Hälfte? Rechne dann mit dem Dreisatz in kleinen Schritten.",
                 "teilweise": "Du kannst schon mit dem Dreisatz rechnen. Übe, proportional und antiproportional sicher zu unterscheiden, und erkenne Zuordnungen, die keins von beiden sind."
               }
@@ -231,7 +231,7 @@
               "id": "M-L3.4",
               "name": "Lineare Funktionen",
               "texte": {
-                "worum": "Es geht um lineare Funktionen: Steigung, y-Achsenabschnitt, Graph, Funktionsgleichung und Anwendungen.",
+                "worum": "Lineare Funktionen: Steigung, y-Achsenabschnitt, Graph, Funktionsgleichung und Anwendungen.",
                 "noch": "Lege eine Wertetabelle an und zeichne den Graphen. Lerne, was m und b in y = mx + b bedeuten, und lies sie an einem Graphen ab.",
                 "teilweise": "Du kannst schon Geraden zeichnen. Übe, die Gleichung aus zwei Punkten aufzustellen, Schnittpunkte zu berechnen und Sachaufgaben mit Funktionen zu lösen."
               }
@@ -240,7 +240,7 @@
               "id": "M-L3.5",
               "name": "Quadratische Funktionen",
               "texte": {
-                "worum": "Es geht um quadratische Funktionen: Parabeln, Scheitelpunkt, Nullstellen und quadratische Gleichungen.",
+                "worum": "Quadratische Funktionen: Parabeln, Scheitelpunkt, Nullstellen und quadratische Gleichungen.",
                 "noch": "Zeichne die Normalparabel mit einer Wertetabelle. Verschiebe sie dann und beobachte, wie sich der Scheitelpunkt in der Gleichung zeigt.",
                 "teilweise": "Du kennst Parabeln schon gut. Übe quadratische Gleichungen mit einer Lösungsformel und wechsle zwischen Scheitelform und allgemeiner Form."
               }
@@ -249,14 +249,14 @@
               "id": "M-L3.6",
               "name": "Exponentielles Wachstum",
               "texte": {
-                "worum": "Es geht um exponentielles Wachstum und exponentielle Abnahme, zum Beispiel bei Zinseszins, Bakterien oder Zerfall.",
+                "worum": "Exponentielles Wachstum und exponentielle Abnahme, zum Beispiel bei Zinseszins, Bakterien oder Zerfall.",
                 "noch": "Rechne Schritt für Schritt aus, wie ein Betrag jedes Jahr um den gleichen Prozentsatz wächst. Vergleiche das mit einem Wachstum um immer den gleichen Betrag.",
                 "teilweise": "Du erkennst exponentielles Wachstum schon. Übe, den Wachstumsfaktor aus einem Prozentsatz zu bestimmen, und stelle die Funktionsgleichung auf."
               }
             }
           ],
           "texte": {
-            "worum": "Es geht um Zusammenhänge zwischen Größen: Zuordnungen, Funktionen, Terme und Gleichungen und wie man sie beschreibt.",
+            "worum": "Zusammenhänge zwischen Größen: Zuordnungen, Funktionen, Terme und Gleichungen und wie man sie beschreibt.",
             "noch": "Lege zu einem Zusammenhang eine Wertetabelle an und zeichne den Graphen. Beschreibe in einem Satz, was passiert, wenn x größer wird.",
             "teilweise": "Du erkennst viele Zusammenhänge schon. Übe, zwischen Tabelle, Graph und Funktionsgleichung zu wechseln und die Bedeutung von Steigung und Achsenabschnitten zu erklären.",
             "sicher": "Ich kann funktionale Zusammenhänge beschreiben und nutzen. Nächster Schritt: Stelle zu einer Situation aus dem Alltag selbst eine Funktion auf."
@@ -270,7 +270,7 @@
               "id": "M-L4.1",
               "name": "Ebene Figuren und ihre Eigenschaften",
               "texte": {
-                "worum": "Es geht um ebene Figuren wie Dreiecke, Vierecke und Kreise, ihre Eigenschaften, Symmetrien und Winkel.",
+                "worum": "Ebene Figuren wie Dreiecke, Vierecke und Kreise, ihre Eigenschaften, Symmetrien und Winkel.",
                 "noch": "Lege dir eine Übersicht der Vierecke mit ihren Eigenschaften an. Übe, Winkel zu messen und die Winkelsumme im Dreieck zu nutzen.",
                 "teilweise": "Du kennst schon viele Figuren. Übe, Eigenschaften zu begründen, zum Beispiel warum ein Quadrat auch ein Rechteck ist, und nutze die Winkelsätze."
               }
@@ -279,7 +279,7 @@
               "id": "M-L4.2",
               "name": "Zeichnen, Konstruieren, Abbilden",
               "texte": {
-                "worum": "Es geht um genaues Zeichnen und Konstruieren mit Geodreieck und Zirkel und um Abbildungen wie Spiegeln, Verschieben, Drehen und Vergrößern.",
+                "worum": "Genaues Zeichnen und Konstruieren mit Geodreieck und Zirkel und Abbildungen wie Spiegeln, Verschieben, Drehen und Vergrößern.",
                 "noch": "Übe, mit dem Geodreieck parallele und senkrechte Linien und Winkel genau zu zeichnen. Spiegle dann einfache Figuren auf Karopapier.",
                 "teilweise": "Du zeichnest schon sauber. Übe Dreieckskonstruktionen aus gegebenen Seiten und Winkeln und Abbildungen wie Drehen und Vergrößern."
               }
@@ -288,14 +288,14 @@
               "id": "M-L4.3",
               "name": "Körper, Netze und Schrägbilder",
               "texte": {
-                "worum": "Es geht um Körper wie Würfel, Quader, Prisma, Zylinder und Pyramide, ihre Netze und Schrägbilder.",
+                "worum": "Körper wie Würfel, Quader, Prisma, Zylinder und Pyramide, ihre Netze und Schrägbilder.",
                 "noch": "Baue Körper aus Papier oder sieh dir echte Schachteln an. Zeichne das Netz eines Würfels und eines Quaders und schneide es zur Probe aus.",
                 "teilweise": "Du kennst die Körper schon. Übe Schrägbilder auf Karopapier und überlege, welche Netze sich zu einem Körper falten lassen."
               }
             }
           ],
           "texte": {
-            "worum": "Es geht um Figuren und Körper: erkennen, zeichnen, konstruieren, ihre Eigenschaften nutzen und Flächen und Volumen berechnen.",
+            "worum": "Figuren und Körper: erkennen, zeichnen, konstruieren, ihre Eigenschaften nutzen und Flächen und Volumen berechnen.",
             "noch": "Zeichne zu jeder Aufgabe eine saubere Skizze und beschrifte sie. Lerne die wichtigsten Formeln mit einem Bild dazu.",
             "teilweise": "Du kennst viele Figuren und Formeln. Übe, die passende Formel auszuwählen, und begründe Eigenschaften (z. B. Winkel) an der Zeichnung.",
             "sicher": "Ich kann mit Figuren und Körpern sicher umgehen. Nächster Schritt: Zerlege zusammengesetzte Figuren und berechne sie geschickt."
@@ -309,7 +309,7 @@
               "id": "M-L5.1",
               "name": "Daten erheben und darstellen",
               "texte": {
-                "worum": "Es geht darum, Daten zu sammeln, in Tabellen und Diagrammen darzustellen und Diagramme zu lesen.",
+                "worum": "Daten sammeln, in Tabellen und Diagrammen darstellen und Diagramme lesen.",
                 "noch": "Mache eine kleine Umfrage und trage die Ergebnisse in eine Strichliste ein. Zeichne daraus ein Säulendiagramm mit beschrifteten Achsen.",
                 "teilweise": "Du kannst Daten schon darstellen. Übe, das passende Diagramm zu wählen, und prüfe Diagramme auf Stellen, die in die Irre führen."
               }
@@ -318,7 +318,7 @@
               "id": "M-L5.2",
               "name": "Kenngrößen",
               "texte": {
-                "worum": "Es geht um Kenngrößen von Daten wie Mittelwert, Median, Spannweite und Quartile und um den Boxplot.",
+                "worum": "Kenngrößen von Daten wie Mittelwert, Median, Spannweite und Quartile und der Boxplot.",
                 "noch": "Ordne die Daten der Größe nach. Bestimme dann kleinsten und größten Wert, Spannweite und Median und berechne den Mittelwert Schritt für Schritt.",
                 "teilweise": "Du kannst Kenngrößen schon berechnen. Übe Quartile und Boxplots und erkläre, wann der Median mehr aussagt als der Mittelwert."
               }
@@ -327,7 +327,7 @@
               "id": "M-L5.3",
               "name": "Einstufige Zufallsexperimente",
               "texte": {
-                "worum": "Es geht um einstufige Zufallsexperimente wie Würfeln oder Münzwurf, um relative Häufigkeit und Wahrscheinlichkeit.",
+                "worum": "Einstufige Zufallsexperimente wie Würfeln oder Münzwurf, relative Häufigkeit und Wahrscheinlichkeit.",
                 "noch": "Würfle oft und notiere die Ergebnisse in einer Strichliste. Berechne die Wahrscheinlichkeit als „günstige Ergebnisse durch mögliche Ergebnisse“.",
                 "teilweise": "Du kannst schon einfache Wahrscheinlichkeiten berechnen. Übe, sie als Bruch, Dezimalzahl und Prozent anzugeben, und vergleiche sie mit Versuchsergebnissen."
               }
@@ -336,14 +336,14 @@
               "id": "M-L5.4",
               "name": "Mehrstufige Zufallsexperimente",
               "texte": {
-                "worum": "Es geht um mehrstufige Zufallsexperimente mit Baumdiagramm, Pfadregeln und Vierfeldertafel.",
+                "worum": "Mehrstufige Zufallsexperimente mit Baumdiagramm, Pfadregeln und Vierfeldertafel.",
                 "noch": "Zeichne zu einem zweimaligen Münzwurf ein Baumdiagramm und schreibe an jeden Ast die Wahrscheinlichkeit. Lies daran die Ergebnisse ab.",
                 "teilweise": "Du kannst schon Baumdiagramme zeichnen. Übe die Pfadregeln, Ziehen ohne Zurücklegen und Aufgaben mit der Vierfeldertafel."
               }
             }
           ],
           "texte": {
-            "worum": "Es geht um Daten und Zufall: Daten sammeln, darstellen und auswerten und Wahrscheinlichkeiten bestimmen.",
+            "worum": "Daten und Zufall: Daten sammeln, darstellen und auswerten und Wahrscheinlichkeiten bestimmen.",
             "noch": "Übe, Daten in einer Strichliste und einem Diagramm darzustellen. Berechne den Mittelwert Schritt für Schritt.",
             "teilweise": "Du kannst Daten schon auswerten. Übe, Diagramme kritisch zu lesen, und bestimme Wahrscheinlichkeiten mit einem Baumdiagramm.",
             "sicher": "Ich kann Daten auswerten und Wahrscheinlichkeiten bestimmen. Nächster Schritt: Finde in Zeitungsgrafiken Stellen, die in die Irre führen."

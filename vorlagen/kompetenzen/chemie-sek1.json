@@ -163,7 +163,7 @@
           "id": "C-BK1",
           "name": "Aufbau und Eigenschaften der Stoffe und ihrer Teilchen",
           "texte": {
-            "worum": "Es geht darum, woraus Stoffe bestehen und warum sie bestimmte Eigenschaften haben, z. B. Schmelztemperatur oder Löslichkeit.",
+            "worum": "Woraus Stoffe bestehen und warum sie bestimmte Eigenschaften haben, z. B. Schmelztemperatur oder Löslichkeit.",
             "noch": "Lerne zu wichtigen Stoffen einen Steckbrief mit Eigenschaften. Ordne jedem Stoff zu, aus welchen Teilchen er besteht.",
             "teilweise": "Du kennst Stoffe und Teilchen schon. Übe, eine Eigenschaft mit dem Aufbau der Teilchen und ihren Bindungen zu erklären.",
             "sicher": "Ich kann Eigenschaften von Stoffen mit ihrem Aufbau erklären. Nächster Schritt: Sage die Eigenschaften eines unbekannten Stoffes voraus."
@@ -173,7 +173,7 @@
           "id": "C-BK2",
           "name": "Chemische Reaktion",
           "texte": {
-            "worum": "Es geht um chemische Reaktionen: Aus Ausgangsstoffen entstehen neue Stoffe, die Teilchen ordnen sich neu, und es wird Energie umgesetzt.",
+            "worum": "Chemische Reaktionen: Aus Ausgangsstoffen entstehen neue Stoffe, die Teilchen ordnen sich neu, und es wird Energie umgesetzt.",
             "noch": "Lerne die Merkmale einer chemischen Reaktion (neue Stoffe, Energie). Schreibe zu jedem Versuch die Ausgangsstoffe und die Produkte auf.",
             "teilweise": "Du erkennst Reaktionen schon. Übe, sie mit Reaktionsgleichungen und Teilchen zu beschreiben und Reaktionsarten zu unterscheiden.",
             "sicher": "Ich kann chemische Reaktionen sicher beschreiben und erklären. Nächster Schritt: Plane, wie man ein bestimmtes Produkt herstellen kann."
@@ -183,7 +183,7 @@
           "id": "C-BK3",
           "name": "Energie",
           "texte": {
-            "worum": "Es geht um Energie bei chemischen Reaktionen: Sie wird frei oder muss zugeführt werden, zum Beispiel als Wärme oder Licht.",
+            "worum": "Energie bei chemischen Reaktionen: Sie wird frei oder muss zugeführt werden, zum Beispiel als Wärme oder Licht.",
             "noch": "Beobachte bei jedem Versuch, ob es wärmer oder kälter wird. Lerne die Begriffe exotherm und endotherm mit je einem Beispiel.",
             "teilweise": "Du kannst Energie bei Reaktionen schon beschreiben. Übe, Energiediagramme zu lesen und die Aktivierungsenergie zu erklären.",
             "sicher": "Ich kann Energieumsätze bei Reaktionen erklären. Nächster Schritt: Erkläre, wie Energie aus Reaktionen im Alltag genutzt wird."

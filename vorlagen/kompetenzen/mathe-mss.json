@@ -85,7 +85,7 @@
           "id": "MO-L1",
           "name": "Algorithmus und Zahl",
           "texte": {
-            "worum": "Es geht um Zahlen, Näherungsverfahren und Algorithmen, z. B. Grenzwerte, Folgen und schrittweise Lösungsverfahren.",
+            "worum": "Zahlen, Näherungsverfahren und Algorithmen, z. B. Grenzwerte, Folgen und schrittweise Lösungsverfahren.",
             "noch": "Wiederhole die Grundbegriffe an konkreten Zahlenbeispielen. Führe ein Verfahren zuerst langsam Schritt für Schritt in einer Tabelle durch.",
             "teilweise": "Du kannst Verfahren schon anwenden. Übe, zu begründen, warum ein Verfahren funktioniert und wann es an Grenzen stößt.",
             "sicher": "Ich kann Algorithmen und Näherungsverfahren sicher nutzen. Nächster Schritt: Beschreibe selbst einen Algorithmus für ein neues Problem."
@@ -95,7 +95,7 @@
           "id": "MO-L2",
           "name": "Messen",
           "texte": {
-            "worum": "Es geht um das Messen im weiteren Sinn: Flächen und Volumen mit Integralen, Längen, Winkel und Abstände, auch im Raum.",
+            "worum": "Das Messen im weiteren Sinn: Flächen und Volumen mit Integralen, Längen, Winkel und Abstände, auch im Raum.",
             "noch": "Mache dir an einer Skizze klar, welche Fläche oder welcher Abstand gesucht ist. Übe die Formeln und Grundintegrale mit einfachen Beispielen.",
             "teilweise": "Du berechnest vieles schon richtig. Übe, Flächen zwischen Graphen und Abstände im Raum sicher aufzustellen und das Ergebnis zu deuten.",
             "sicher": "Ich kann Größen mit Integralen und Vektoren sicher bestimmen. Nächster Schritt: Nutze diese Verfahren in Anwendungsaufgaben."
@@ -105,7 +105,7 @@
           "id": "MO-L3",
           "name": "Raum und Form",
           "texte": {
-            "worum": "Es geht um Geometrie im Raum: Punkte, Geraden, Ebenen und Körper mit Vektoren beschreiben und ihre Lage untersuchen.",
+            "worum": "Geometrie im Raum: Punkte, Geraden, Ebenen und Körper mit Vektoren beschreiben und ihre Lage untersuchen.",
             "noch": "Zeichne zu jeder Aufgabe eine Skizze im Koordinatensystem. Übe das Aufstellen von Geraden- und Ebenengleichungen aus Punkten.",
             "teilweise": "Du kannst Objekte im Raum schon beschreiben. Übe die Untersuchung von Lagebeziehungen und deute dein Rechenergebnis geometrisch.",
             "sicher": "Ich kann räumliche Probleme mit Vektoren lösen. Nächster Schritt: Löse Aufgaben, bei denen du den Lösungsweg selbst planen musst."
@@ -115,7 +115,7 @@
           "id": "MO-L4",
           "name": "Funktionaler Zusammenhang",
           "texte": {
-            "worum": "Es geht um Funktionen und Änderungen: Graphen untersuchen, Ableitungen und Integrale nutzen und Zusammenhänge beschreiben.",
+            "worum": "Funktionen und Änderungen: Graphen untersuchen, Ableitungen und Integrale nutzen und Zusammenhänge beschreiben.",
             "noch": "Übe die Ableitungsregeln mit kurzen Aufgaben und skizziere zu jeder Funktion den Graphen. Lerne, was f′ und f″ über den Graphen sagen.",
             "teilweise": "Du kannst Funktionen schon untersuchen. Übe, Ergebnisse im Sachzusammenhang zu deuten (Änderungsrate, Bestand) und Funktionen aus Bedingungen aufzustellen.",
             "sicher": "Ich kann Funktionen sicher untersuchen und anwenden. Nächster Schritt: Arbeite an Funktionenscharen oder offenen Anwendungsaufgaben."
@@ -125,7 +125,7 @@
           "id": "MO-L5",
           "name": "Daten und Zufall",
           "texte": {
-            "worum": "Es geht um Daten und Zufall: Wahrscheinlichkeiten berechnen, Verteilungen nutzen und Aussagen über Stichproben prüfen.",
+            "worum": "Daten und Zufall: Wahrscheinlichkeiten berechnen, Verteilungen nutzen und Aussagen über Stichproben prüfen.",
             "noch": "Zeichne zu jedem Zufallsexperiment ein Baumdiagramm oder eine Vierfeldertafel. Lerne, wann die Binomialverteilung passt.",
             "teilweise": "Du kannst Wahrscheinlichkeiten schon berechnen. Übe, die passende Verteilung zu wählen und Ergebnisse im Sachzusammenhang zu deuten.",
             "sicher": "Ich kann stochastische Fragen sicher lösen. Nächster Schritt: Beurteile Aussagen aus Studien oder Medien mithilfe der Stochastik."

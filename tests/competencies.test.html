@@ -599,6 +599,17 @@
         ok('migrate: nachgetragene Teile tragen ihre Texte', C.textCount(m.settings.competencyCatalogs[0], 'M-L2.2') === 3);
       }
 
+      // 2.42: alte Fassung „Es geht um …“ wird umgestellt, eigener Text bleibt
+      {
+        const db3 = M.newDb();
+        const c3 = C.addFromTemplate(db3, 'mathe-sek1');
+        const neu = C.texteOf(c3, 'M-L1').worum;
+        C.setText(c3, 'M-L1', 'worum', 'Es geht um Zahlen und das Rechnen mit ihnen: Brüche, Dezimalzahlen, negative Zahlen, Prozent, Potenzen und Wurzeln.');
+        C.setText(c3, 'M-L2', 'worum', 'Es geht um meinen eigenen Text.');
+        const n3 = C.fillTemplateTexte(db3);
+        ok('fillTemplateTexte: alte Fassung von „worum“ wird zur neuen, eigener Text bleibt', neu.startsWith('Zahlen und das Rechnen') && C.texteOf(c3, 'M-L1').worum === neu && C.texteOf(c3, 'M-L2').worum === 'Es geht um meinen eigenen Text.' && n3 === 1);
+      }
+
       // Kompetenzbogen mit Teilen
       const db = M.newDb();
       const cat = C.addFromTemplate(db, 'mathe-sek1');
