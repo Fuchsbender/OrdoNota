@@ -1104,7 +1104,7 @@ Ziel: Aus einem Test die anonyme Statistik exportieren, damit die Materialsammlu
 
 Ziel: Mit einem Schüler am Pult (Laptop/Tablet, nicht Beamer) über seine Noten und Punkte sprechen, ohne die Noten der anderen zu zeigen. **Keine eigene Ansicht:** Die vorhandenen Tabellen blenden nur die anderen Personen aus.
 
-- [ ] **BD** – Version beim Bau vergeben (nächste freie Minor; AU-4 ist als 2.41.0 geplant). Vor dem Code `/impeccable shape` für Streifen und Klickziel.
+- [ ] **BD** – Version beim Bau vergeben (nächste freie Minor; AU-4 ist als 2.41.0 geplant). `/impeccable shape` erledigt am 14.12.2026 (Abschnitt „Oberfläche“).
 
 **Entscheidungen**
 1. **Ort (Q1):** Gespräch am Pult. Kein Beamer-Modus.
@@ -1119,6 +1119,13 @@ Ziel: Mit einem Schüler am Pult (Laptop/Tablet, nicht Beamer) über seine Noten
 10. **Drucken und Export (Q13):** unverändert, immer für alle.
 11. **Notizknopf (Q14):** in den Zeilen ausblenden, solange die Auswahl gilt.
 12. **Beamer-Knöpfe (Q15):** ausblenden, solange die Auswahl gilt (Beameransicht eines Tests zeigt nur Klassenwerte).
+
+**Oberfläche (impeccable shape, 14.12.2026)** – Modus „Operate“, im bestehenden Design, nichts Neues erfinden:
+- **Name als Knopf:** Der Nachname wird in den betroffenen Reitern ein Knopf nach dem Muster `.comp-person` (gleiche Farbe wie Text, beim Überfahren und mit Fokus Akzent und Unterstrich; Hinweis „Nur diese Person zeigen“). Ein Klick auf die Zelle mit dem Vornamen wirkt genauso. Ist die Auswahl aktiv, steht der Name in Akzentfarbe, und ein Klick hebt sie auf (Hinweis „Wieder alle zeigen“).
+- **Streifen:** einer für die ganze App, **direkt unter der Reiterleiste** (Q16), im Stil von `.notice` (Akzent hell). Links „Nur **Lea Muster** sichtbar“, rechts der Knopf „Alle zeigen“ (`btn-sm`, Hinweis „Esc“). `role="status"`, damit Bildschirmleser den Wechsel ansagen. In Reitern ohne Auswahl (Ziehen, Tools, Gruppen, Sitzplan, Kurs & Schüler) erscheint er nicht.
+- **Verlauf in „Kompetenzen“ (Q17):** kleines Liniensymbol (`NM.util.icon`) direkt hinter dem Vornamen, Knopf mit `aria-label` „Verlauf von … zeigen“. Ersetzt den bisherigen Klick auf den Namen.
+- **Tastatur und Fokus:** Namen sind Knöpfe, also mit Tab erreichbar und mit Enter/Leertaste auslösbar. Esc hebt die Auswahl auf, aber nur, wenn kein Dialog offen ist. Nach „Alle zeigen“ geht der Fokus auf den Namen der Person in der vollen Liste.
+- **Leer:** Kommt die Person in einer Tabelle nicht vor (z. B. ohne Präsentation, inaktiv im Test), steht an ihrer Stelle eine Zeile „Für Lea Muster gibt es hier keine Einträge.“ statt einer leeren Tabelle.
 
 **Beim Bau prüfen** (keine neuen Entscheidungen): Namenszellen kommen aus `UI.nameCells` (`js/ui.js`); Zustand zentral (z. B. `NM.app.focusPerson`), damit alle Reiter ihn lesen. Teile einer Arbeit, inaktive Personen und Gruppenwerte bei Präsentationen mitdenken. E2E-Test: Klick filtert, Reiterwechsel behält, Klassenwerte und Kürzel weg, Esc/Kurswechsel heben auf, Druck enthält alle.
 
