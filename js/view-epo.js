@@ -242,7 +242,8 @@
           'th',
           { class: 'center lesson-head' },
           h('button', { class: 'link', title: 'Datum ändern / Stunde löschen', onclick: () => editLesson(a, l) }, fmtDateShort(l.date) || '?'),
-          h('button', { class: 'link tiny', title: 'Leere Zellen dieser Stunde füllen', onclick: () => fillLesson(course, a, l) }, 'füllen'),
+          // 2.41: nicht bei „Nur eine Person zeigen“ – füllen träfe auch die ausgeblendeten Personen
+          UI.focusId() ? null : h('button', { class: 'link tiny', title: 'Leere Zellen dieser Stunde füllen', onclick: () => fillLesson(course, a, l) }, 'füllen'),
           sort.toggle('lesson:' + l.id)
         )
       ),

@@ -5376,7 +5376,7 @@ def run_focus_check(br, base):
         out.stripAfterDialog = !!strip();
         // ---- EPO (Raster und Kacheln) ----
         await show('epo', 'epo');
-        out.epo = [!!strip(), rows('.epo-table')];
+        out.epo = [!!strip(), rows('.epo-table'), [...document.querySelectorAll('.epo-table .lesson-head button')].some((b) => b.textContent === 'füllen')];
         document.querySelector('[data-tiles-open]').click(); await wait();
         out.tiles = [document.querySelectorAll('.tiles-grid [data-tile]').length + document.querySelectorAll('.tiles-free [data-tile]').length, !!document.querySelector(`[data-tile="${s0.id}"]`)];
         document.querySelector('[data-tiles-close]').click(); await wait();
@@ -5424,7 +5424,7 @@ def run_focus_check(br, base):
         and res["tests"][:2] == [1, True] and res["tests"][2] == "status" and all(res["tests"][3:11]) and res["tests"][11] == 1 and all(res["tests"][12:]) \
         and res["canEdit"] and res["overview"] == [True, 1] and res["competencies"] == [True, 1] and all(res["ovMarks"]) and all(res["comp"]) \
         and res["histLabel"].startswith("Verlauf von ") and res["hist"][0] and res["hist"][1].startswith("Verlauf: ") and res["hist"][2] and res["hist"][3] \
-        and res["stripAfterDialog"] and res["epo"] == [True, 1] and res["tiles"] == [1, True] \
+        and res["stripAfterDialog"] and res["epo"] == [True, 1, False] and res["tiles"] == [1, True] \
         and res["pres"] == [True, 1, True, 0] and all(res["seating"]) and res["back"] == [True, 1] and res["print"] and res["notStored"] == [False, False] \
         and res["cleared"] == [True, True, True] and res["secondClick"] == [True, True] and res["firstCell"] == [True, 1] and res["esc"] == [True, True] \
         and res["escKeeps"] and res["courseSwitch"] == [True, True] and res["empty"][:2] == [True, True] and res["empty"][2].startswith("Für ") and res["empty"][2].endswith(" gibt es hier keine Einträge.")
