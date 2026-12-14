@@ -1100,6 +1100,28 @@ Ziel: Aus einem Test die anonyme Statistik exportieren, damit die Materialsammlu
 
 - [x] **BC (2.40.0)** – erledigt 11.12.2026 (lokal committet). Stehen unter einer Moodle-Nummer mehrere Texte (Zufallsfrage) und trifft jeder Text genau eine Frage der Begleitdatei, haben diese Fragen aber dieselbe, nicht leere Menge an Kompetenzen (Reihenfolge egal), bekommt die Nummer diese Kompetenzen. Neuer Status `random-same` in `NM.moodle.matchCompanion` (`frage` = erste Variante, `varianten` = alle Indizes); der Dialog zeigt „Zufallsfrage (n Varianten), gleiche Kompetenzen: …“ ohne Warnfarbe. Verschiedene Mengen oder eine Variante ohne eindeutigen Treffer bleiben `random` ohne Zuordnung. Passen alle Texte zur selben Frage, ist es `ok`. Punkte und der übrige Import unverändert. Keine Datenänderung, kein neues `SCHEMA`. Tests: `tests/moodle.test.html`, E2E `run_moodle_comp_check`.
 
+## BD) Nur eine Person zeigen, für Notengespräche (Wunsch vom 14.12.2026, geklärt am 14.12.2026, grill-me Q1–Q15)
+
+Ziel: Mit einem Schüler am Pult (Laptop/Tablet, nicht Beamer) über seine Noten und Punkte sprechen, ohne die Noten der anderen zu zeigen. **Keine eigene Ansicht:** Die vorhandenen Tabellen blenden nur die anderen Personen aus.
+
+- [ ] **BD** – Version beim Bau vergeben (nächste freie Minor; AU-4 ist als 2.41.0 geplant). Vor dem Code `/impeccable shape` für Streifen und Klickziel.
+
+**Entscheidungen**
+1. **Ort (Q1):** Gespräch am Pult. Kein Beamer-Modus.
+2. **Auslösen (Q6):** Klick auf einen Namen → nur diese Zeile bleibt sichtbar. Über der Tabelle ein Streifen „Nur ‹voller Name› sichtbar · Alle zeigen“. Zurück mit „Alle zeigen“, Esc oder einem zweiten Klick auf denselben Namen. Hinweis beim Überfahren des Namens: „Nur diese Person zeigen“.
+3. **Wechseln (Q4):** kein Blättern; Alle zeigen, dann den nächsten Namen anklicken.
+4. **Reiterwechsel (Q2, Q7):** Die Auswahl gilt in allen betroffenen Reitern des Kurses weiter, bis „Alle zeigen“. Kurswechsel und Neuladen heben sie auf. **Nicht gespeichert** (nur im Speicher der Seite).
+5. **Reiter (Q8):** Tests, Mitarbeit/EPO (auch die Kachelansicht), Präsentationen, Notenübersicht, Kompetenzen. Ziehen, Tools, Gruppen, Sitzplan und „Kurs & Schüler“ bleiben unverändert und zeigen alle; beim Zurückkehren gilt die Auswahl wieder.
+6. **Klassenwerte (Q9):** alle ausblenden, solange die Auswahl gilt: Schnitt-Zeilen, Notenspiegel, „Ø erreicht je Aufgabe“, Kennzahlen, Kurszeile der Kompetenzen und alles Vergleichbare. Sichtbar sind nur die Werte der Person.
+7. **Kürzel (Q10):** Nachteilsausgleich- und I-Status-Kürzel in der Namenszelle ausblenden. Die Werte der Person selbst (Verbalbeurteilung, „Ausgleich gewährt“ am Test) bleiben.
+8. **Kompetenzen (Q11):** Klick auf den Namen filtert wie überall; der Verlauf („Verlauf: Name“) öffnet künftig über einen eigenen kleinen Knopf in der Zeile.
+9. **Bearbeiten (Q12):** nichts gesperrt; Eintragen, Sortieren und Spaltenbreiten wie gewohnt.
+10. **Drucken und Export (Q13):** unverändert, immer für alle.
+11. **Notizknopf (Q14):** in den Zeilen ausblenden, solange die Auswahl gilt.
+12. **Beamer-Knöpfe (Q15):** ausblenden, solange die Auswahl gilt (Beameransicht eines Tests zeigt nur Klassenwerte).
+
+**Beim Bau prüfen** (keine neuen Entscheidungen): Namenszellen kommen aus `UI.nameCells` (`js/ui.js`); Zustand zentral (z. B. `NM.app.focusPerson`), damit alle Reiter ihn lesen. Teile einer Arbeit, inaktive Personen und Gruppenwerte bei Präsentationen mitdenken. E2E-Test: Klick filtert, Reiterwechsel behält, Klassenwerte und Kürzel weg, Esc/Kurswechsel heben auf, Druck enthält alle.
+
 ## C) Gamification des Pomodoro-Timers (zurückgestellt, erst auf Nachfrage des Nutzers)
 
 **Vor Beginn die offenen Fragen unten mit dem Nutzer klären.** C ergänzt nur Felder → kein neues `SCHEMA`; `migrate()` und `tools/entschluesseln.py` (CSV-Ausgabe) mitziehen.
