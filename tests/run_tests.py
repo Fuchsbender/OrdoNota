@@ -3979,6 +3979,57 @@ def run_tools_menu_check(br, base):
     report("Tools: Haken und ▲▼ wirken sofort, nur im Kurs, alles aus zeigt Hinweis, Standard", ok and not br.errors, str(res) + "; ".join(br.errors))
 
 
+def run_lock_save_check(br, base):
+    """Sperren wartet auf laufendes Speichern und sperrt nicht, solange ein Konflikt offen ist (Demo mit Speicher-Attrappe)."""
+    print("Sperren ohne Datenverlust:")
+
+    def start(dauer):
+        br.open(f"{base}/index.html?demo")
+        br.wait(APP_READY, 30)
+        br.errors = []
+        # Nach dem Sperren lädt die Demo neu: window.__vorher ist dann weg, das Geschriebene steht im sessionStorage
+        br.eval("""(() => { const st = NM.app.state; sessionStorage.removeItem('test.geschrieben'); window.__vorher = 1; window.__konflikt = false;
+            const s = Object.create(st.store);
+            s.read = async () => JSON.parse(JSON.stringify(st.db)); s.releaseLock = async () => {}; s.backupNow = async () => {};
+            s.write = async (o, { force } = {}) => { const t = JSON.stringify(o); if (window.__konflikt && !force) throw new NM.storage.ConflictError('x');
+                await new Promise((r) => setTimeout(r, DAUER)); sessionStorage.setItem('test.geschrieben', String(JSON.parse(t).settings.keepBackups)); };
+            st.vault = { seal: async (db) => JSON.parse(JSON.stringify(db)), open: async (o) => o, wipe() {} };
+            st.store = s; return 1; })()""".replace("DAUER", str(dauer)))
+
+    def aendern(wert):
+        br.eval(f"NM.app.state.db.settings.keepBackups = {wert}; NM.app.commit({{ render: false }}); 1")
+
+    dialoge = "[...document.querySelectorAll('dialog.modal h2')].filter((x) => x.textContent.includes('extern geändert')).length"
+    knopf = "[...document.querySelectorAll('dialog.modal button')].find((b) => b.textContent.trim() === '%s').click(); 1"
+    geschrieben = "sessionStorage.getItem('test.geschrieben')"
+
+    start(700)
+    aendern(21)
+    laeuft = br.wait("NM.app.state.saving", 5)
+    aendern(22)
+    br.eval("NM.app.lockApp('Gesperrt.'); 1")
+    ok = br.wait("!window.__vorher", 10)
+    report("Sperren während des Speicherns: letzte Änderung wird noch gespeichert", laeuft and ok and br.eval(geschrieben) == "22", str(br.eval(geschrieben)))
+
+    start(0)
+    br.eval("window.__konflikt = true; 1")
+    aendern(23)
+    br.wait(dialoge + " === 1", 5)
+    br.eval("NM.app.lockApp('Gesperrt.'); NM.app.lockApp('Gesperrt.'); 1")
+    time.sleep(0.4)
+    einer = br.eval(dialoge) == 1
+    br.eval(knopf % "Später")
+    time.sleep(0.4)
+    offen = br.eval("!!window.__vorher && NM.app.state.dirty && NM.app.state.db.settings.keepBackups === 23 && document.body.textContent.includes('Sperren abgebrochen')")
+    report("Konflikt, „Später“: nur ein Dialog, nicht gesperrt, Änderung bleibt", einer and offen and not br.errors, f"{einer} {offen} " + "; ".join(br.errors))
+    br.eval("NM.app.lockApp('Gesperrt.'); 1")
+    br.wait(dialoge + " === 1", 5)
+    br.eval(knopf % "Überschreiben")
+    ok = br.wait("!window.__vorher", 10)
+    report("Konflikt, „Überschreiben“: gespeichert und gesperrt", ok and br.eval(geschrieben) == "23", str(br.eval(geschrieben)))
+    br.eval("sessionStorage.removeItem('test.geschrieben'); 1")
+
+
 def run_sleep_lock_check(br, base):
     """2.16: Sperre nach dem Ruhezustand (Zeitsprung), auch bei autoLockMin = 0; Tabwechsel sperrt nicht."""
     print("Sperre bei Standby:")
@@ -5506,7 +5557,7 @@ def main():
         run_tools_menu_check, run_terms_tool_check, run_pomodoro_check, run_transition_check, run_sidebar_check,
         run_tests_view_check, run_competency_check, run_card_fold_check, run_task_sums_check, run_fold_zebra_check, run_max_score_check, run_test_beamer_check, run_modules_check, run_follow_up_check, run_task_add_click_check, run_makeup_check, run_verbal_check, run_ausgleich_check, run_notes_check, run_foerder_check, run_people_check, run_people_page_check, run_unreachable_check,
         run_tabs_check, run_tab_order_check, run_overview_fold_check, run_overview_off_check, run_settings_layout_check,
-        run_theme_check, run_demo_link_check, run_sleep_lock_check, run_old_db_check, run_parts_check, run_print_menu_check,
+        run_theme_check, run_demo_link_check, run_sleep_lock_check, run_lock_save_check, run_old_db_check, run_parts_check, run_print_menu_check,
         run_pres_check, run_group_check, run_groups_tab_check, run_moodle_check, run_moodle_comp_check, run_ai_prompt_check, run_competency_tab_check, run_competency_teile_check, run_competency_heat_teile_check, run_comp_offer_check, run_ka_import_check, run_competency_history_check, run_competency_heat_check, run_competency_net_check, run_competency_print_check, run_comp_sheet_net_check, run_comp_texts_check, run_comp_sheet_teile_check, run_focus_check, run_scripto_check,
         run_decrypt_tool, run_launcher_check,
     ]

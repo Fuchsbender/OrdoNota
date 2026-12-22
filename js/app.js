@@ -359,6 +359,7 @@
   /** Auf einen anderen Datenordner umstellen: sperren und dort entsperren lassen. */
   async function switchStore(store, message) {
     await lockApp();
+    if (state.vault) return; // nicht gesperrt, weil noch etwas ungespeichert ist
     state.store = store;
     renderStart(message);
   }
@@ -567,10 +568,15 @@
   async function lockNow(message) {
     if (state.dirty) {
       try {
-        await saveNow();
+        await saveAll();
       } catch (e) {
         // Speichern fehlgeschlagen: nicht sperren, sonst gehen Änderungen verloren
         toast('Sperren abgebrochen: Speichern fehlgeschlagen.', 'error');
+        return;
+      }
+      if (state.dirty) {
+        // z. B. „Später“ im Konfliktdialog
+        toast('Sperren abgebrochen: Es gibt noch ungespeicherte Änderungen.', 'error', 8000);
         return;
       }
     }
@@ -603,6 +609,10 @@
 
   let saveTimer = null;
   let lastChangeAt = 0;
+  /** Wird fertig, sobald das laufende Schreiben endet (auch bei einem Fehler). */
+  let writing = Promise.resolve();
+  /** Offener Konfliktdialog: Weitere Speicherversuche warten auf dieselbe Antwort. */
+  let conflict = null;
 
   /** Nach jeder Änderung aufrufen: markiert ungespeichert, speichert verzögert, zeichnet neu. */
   /**
@@ -638,6 +648,9 @@
       return;
     }
     state.saving = true;
+    let written;
+    writing = new Promise((r) => (written = r));
+    let isConflict = false;
     updateSaveStatus();
     const wasDirtyAt = Date.now();
     try {
@@ -650,20 +663,35 @@
       if (lastChangeAt <= wasDirtyAt) state.dirty = false;
     } catch (e) {
       state.saveError = e;
-      if (e instanceof S.ConflictError) {
-        state.saving = false;
-        updateSaveStatus();
-        await handleConflict();
-        return;
+      isConflict = e instanceof S.ConflictError && !force;
+      if (!isConflict) {
+        toast('Speichern fehlgeschlagen: ' + (e.message || e), 'error', 8000);
+        throw e;
       }
-      toast('Speichern fehlgeschlagen: ' + (e.message || e), 'error', 8000);
-      throw e;
     } finally {
       state.saving = false;
+      written();
       updateSaveStatus();
+    }
+    if (isConflict) {
+      if (!conflict) conflict = handleConflict().finally(() => (conflict = null));
+      await conflict;
     }
   }
 
+  /**
+   * Vor dem Sperren: laufendes Speichern abwarten und den Rest speichern. Bleibt state.dirty danach
+   * gesetzt (Konflikt nicht entschieden), darf nicht gesperrt werden.
+   */
+  async function saveAll() {
+    for (let i = 0; i < 5 && state.vault && state.dirty; i++) {
+      if (state.saving) await writing;
+      else {
+        await saveNow();
+        if (state.saveError) return;
+      }
+    }
+  }
 
   async function handleConflict() {
     const v = await modal({

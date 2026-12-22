@@ -1040,6 +1040,10 @@ Aus der Notiz zum ersten echten Moodle-Import mit Kompetenzen (02.12.2026) und e
 
 - **Fenster fror beim Eintragen ein** (weiße Flächen, Downloaddialog beim Export nur als Rand, nicht bedienbar; Thorium 138, NVIDIA, KDE Wayland): Chromium lief über XWayland. Das Startprogramm gibt unter Linux in einer Wayland-Sitzung (`WAYLAND_DISPLAY` gesetzt) `--ozone-platform=wayland` mit (`platformArgs`, Go-Test `TestPlatformArgs`); X11, Windows und macOS unverändert. Am Desktop mit einem Startskript vorab erprobt (11.–14.12.2026), Bestätigung mit dem Release steht aus.
 
+## Bugfix vom 22.12.2026 (2.42.1)
+
+- [x] **Änderungen gingen beim Sperren verloren:** Wer im Dialog „Datenbank wurde extern geändert“ auf „Später“ klickte oder während eines laufenden Speicherns sperrte, verlor die letzten Eingaben ohne Meldung. Jetzt wartet das Sperren auf das laufende Speichern und speichert den Rest (`saveAll`). Ist danach noch etwas offen, bleibt die App entsperrt und zeigt „Sperren abgebrochen“. Der Konfliktdialog erscheint nur noch einmal gleichzeitig. Test `run_lock_save_check`.
+
 ## AV) Karten „Aufgaben“ und „Kompetenzen“ einklappen (Wunsch vom 06.12.2026, geklärt am 06.12.2026)
 
 - [x] **AV (2.31.0)** – erledigt 06.12.2026 (lokal committet). Beide Karten eines Tests bekommen im Kopf einen Knopf zum Ein- und Ausklappen. Der Zustand gilt je Test und je Gerät (`ui.foldedCards[assessmentId]`, wie `ui.hiddenParts`), neue Tests sind aufgeklappt. Zugeklappt bleibt der Kopf mit Höchstpunktzahl bzw. Katalog und den Knöpfen sichtbar.
